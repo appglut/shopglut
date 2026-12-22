@@ -97,8 +97,11 @@
 .sg-design .woocommerce-product-search{display:flex;gap:8px}
 .sg-design .tile{position:relative}.sg-design .tile>.sgd-card-extras,.sg-design .raised>.sgd-card-extras{position:absolute;right:10px;top:10px;z-index:3}
 .sg-design .raised{position:relative}
+.sg-design .tile>.sgd-card-extras,.sg-design .raised>.sgd-card-extras{display:grid;gap:7px;justify-items:end}
+.sg-design .mtile .sgd-card-extras,.sg-design .ordertable .sgd-card-extras{position:static;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .sg-design .lrow .sgd-card-extras{position:static;display:flex;gap:8px}
 .sg-design .ordertable img{width:56px;height:56px;object-fit:cover}
+.sg-design .ordertable td.sgd-pic{position:relative;width:72px}
 .sg-design .sgd-pager nav.woocommerce-pagination{margin:32px 0}
 .sg-design .sgd-pager.is-ajax nav.woocommerce-pagination{display:none}
 .sg-design .sgd-mobile-filters{display:none}
@@ -248,6 +251,7 @@
 .sg-design .sgd-buttons{text-align:center}
 .sg-design .sgd-gateway:empty{display:none}
 .sg-design .thanks img{width:100%}
+.sg-design .thanks.photo h2,.sg-design .thanks.photo .tick{color:#fff}
 
 /* ===== narrow containers: the theme may give less room than the screen ===== */
 @container (max-width:900px){
@@ -297,6 +301,8 @@ body .sg-design.sgt :is(.sgd-cart,.sgd-checkout,.sgd-account,.sgd-auth) .woocomm
 .sg-design .sgd-gallery-heart .shopglut-wl-btn--on-image{position:static}
 .sg-design .sgd-gallery-heart~.shopglut-badges--top-right{top:62px}
 .sg-design .tile,.sg-design .raised{position:relative}
+.sg-design .tile>.sgd-card-extras,.sg-design .raised>.sgd-card-extras{display:grid;gap:7px;justify-items:end}
+.sg-design .mtile .sgd-card-extras,.sg-design .ordertable .sgd-card-extras{position:static;display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .sg-design .sgd-media{min-width:0}
 .sg-design .sgd-media>.sg-product-video{margin-top:14px}
 

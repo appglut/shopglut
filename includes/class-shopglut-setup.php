@@ -51,43 +51,41 @@ class ShopGlut_Setup {
 	public static function on_activate() {
 		if ( false === get_option( 'shopglut_db_version' ) && false === get_option( self::OPTION ) ) {
 			update_option( self::PENDING, 'redirect', false );
-			// A new install opens the finished parts only. add_option() keeps anything already saved, and a store
-			// that already used ShopGlut never gets here, so its modules stay as they were.
-			add_option( 'shopglut_locked_categories', self::NEW_INSTALL_LOCKED_TYPES );
-			add_option( 'shopglut_locked_modules', self::NEW_INSTALL_LOCKED_MODULES );
+			// Every module can be used. The larger ones start switched off, so a new store is not changed in
+			// many places at once. add_option() keeps anything already saved.
+			add_option( ShopGlut_Modules::OPTION, array_fill_keys( self::NEW_INSTALL_OFF_MODULES, false ) );
 		}
 	}
 
-	/** Module types that stay closed on a new install. */
-	const NEW_INSTALL_LOCKED_TYPES = array();
-
-	/** Modules that stay closed on a new install, until they are finished. */
-	const NEW_INSTALL_LOCKED_MODULES = array(
+	/** Modules that start switched off on a new install. */
+	const NEW_INSTALL_OFF_MODULES = array(
 		'measurement-price', 'shop-filters', 'review-summary', 'product-video', 'photo-reviews', 'product-qa',
 		'size-chart', 'brands', 'quick-view', 'popups', 'product-comparison', 'urgency', 'coming-soon', 'store-locator',
 		'bought-together', 'order-bump', 'order-tracking', 'checkout-fields', 'side-cart',
 	);
 
 	/**
-	 * Open modules that have been finished since a store installed ShopGlut. Runs once per release.
+	 * Earlier releases closed modules on new installs. All of them can be used now: the ones that were closed
+	 * stay switched off, so an update changes nothing on the store.
 	 *
 	 * @return void
 	 */
 	public static function unlock_finished() {
-		if ( '2.5.0' === get_option( 'shopglut_unlocked_for' ) ) {
+		if ( false === get_option( 'shopglut_locked_modules' ) && false === get_option( 'shopglut_locked_categories' ) ) {
 			return;
 		}
-		$locked = get_option( 'shopglut_locked_modules' );
-		$types  = get_option( 'shopglut_locked_categories' );
-		if ( is_array( $types ) && in_array( 'cart', $types, true ) ) {
-			// The product table is a Cart & Checkout module: open the type, keep its unfinished modules closed.
-			update_option( 'shopglut_locked_categories', array_values( array_diff( $types, array( 'cart' ) ) ) );
-			$locked = array_merge( (array) $locked, array( 'bought-together', 'order-bump', 'checkout-fields', 'side-cart' ) );
+		$modules = ShopGlut_Modules::instance();
+		$states  = get_option( ShopGlut_Modules::OPTION, array() );
+		$states  = is_array( $states ) ? $states : array();
+		foreach ( array_keys( $modules->all() ) as $id ) {
+			if ( $modules->is_locked( $id ) ) {
+				$states[ $id ] = false;
+			}
 		}
-		if ( is_array( $locked ) ) {
-			update_option( 'shopglut_locked_modules', array_values( array_unique( array_diff( $locked, array( 'product-tabs', 'product-table' ) ) ) ) );
-		}
-		update_option( 'shopglut_unlocked_for', '2.5.0' );
+		update_option( ShopGlut_Modules::OPTION, $states );
+		delete_option( 'shopglut_locked_modules' );
+		delete_option( 'shopglut_locked_categories' );
+		delete_option( 'shopglut_unlocked_for' );
 	}
 
 	/**

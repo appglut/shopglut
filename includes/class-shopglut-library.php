@@ -25,6 +25,12 @@ class ShopGlut_Library {
 	/** Public page where the Pro themes and all their pages can be previewed. */
 	const PRO_PREVIEW = 'https://www.appglut.com/shopglut-woo-themes/';
 
+	/** Folder inside uploads where the theme thumbnails are kept. */
+	const THUMB_DIR = 'shopglut-thumbnails';
+
+	/** Option: theme ID => checksum of the thumbnail saved on this site. */
+	const THUMBS = 'shopglut_theme_thumbnails';
+
 	/** Option holding the counts of the last loaded list, shown on the dashboard. */
 	const COUNTS = 'shopglut_library_counts';
 
@@ -112,8 +118,11 @@ class ShopGlut_Library {
 	 * @throws Exception When the library cannot be loaded.
 	 */
 	public static function index( $refresh = false ) {
-		$data = self::full( $refresh );
+		$data   = self::full( $refresh );
+		$thumbs = self::thumbnails( $refresh );
 		foreach ( $data['stores'] as $i => $store ) {
+			$data['stores'][ $i ]['thumb'] = $thumbs[ $store['id'] ] ?? '';
+
 			$locked = ! ShopGlut_Theme::allowed( $store['tier'] );
 
 			$data['stores'][ $i ]['locked']     = $locked;
@@ -131,6 +140,79 @@ class ShopGlut_Library {
 		 */
 		$data['pro_preview_url'] = esc_url_raw( (string) apply_filters( 'shopglut_pro_preview_url', self::PRO_PREVIEW ) );
 		return $data;
+	}
+
+	/**
+	 * Theme thumbnails kept on this site. They are copied from the library the first time the themes are listed and
+	 * checked again twice a day. Without a connection the copies already saved are used, and it tries again later.
+	 *
+	 * @param bool $refresh Check now.
+	 * @return array Theme ID => image URL.
+	 */
+	public static function thumbnails( $refresh = false ) {
+		$uploads = wp_upload_dir( null, false );
+		if ( ! empty( $uploads['error'] ) ) {
+			return array();
+		}
+		$dir   = trailingslashit( $uploads['basedir'] ) . self::THUMB_DIR . '/';
+		$saved = (array) get_option( self::THUMBS, array() );
+
+		if ( $refresh || ! get_transient( 'shopglut_thumbnails_checked' ) ) {
+			// Set first, so an unreachable server is not asked again on every screen load.
+			set_transient( 'shopglut_thumbnails_checked', 1, 12 * HOUR_IN_SECONDS );
+			$saved = self::download_thumbnails( $dir, $saved );
+		}
+
+		$urls = array();
+		foreach ( $saved as $id => $hash ) {
+			$file = sanitize_key( $id ) . '.webp';
+			if ( is_file( $dir . $file ) ) {
+				$urls[ $id ] = set_url_scheme( trailingslashit( $uploads['baseurl'] ) . self::THUMB_DIR . '/' . $file ) . '?v=' . substr( (string) $hash, 0, 8 );
+			}
+		}
+		return $urls;
+	}
+
+	/**
+	 * Copy the thumbnails that are new or changed. Only a WebP image that matches its listed checksum is saved.
+	 *
+	 * @param string $dir   Folder, with a trailing slash.
+	 * @param array  $saved Theme ID => checksum already saved.
+	 * @return array The new list.
+	 */
+	private static function download_thumbnails( $dir, $saved ) {
+		$base     = self::base() . 'thumbnails/';
+		$response = wp_remote_get( $base . 'index.json', array( 'timeout' => 8 ) );
+		if ( is_wp_error( $response ) || 200 !== wp_remote_retrieve_response_code( $response ) ) {
+			return $saved;
+		}
+		$list = json_decode( wp_remote_retrieve_body( $response ), true );
+		if ( empty( $list['files'] ) || ! is_array( $list['files'] ) || ! wp_mkdir_p( $dir ) ) {
+			return $saved;
+		}
+		foreach ( $list['files'] as $id => $hash ) {
+			$id = sanitize_key( $id );
+			if ( ! $id || ! is_string( $hash ) || ! preg_match( '/^[a-f0-9]{32}$/', $hash ) ) {
+				continue;
+			}
+			if ( ( $saved[ $id ] ?? '' ) === $hash && is_file( $dir . $id . '.webp' ) ) {
+				continue;
+			}
+			$image = wp_remote_get( $base . $id . '.webp', array( 'timeout' => 8, 'limit_response_size' => 512 * KB_IN_BYTES ) );
+			if ( is_wp_error( $image ) || 200 !== wp_remote_retrieve_response_code( $image ) ) {
+				continue;
+			}
+			$bytes = wp_remote_retrieve_body( $image );
+			if ( md5( $bytes ) !== $hash || 'RIFF' !== substr( $bytes, 0, 4 ) || 'WEBP' !== substr( $bytes, 8, 4 ) ) {
+				continue;
+			}
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- A checked image, written into uploads.
+			if ( false !== file_put_contents( $dir . $id . '.webp', $bytes ) ) {
+				$saved[ $id ] = $hash;
+			}
+		}
+		update_option( self::THUMBS, $saved, false );
+		return $saved;
 	}
 
 	/**

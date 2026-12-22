@@ -16,6 +16,7 @@
             this.initAutoOpen();
             this.initMouseOverTrigger();
             this.initCustomTrigger();
+            this.initThemeCartLink();
             this.initToastContainer();
             this.checkFloatingCartVisibility();
             this.goalsReached = parseInt($('.sg-sc-goal').first().attr('data-reached'), 10) || 0;
@@ -80,6 +81,15 @@
 
             // Continue shopping
             $(document).on('click', '.shopglut-continue-shopping', this.closeCart.bind(this));
+
+            // A shopper who is still using the drawer (plus, minus, coupon, typing) keeps it open:
+            // every tap or key inside it restarts the auto-close timer. Registered after the close
+            // handlers, so a tap on a close button has already closed the drawer and nothing restarts.
+            $(document).on('click keydown input', '.shopglut-mini-cart-sidebar', () => {
+                if ($('.shopglut-mini-cart-sidebar').hasClass('active')) {
+                    this.initAutoClose();
+                }
+            });
 
             // Listen for WooCommerce add to cart events
             $(document.body).on('added_to_cart', this.onProductAdded.bind(this));
@@ -153,6 +163,31 @@
 
             const self = this;
             $(document).on('click', '.' + triggerClass, function(e) {
+                e.preventDefault();
+                self.openCart();
+            });
+        },
+
+        /**
+         * The cart icon or link in the theme's header opens the drawer (a theme's own link goes to the cart page).
+         * Not on the cart and checkout pages, where the link has to lead somewhere, and not with a modifier key.
+         */
+        initThemeCartLink: function() {
+            // WordPress hands numbers over as strings, and "0" is true in JavaScript.
+            if (!parseInt(shopglut_side_cart.open_header_cart, 10) || parseInt(shopglut_side_cart.on_cart_page, 10) || !shopglut_side_cart.cart_url) {
+                return;
+            }
+            const trim = (url) => String(url || '').split('#')[0].split('?')[0].replace(/\/+$/, '');
+            const cartUrl = trim(shopglut_side_cart.cart_url);
+            const self = this;
+            $(document).on('click', 'header a[href], .site-header a[href], #masthead a[href], .sgt-scope .rail a[href]', function(e) {
+                if (e.which > 1 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || trim(this.getAttribute('href')) !== cartUrl) {
+                    return;
+                }
+                // The module's own menu item and button open the drawer themselves.
+                if ($(this).closest('.shopglut-menu-cart, .shopglut-floating-cart, .shopglut-mini-cart-sidebar').length) {
+                    return;
+                }
                 e.preventDefault();
                 self.openCart();
             });
@@ -566,8 +601,9 @@
             const $content = $section.find('.shopglut-coupon-content');
             const $icon = $(e.currentTarget).find('.shopglut-coupon-toggle-icon');
 
-            $section.toggleClass('collapsed');
+            // Slide before the class changes: the class hides the box by itself, and the slide would then close it again.
             $content.slideToggle(300);
+            $section.toggleClass('collapsed');
             $icon.toggleClass('is-open');
         },
 

@@ -34,7 +34,8 @@ class ShopGlut_Design_Shop extends ShopGlut_Design_View {
 		$this->module_filters = ShopGlut_Slots::controls( 'filters' );
 		// A design without a filter place of its own can open a column for the module's filters.
 		if ( ! $side && $this->module_filters && $this->show( 'filters' ) ) {
-			$side = (string) $this->r( 'module_side', '' );
+			// A layout with a filter drawer or dropdowns keeps its drawer; any other opens a column on the left.
+			$side = (string) $this->r( 'module_side', in_array( $this->r( 'toolbar', '' ), array( 'chips', 'drawer', 'dropdowns' ), true ) ? '' : 'left' );
 		}
 
 		$body  = $this->promo( (string) $this->r( 'promo_in', '' ) );
@@ -451,7 +452,7 @@ class ShopGlut_Design_Shop extends ShopGlut_Design_View {
 		$text  = wp_trim_words( wp_strip_all_tags( $p->get_short_description() ), 20 );
 		$open  = ' product" data-product="' . (int) $p->get_id() . '">';
 		$flags = '';
-		if ( in_array( $kind, array( 'list', 'list2', 'metro', 'raised' ), true ) ) {
+		if ( in_array( $kind, array( 'list', 'list2', 'metro', 'raised', 'tiles' ), true ) ) {
 			$flags = ShopGlut_Slots::draw( 'card_badges', $p, 'image' );
 			$name  = ShopGlut_Slots::draw( 'card_badges', $p, 'title' ) . $name;
 		}
@@ -466,9 +467,10 @@ class ShopGlut_Design_Shop extends ShopGlut_Design_View {
 			case 'raised':
 				return '<article class="raised' . $open . '<div class="pic"><a href="' . $link . '">' . $img . '</a>' . $flags . '</div><h3>' . $name . '</h3><p>' . esc_html( $text ) . '</p><div class="row">' . $price . self::add_button( $p, 'sq', '+' ) . '</div>' . $this->card_extras( $p ) . '' . $footer . '</article>';
 			case 'tiles':
-				return '<article class="mtile' . $open . '<h3>' . $name . '</h3><small>' . $cat . '</small>' . $price . '<div class="pic"><a href="' . $link . '">' . $img . '</a></div>' . self::add_button( $p, 'sq', '+' ) . '' . $footer . '</article>';
+				return '<article class="mtile' . $open . '<h3>' . $name . '</h3><small>' . $cat . '</small>' . $price . '<div class="pic"><a href="' . $link . '">' . $img . '</a>' . $flags . '</div>' . self::add_button( $p, 'sq', '+' ) . $this->card_extras( $p ) . $footer . '</article>';
 			case 'table':
-				return '<tr class="product"><td>' . $img . '</td><td><b>' . $name . '</b><small>' . $cat . '</small></td><td>' . $stars . '</td><td>' . $price . '</td><td>' . self::add_button( $p ) . '</td></tr>';
+				$name = ShopGlut_Slots::draw( 'card_badges', $p, 'title' ) . $name;
+				return '<tr class="product"><td class="sgd-pic">' . $img . ShopGlut_Slots::draw( 'card_badges', $p, 'image' ) . '</td><td><b>' . $name . '</b><small>' . $cat . '</small></td><td>' . $stars . '</td><td>' . $price . '</td><td>' . self::add_button( $p ) . $this->card_extras( $p ) . '</td></tr>';
 			default:
 				return $this->card( $p, $style );
 		}

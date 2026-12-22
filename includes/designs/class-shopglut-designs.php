@@ -83,11 +83,46 @@ class ShopGlut_Designs {
 			self::$all = array();
 			foreach ( $designs as $design ) {
 				if ( ! empty( $design['id'] ) && isset( self::builders()[ $design['kind'] ?? '' ] ) ) {
-					self::$all[ $design['id'] ] = $design;
+					self::$all[ $design['id'] ] = self::with_slots( $design );
 				}
 			}
 		}
 		return self::$all;
+	}
+
+	/**
+	 * Places every layout of a page type has room for, whatever list its design came from.
+	 *
+	 * A theme package or a design list names the slots of its layouts when it is built. Places that every layout
+	 * of a page type can draw are added here, so a theme that is already installed gets them without being built
+	 * again. The same rules are in woo-templates/_build/export_designs.py (slots()), so a new build agrees.
+	 *
+	 * @param array $design Design.
+	 * @return array
+	 */
+	private static function with_slots( $design ) {
+		// The default WooCommerce pages are drawn by WooCommerce itself and keep their own list.
+		if ( empty( $design['recipe'] ) || '-woo-default' === substr( (string) $design['id'], -12 ) ) {
+			return $design;
+		}
+		$extra = array();
+		switch ( $design['kind'] ) {
+			case 'shop':
+				// Every product card style has room for the module buttons; the filter panel opens a column when the layout has none.
+				$extra = array( 'card_wishlist', 'card_quick_view', 'card_compare', 'card_badges', 'filters' );
+				break;
+			case 'cart':
+				$extra = array( 'wishlist' ); // Saved products under the cart.
+				break;
+			case 'my-account':
+				$extra = array( 'order_tracking', 'wishlist' ); // The latest order's parcel and the saved products.
+				break;
+			case 'order-complete':
+				$extra = array( 'order_tracking' ); // Courier and tracking number.
+				break;
+		}
+		$design['slots'] = array_values( array_unique( array_merge( (array) ( $design['slots'] ?? array() ), $extra ) ) );
+		return $design;
 	}
 
 	/**

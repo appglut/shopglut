@@ -414,7 +414,7 @@ export default function Templates() {
                 ? `${s.group} · ${sprintf( _n( '%d Woo page design', '%d Woo page designs', s.designs, 'shopglut' ), s.designs )}`
                 : `${s.group} · ${sprintf( _n( '%d page', '%d pages', s.page_count, 'shopglut' ), s.page_count )}`} tier={s.tier}
                 lockedUrl={s.locked ? data.pro_preview_url + '#theme-' + s.id : ''} badge={data.active && data.active.id === s.id ? __( 'Active', 'shopglut' ) : ''}
-                media={s.image ? <img src={data.stores_base + s.image} alt="" loading="lazy" /> : <Thumb src={data.stores_base + s.pv} title={s.title} />}
+                media={s.thumb || s.image ? <img src={s.thumb || data.stores_base + s.image} alt="" loading="lazy" /> : <Thumb src={data.stores_base + s.pv} title={s.title} />}
                 footer={s.locked ? <p className="sg-tpl-lock"><FontAwesomeIcon icon={faLock} /> {__( 'Preview on appglut.com. Activation needs ShopGlut Pro.', 'shopglut' )}</p> : null}
                 openLabel={__( 'View pages', 'shopglut' )} onOpen={() => openStore(s)} onPreview={() => storePreview(s)} />
             )} />

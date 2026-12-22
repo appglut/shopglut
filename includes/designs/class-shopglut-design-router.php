@@ -77,7 +77,8 @@ class ShopGlut_Design_Router {
 		if ( is_product_tag() ) {
 			return array( 'shop', array( 'page' => 'tags' ) );
 		}
-		if ( is_shop() ) {
+		// Brand and attribute archives are shop pages too.
+		if ( is_shop() || is_product_taxonomy() ) {
 			return array( 'shop', array( 'page' => 'shop' ) );
 		}
 		if ( is_cart() ) {

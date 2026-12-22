@@ -44,7 +44,7 @@ class ShopGlut_Module_Product_Swatches extends ShopGlut_Module {
 				__( 'Quick swatch editing, tools, shortcode, block and REST API', 'shopglut' ),
 			),
 			'pro_features' => array(
-				__( '31 more swatch templates (9 and 11 – 50)', 'shopglut' ),
+				__( '41 more swatch templates (9 and 11 – 50)', 'shopglut' ),
 				__( 'Swatches and add to cart on shop and archive cards', 'shopglut' ),
 				__( 'Dual and multi colour swatches, image zoom, per-product swatches', 'shopglut' ),
 				__( 'Show more, slider and accordion layouts, groups, stock left, extra fees', 'shopglut' ),
@@ -55,7 +55,7 @@ class ShopGlut_Module_Product_Swatches extends ShopGlut_Module {
 					'title' => __( 'Templates and looks', 'shopglut' ),
 					'text'  => __( 'Make colour, image and label choices match your brand.', 'shopglut' ),
 					'items' => array(
-						__( '31 more swatch templates (9 and 11 – 50)', 'shopglut' ),
+						__( '41 more swatch templates (9 and 11 – 50)', 'shopglut' ),
 						__( 'Two-color and multi-color swatches', 'shopglut' ),
 						__( 'Larger preview of image swatches on hover', 'shopglut' ),
 						__( 'Your own tooltip text and picture for each value', 'shopglut' ),

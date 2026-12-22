@@ -516,12 +516,15 @@ class ShopGlut_Theme {
 	 * from the free swatches, each linking to the product with that choice.
 	 *
 	 * @param WC_Product $product Product.
-	 * @return array heart (HTML for the image corner), swatches (HTML under the card text, the brand first).
+	 * @return array heart and badges (HTML for the image box), swatches (the brand first) and buttons (Quick View,
+	 *               Compare) under the card text.
 	 */
 	public static function card_extras( $product ) {
 		$out = array(
 			'heart'    => '',
 			'swatches' => '',
+			'badges'   => '',
+			'buttons'  => '',
 		);
 		if ( ! $product instanceof WC_Product ) {
 			return $out;
@@ -549,6 +552,49 @@ class ShopGlut_Theme {
 			}
 			$out['swatches'] .= $html;
 		}
+		// Quick View, Compare and Badges draw into a page design's card places; a home card offers the same places.
+		$view = self::home_card_view();
+		if ( $view ) {
+			ShopGlut_Slots::open( $view );
+			$out['badges']  = ShopGlut_Slots::draw( 'card_badges', $product, 'image' );
+			$out['buttons'] = (string) apply_filters( 'shopglut_design_card_actions', '', $product, $view );
+			ShopGlut_Slots::close();
+		}
 		return $out;
+	}
+
+	/**
+	 * The card places of the active theme's home page, in the theme's colours.
+	 *
+	 * @return ShopGlut_Design_View|null
+	 */
+	private static function home_card_view() {
+		static $view = false;
+		if ( false === $view ) {
+			$view  = null;
+			$theme = json_decode( (string) file_get_contents( get_template_directory() . '/shopglut-theme.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- local file.
+			if ( is_array( $theme ) && class_exists( 'ShopGlut_Design_Router' ) ) {
+				$design = array(
+					'id'    => 't-' . sanitize_key( $theme['id'] ?? '' ) . '-home',
+					'kind'  => 'shop',
+					'style' => (array) ( $theme['style'] ?? array() ),
+					'slots' => array( 'card_quick_view', 'card_compare', 'card_badges' ),
+				);
+				$view   = ShopGlut_Design_Router::make( 'shop', array( 'id' => 0, 'layout_id' => 0, 'template' => $design['id'], 'settings' => array(), 'name' => '' ), $design );
+			}
+		}
+		return $view;
+	}
+
+	/**
+	 * Saved products of the visitor, for a theme's header or menu link.
+	 *
+	 * @return int|null Null when the Wishlist module is off, so the theme leaves its link out.
+	 */
+	public static function wishlist_count() {
+		if ( ! shopglut_module_enabled( 'wishlist' ) || empty( $GLOBALS['shopglut_wishlist'] ) ) {
+			return null;
+		}
+		return count( $GLOBALS['shopglut_wishlist']->items() );
 	}
 }

@@ -365,6 +365,16 @@ class ShopGlut_Wishlist {
 	}
 
 	/**
+	 * Whether the current visitor has saved a product (a page design shows a "saved products" block only then).
+	 *
+	 * @return bool
+	 */
+	public static function visitor_has_items() {
+		$items = is_user_logged_in() ? self::user_items( get_current_user_id() ) : self::guest_items();
+		return ! empty( $items );
+	}
+
+	/**
 	 * Items of the current visitor.
 	 *
 	 * @param string $list List ID ('' = default; guests only have the default list).

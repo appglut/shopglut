@@ -1,140 +1,204 @@
-=== ShopGlut – Variation Swatches, Wishlist, Ajax Search, Product Badges, Themes and Page Builder for WooCommerce ===
+=== ShopGlut – Page builders, Variation Swatches, Wishlist, Shop Filters, Checkout Page Editor, 10 Ready Themes, 30+ modules for WooCommerce ===
 Contributors: appglut
 Tags: woocommerce, variation swatches, wishlist, product badges, ajax search
 Requires at least: 6.2
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 2.5.0
+Stable tag: 2.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-WooCommerce toolkit: 5 free store themes, page builders with 63 free page designs, Variation Swatches, Wishlist, Ajax Search and Product Badges.
+Variation swatches, wishlist, shop filters, checkout editor, product table, badges, ajax search and page builders: 31 modules for WooCommerce.
 
 == Description ==
 
-**ShopGlut** gives your WooCommerce store a new look and the tools to sell. Switch on a **complete store theme**, pick ready designs for every page, and add **Variation Swatches**, a **Wishlist**, **Ajax Search** and **Product Badges**. Everything below is free.
+**ShopGlut** gives your WooCommerce store a new look in one plugin: **31 modules**, all in the free version. Add variation swatches, a wishlist, shop filters, a checkout editor, product tables, product badges and ajax search, and design your store pages from ready templates.
 
-🎨 **5 free store themes** · 🧱 **6 page builders, 63 free page designs** · 🖌️ **Variation Swatches** · ❤️ **Wishlist** · 🔍 **Ajax Search** · 🏷️ **Product Badges (144 ready pictures)** · 👀 **Live preview** · 📱 **Desktop, tablet and phone** · 🧩 **Classic and block themes**
+📚 [Documentation](https://www.documentation.appglut.com/shopglut/) | ⭐ [ShopGlut Pro](https://www.appglut.com/shopglut/) | 💬 [Free support](https://wordpress.org/support/plugin/shopglut/) | 🛟 [Pro and extended support](https://www.appglut.com/support/)
 
-= 🎨 Complete store themes: 5 free, 5 Pro =
+**In short:**
 
-A **Woo Theme** is a whole store in one click: home page, shop, product, cart, checkout and My Account pages, all designed with the ShopGlut page builders. Switch a theme on and every page is ready; change anything in the live editor afterwards.
+* ✅ 31 modules, each with its own on / off switch
+* ✅ 6 page builders with 98 free ready templates and a live editor (307 more in Pro)
+* ✅ Page templates from 15 store designs: 10 free, 5 Pro
+* ✅ Classic and block themes; desktop, tablet and phone
 
-* 🆓 **5 free themes:** *Smokehouse* (food delivery), *Gloss* (car care), *Stride* (sneakers), *Aria* (audio and electronics) and *Greenhouse* (plants and pots).
-* ⭐ **5 ShopGlut Pro themes:** *Sugarloaf* (bakery and desserts), *Oakmere* (furniture and décor), *Alder & Finch* (menswear), *Voltra* (phones and gadgets) and *Opaline* (jewellery).
-* 📄 **Many pages for every Woo page.** Each page builder has its own gallery of ready page designs: the WooCommerce Default, starter designs and the pages of every theme. Free themes add free designs, Pro themes add Pro designs, and you can mix any design on any page.
+= 🖌️ Variation Swatches =
 
-**Ready page designs in every builder (free / Pro):**
+Turn variation dropdowns into **color, image, button, label and radio swatches**.
 
-* 🛍️ **Product Page:** 8 free / 50 Pro
-* 🏬 **Shop & Archive:** 8 free / 35 Pro
-* 🛒 **Cart Page:** 13 free / 57 Pro
-* 💳 **Checkout Page:** 13 free / 57 Pro
-* 👤 **My Account:** 8 free / 51 Pro
-* 🎉 **Thank You Page:** 13 free / 57 Pro
-* ✅ **Total: 63 free / 307 Pro**
-
-= 🧱 One builder for every page of your store =
-
-Every page has its own builder, its own designs and its own settings. Use one, or all six. Each builder has a gallery of free designs you can use at once.
-
-🛍️ **Product Page Builder**
-* Ready designs for the single product page: gallery, summary, tabs, related products and more.
-* Colors, fonts, sizes and every section can be shown, hidden or restyled.
-* Keeps WooCommerce's own add to cart, so variations, stock and other plugins keep working.
-
-🏬 **Shop & Archive Builder**
-* Product grids and lists for the shop, category, tag and search pages.
-* Toolbar, sorting, pagination and product card styling.
-* Give one product category its own design.
-
-🛒 **Cart Page Builder**
-* A product table with quantity buttons, a coupon box, an order summary and trust badges.
-* Designs with a saved-items list under the cart.
-
-💳 **Checkout Page Builder**
-* Ready layouts: columns, steps, order summary and payment styles.
-* Works with WooCommerce's own payment gateways.
-
-👤 **My Account Builder**
-* Sign in and registration cards, and the account dashboard.
-
-🎉 **Thank You Page Builder**
-* A designed order received page: header, order summary, items, addresses and next-step buttons.
-
-= ✨ How the builders work =
-
-1. **Choose a design.** Each builder has a gallery of free designs, starting with *WooCommerce Default (ShopGlut)*, which looks like WooCommerce's own page and uses your site's fonts. Search the gallery and filter it by theme.
-2. **Customize.** The editor has your settings on the left and a **live demo of a real product page** on the right. Switch between **Desktop, Tablet and Phone**, and hide the settings to see the page full width.
-3. **Preview, then Apply.** Look at your design, then press **Apply to store**. **Reset** brings the original design back.
-4. **Switch back any time.** Store Setup, which opens once after a new install, lets you use ShopGlut's default Woo pages or keep your theme's own pages. Switching restores what your store showed before. Nothing is deleted.
-
-The product page uses **one design for all products**. ShopGlut Pro can use a different design for chosen products, categories and tags.
-
-= 🎨 Variation Swatches =
-
-Replace dull variation dropdowns with **color, image, label, button and radio swatches**.
-
-* 🖌️ **9 free swatch templates**: dropdown, buttons, round and square colors, images, pills, radio list, color with label, image with label and more.
-* 🏷️ **Set a color, image or short label** on every attribute term, with a column in the term list.
-* 🧭 **Attributes tab**: see every global attribute with a live preview, pick a template for it, and customize its look.
-* 👁️ **Live preview** of the style while you edit it.
-* 🚫 **Unavailable and out-of-stock choices** can be crossed out, faded or hidden.
-* 💬 **Tooltips**, the chosen value next to the attribute name, auto select and the choice in the address bar.
-* ⚡ **Quick swatch editing**, handy tools to fill missing colors and take images from variations, a shortcode, a block and a REST API.
+* **9 free templates:** styled dropdown, buttons, round color, square color, image, pill label, radio list, color with name and underline.
+* Set a color, image or short label on every attribute term, and give each attribute its own template with a live preview.
+* Cross out, fade, blur or hide choices that are unavailable or out of stock.
+* Tooltips, the chosen value beside the attribute name, auto select and the choice kept in the address bar.
+* Quick editing, tools that fill missing colors and take images from variations, a shortcode, a block and a REST API.
+* ⭐ **Pro:** 41 more templates, swatches and add to cart on shop cards, dual and multi color swatches, image zoom, per-product swatches, groups, slider and accordion layouts, stock left, extra fees, cart swatches and import / export.
 
 = ❤️ Wishlist =
 
-Let shoppers save products and come back to buy.
+Let shoppers **save products** and come back to buy them.
 
-* 💖 **Add-to-wishlist buttons** on the product, shop and archive pages, or a **heart on the product image**. Choose your own icons, texts and position.
-* 🎯 **Saves the chosen variation.** Guest wishlists are kept in the browser and added to the account when the customer logs in.
-* 📋 **Wishlist page and My Account tab**: choose the columns, show a grid or a table, and use bulk actions, quantities and **add all to cart**. Price-drop notes show on saved products.
-* 🔗 **Share** by link, social networks or **QR code**, and **print** or download a **PDF**.
-* 🛒 **Save for later** from the cart, and products leave the list once they are bought.
-* 🔢 **Header counter** with a mini wishlist dropdown or side drawer, and an optional floating button.
-* 🧱 **Blocks, a REST API, a setup wizard** and an **importer** for YITH, TI, MoreConvert and WPC wishlists.
-* 🔒 **Privacy tools**: wishlist data is part of the WordPress personal data export and erase tools.
-* Shortcodes: `[shopglut_wishlist]`, `[shopglut_wishlist_counter]`, `[shopglut_wishlist_button]` and `[shopglut_popular_wishlist]`.
+* A button on product, shop and archive pages, or a heart on the product picture, with your own icons and texts.
+* Saves the chosen variation. Guests can use it, and their list joins their account at login.
+* Wishlist page and My Account tab: table or grid, bulk actions, quantities, **add all to cart** and price-drop notes.
+* Share by link, social networks or **QR code**, print, or download a **PDF**.
+* Save for later on the cart, a header counter with mini wishlist or drawer, blocks, shortcodes and a REST API.
+* Setup wizard, an importer for YITH, TI, MoreConvert and WPC wishlists, and privacy export and erase.
+* ⭐ **Pro:** several named lists, price-drop, on-sale and back-in-stock emails, promotional emails, analytics, notes and estimate requests.
+
+= 🔎 Shop Filters =
+
+Help shoppers **narrow down your shop** and find the right product.
+
+* Filter by category, tag, attribute, price, rating and stock.
+* Each filter as checkboxes, radios, a dropdown, buttons, colors, images, a slider or a tree.
+* **7 free templates:** classic panel, clean sidebar, boxed cards, top bar, chips, compact list and more.
+* Switch each filter on or off, include or exclude terms, sort, use custom taxonomies and SKU search, with counts that follow the results.
+* Load more, endless scroll, a drawer on phones and a widget.
+* ⭐ **Pro:** 17 more templates (dropdown bar, side drawer, dark, glass and others), custom field filters, a "new in the last days" filter, chosen filters in the page title and a report of filters used.
+
+Shop Filters starts switched off: turn it on under ShopGlut › All Modules.
+
+= 💳 Checkout Page Editor =
+
+Two tools for your checkout: design the page, and edit its fields.
+
+**Checkout Page Builder**
+
+* **23 free ready templates** (57 more in Pro) with columns, steps, order summary and payment styles.
+* A live editor. Your payment gateways, shipping and coupons stay WooCommerce's own.
+
+**Checkout Field Editor** (turn it on under ShopGlut › All Modules)
+
+* Change the label, placeholder, width, required state and order of WooCommerce's fields.
+* Add text, textarea, select, radio, checkbox, date, time, number, web address, hidden, heading and paragraph fields.
+* Help text, limits for numbers, text and dates, and a confirm email field.
+* Works on the **classic and the block checkout**, and your fields show in orders and emails.
+* ⭐ **Pro:** conditional fields, fields that add a fee, file upload, your own checks, more places on the checkout and My Account fields.
+
+= 📋 Product Table =
+
+Show many products in **one table** for fast and wholesale ordering.
+
+* Use `[shopglut_product_table]`, or save tables under Products › Product Tables.
+* Choose the columns: image, name, SKU, price, stock, quantity, category, brand, rating, attributes, custom fields and more.
+* Search, filters, sorting, pages or load more.
+* Tick rows and **add them all to the cart** at once, with the selected total.
+* Variations as rows, option boxes or a link. Tables on shop, category, tag and search pages, and a variation table on product pages.
+* ⭐ **Pro:** tables per user role, "bought before" re-ordering, quick order by SKU or file, and price list download and print.
 
 = 🏷️ Product Badges =
 
-Show **Sale, New, Sold out, Hot and your own badges** on product images and titles.
+Put **Sale, New, Sold out and your own badges** on product pictures and pages.
 
-* 🖼️ **144 ready-made picture badges** (Sale, Hot, New, Best seller, Free shipping, percent off and more) in 24 different shapes. Pick one, press Customize and it is ready. You can also use **33 ready designs, 16 shapes, 14 icons** or your own picture.
-* 🎯 **Show a badge only when it fits**: a condition builder with AND / OR for sale, new, stock, price, category, brand, attribute, page, user role, months, weeks and dates, with exclusions.
-* 📍 **13 positions on the image and 10 places on the page** (before the price, before add to cart, around the tabs and more), pixel offsets, rotation, size, hover-only badges and layers.
-* ✏️ **Text variables** for price, discount, discount range, stock, rating, category and a sale countdown. The text follows the chosen variation.
-* 🧩 **Your own HTML and CSS, shortcodes, tooltips with pictures**, links, a per-product badge, a product list filter, widgets and the mini cart. Works with WPML and Polylang.
+* **144 ready picture badges**, 33 ready designs, 16 shapes, 14 icons or your own picture.
+* A condition builder with AND / OR: sale, new, stock, price, category, brand, attribute, page, user role, dates and exclusions.
+* 13 positions on the picture and 10 places on the page, offsets, rotation, size, hover-only and layers.
+* Text variables for price, discount, stock, rating, category and countdown; the text follows the chosen variation.
+* Your own HTML and CSS, shortcodes, tooltips, links, a per-product badge, widgets and the mini cart.
+* ⭐ **Pro:** 144 more pictures, 54 more designs, movements, drag and drop position, countdown boxes, a stock bar and many more conditions.
 
-= 🔍 Ajax Search =
+= 🔍 Ajax Product Search =
 
-**Live product search as you type**, with images, prices, SKUs and categories.
+**Results while your customer types**, from the plugin's own search index.
 
-* ⚡ Results while typing, with keyboard support and full screen search on phones.
-* 🔎 Searches names, descriptions, SKUs, categories, attributes, custom fields, posts and pages, with the best match first.
-* 🧠 **Spelling correction, synonyms and suggested searches**, add to cart and a details panel in the results, and a **search report** of what shoppers look for.
-* 🧱 Block, widget, shortcode, menu item, or replace your theme's own search form.
+* Pictures, prices, SKUs, stock, badges, ratings and add to cart in the results.
+* Searches names, SKUs, descriptions, categories, tags, brands, attributes, custom fields, posts and pages.
+* **Spelling correction**, plurals, synonyms, ignored words, field weights and result ordering.
+* Suggested and recent searches, a details panel, full screen search on phones.
+* Shortcode, block, widget, menu item, or live results in your theme's own search box.
+* A **search report** with CSV export, Google Analytics events, WPML and Polylang.
+* ⭐ **Pro:** more search fields, grid and compact layouts, price and taxonomy filters, result rules and pinned products.
 
-= 🔗 Better together: swatches and wishlist inside your designs =
+= 🧱 Page builders =
 
-Both modules have a place in the page designs. In the editor of a design, the **Modules** section lets each design set its own wishlist button (position, style, texts and colors) and its own swatch layout, and show or hide them. Leave a value empty and the design follows the module's own settings.
+Six builders, one for each store page:
+
+* 🛍️ **Product Page:** gallery, summary, tabs, upsells and related products. WooCommerce's own add to cart stays.
+* 🏬 **Shop & Archive:** grids and lists for shop, category, tag and search pages, with toolbar and pagination.
+* 🛒 **Cart Page:** product table, quantity buttons, coupon box, order summary and trust badges.
+* 💳 **Checkout Page:** columns, steps, order summary and payment styles.
+* 👤 **My Account:** sign in, registration and the account dashboard.
+* 🎉 **Thank You Page:** order summary, items, addresses and next-step buttons.
+
+Choose a template, press **Customize** (settings on the left, a live demo on the right in desktop, tablet or phone width), then **Preview, Apply or Reset**. Nothing changes on your store until you apply, and you can go back to your theme's pages at any time. Each design can set its own swatch and wishlist options. Pro can set product page designs per product, category or tag.
+
+= 🗃️ Ready templates =
+
+* **Product page:** 13 free, 50 more in Pro
+* **Shop & Archive:** 3 free, 35 more in Pro
+* **Cart:** 23 free, 57 more in Pro
+* **Checkout:** 23 free, 57 more in Pro
+* **My Account:** 13 free, 51 more in Pro
+* **Thank You page:** 23 free, 57 more in Pro
+* **Variation Swatches:** 9 free, 41 more in Pro
+* **Shop Filters:** 7 free, 17 more in Pro
+* **Product Badges:** 144 pictures and 33 designs free; 144 pictures and 54 designs more in Pro
+* **Product Tabs:** 10 free, 17 more in Pro
+* **Quick View:** 10 free, 10 more in Pro
+* **Product Comparison:** 10 free, 10 more in Pro
+* **Order Tracking page:** 6 free, 5 more in Pro
+
+The first design in every page builder is *WooCommerce Default (ShopGlut)*, which looks like WooCommerce's own page and uses your site's fonts.
+
+= 🎨 Designs from 10 free and 5 Pro themes =
+
+Each design has its own colors and fonts. Use any of them, whatever WordPress theme you have.
+
+* 🆓 **Free:** *Smokehouse* (food delivery), *Gloss* (car care), *Stride* (sneakers), *Aria* (audio and electronics), *Greenhouse* (plants and pots), and new: *Aurelia* (jewellery), *Glow Theory* (skincare), *Little Acorn* (toys), *Chapter & Verse* (books) and *Patio & Co* (outdoor furniture).
+* ⭐ **Pro:** *Sugarloaf* (bakery), *Oakmere* (furniture), *Alder & Finch* (menswear), *Voltra* (phones and gadgets) and *Opaline* (jewellery).
+
+The **Woo Themes** screen previews complete store designs. Switching on a whole theme in one click is not available yet: apply the page templates in the builders.
+
+= 🛍️ More product page modules =
+
+* **Product Tabs:** your own tabs by category, tag, brand or product, rename, reorder or hide WooCommerce's tabs, block, Elementor widget and shortcodes.
+* **Size Chart:** charts in a popup, tab or on the page, with ready charts, CSV import and a cm / inch switch.
+* **Brands:** logos on product pages and shop cards, brand pages, grid, carousel and A–Z list.
+* **Product Video:** YouTube, Vimeo, Dailymotion or file videos in the gallery, a tab or under add to cart.
+* **Product Questions & Answers:** customers ask and you answer, with an FAQ library, votes, moderation, CAPTCHA and emails.
+* **Photo Reviews:** photos on reviews, photo strip and viewer, rating bars, helpful votes and review request emails.
+* **AI Review Summary:** the pros and cons customers mention most, written by your connected AI provider, editable by you.
+* **Measurement Price Calculator:** sell by area, length, volume or weight, with price per unit, quantity tiers and a live price.
+* **Quick View:** a product popup from shop cards, with variations and add to cart.
+
+= 🛒 Cart and sales modules =
+
+* **Side Cart:** a slide-in cart with a floating icon and quantity buttons, also opened by your theme's header cart link. Pro adds rewards such as free shipping or a free gift.
+* **Frequently Bought Together:** suggestions by product, category or past orders, added in one click, with set discounts.
+* **Order Bump:** a one-click extra offer on the classic or block checkout, with rules and figures.
+* **Sale Countdown & Low Stock:** countdowns to sale dates and "only X left" messages from real stock.
+
+= 📣 Engagement and store modules =
+
+* **Popups & Banners:** popups, announcement bars, slide-ins and subscribe forms with a subscriber list.
+* **Product Comparison:** up to 4 products side by side, with add to cart.
+* **Order Tracking Page:** order number plus email or phone shows status and tracking numbers, with 15 carriers.
+* **Store Locator:** your shops on an OpenStreetMap map, with opening hours, search and CSV import.
+* **Coming Soon & Maintenance:** a coming soon or maintenance page with countdown and email sign-up.
+
+19 modules start switched off on a new install. Turn on the ones you need under ShopGlut › All Modules.
 
 = ⭐ ShopGlut Pro =
 
-Everything above is free. **ShopGlut Pro** adds more of the same:
+A paid add-on that works with the free plugin. It adds the ⭐ features and the Pro templates above.
 
-* 🎨 **5 more store themes** and **307 Pro page designs** (against 63 free), and different product designs for chosen products, categories and tags.
-* 🏷️ **144 more badge pictures** with richer designs, 54 more designs, ten movements, glow and 3D tilt, a drag and drop position pad, badges inside the product title, Quick Edit for one product, calculated text and countdown boxes, and many more conditions (customer, cart, purchases, country, device, seller, membership and more).
-* 🖌️ 31 more swatch templates, **swatches and add to cart on shop and archive cards**, two-color swatches, image zoom, sliders and per-product swatches.
-* ❤️ Several named wishlists, price-drop, on-sale and back-in-stock emails, notes, drag and drop order and wishlist analytics.
+➡️ **[Get ShopGlut Pro](https://www.appglut.com/shopglut/)**
 
-= 🚀 Why ShopGlut =
+= 🚀 Live in four steps =
 
-* ✅ **One plugin, one modern admin** instead of a separate plugin for every page.
-* ✅ **Classic and block themes.**
-* ✅ **Fast**: assets load only on the pages where a feature is used, and icons are small inline SVGs, so no icon font is loaded.
-* ✅ **Translation ready and RTL friendly.**
+1. **Activate** WooCommerce, then ShopGlut.
+2. **Choose how your store pages look** in Store Setup: ShopGlut's default Woo pages, or your theme's own pages.
+3. **Pick a template** in a page builder, press **Customize**, then **Apply to store**.
+4. **Set up the modules** under ShopGlut › All Modules.
+
+= 📚 Documentation and links =
+
+* [ShopGlut documentation](https://www.documentation.appglut.com/shopglut/)
+* [ShopGlut Pro: features and licenses](https://www.appglut.com/shopglut/)
+* [Variation Swatches](https://www.appglut.com/shopglut-variation-swatches/) · [Wishlist](https://www.appglut.com/shopglut-wishlist/) · [Ajax Product Search](https://www.appglut.com/shopglut-ajax-product-search/)
+* [Free support forum on WordPress.org](https://wordpress.org/support/plugin/shopglut/)
+* [Pro and extended support, and feature requests](https://www.appglut.com/support/)
 
 = Requirements =
 
@@ -142,46 +206,57 @@ WooCommerce must be installed and active.
 
 == Installation ==
 
-1. Upload the plugin to `/wp-content/plugins/` or install it from the Plugins screen.
-2. Activate WooCommerce, then activate ShopGlut.
+1. Install ShopGlut from Plugins › Add New, or upload it to `/wp-content/plugins/`.
+2. Activate WooCommerce, then ShopGlut.
 3. Choose how your store pages look in **Store Setup**, which opens after activation.
-4. Open **ShopGlut** in the menu, pick a builder, press **Customize** on a design and **Apply to store**.
-5. Or open **Woo Themes** and switch on a complete store theme.
-6. Open **Variation Swatches**, **Wishlist**, **Ajax Search** and **Product Badges** to set them up. All four are on from the start.
+4. Open **ShopGlut**, pick a builder, press **Customize** on a design and **Apply to store**.
+5. Open **ShopGlut › All Modules** to switch modules on or off. The page builders, Variation Swatches, Wishlist, Ajax Search, Product Badges, Product Tabs and Product Table are on from the start.
 
 == Frequently Asked Questions ==
 
-= Does ShopGlut require WooCommerce? =
+= Is ShopGlut free? =
 
-Yes. WooCommerce must be installed and active.
+Yes. The six page builders with 98 designs, Variation Swatches, Wishlist, Ajax Search, Product Badges, Product Tabs and Product Table are free. ShopGlut Pro is a paid add-on.
+
+= Where do I get support? =
+
+For the free plugin, use the [support forum on WordPress.org](https://wordpress.org/support/plugin/shopglut/). For ShopGlut Pro, extended help and feature requests, use [AppGlut support](https://www.appglut.com/support/).
+
+= Is there a Pro version? =
+
+Yes. See [ShopGlut Pro](https://www.appglut.com/shopglut/).
+
+= Where is the documentation? =
+
+At [documentation.appglut.com/shopglut](https://www.documentation.appglut.com/shopglut/).
+
+= Why are some modules switched off after I install? =
+
+So that a new store is not changed in many places at once. Every module is in the free plugin: switch on the ones you need under ShopGlut › All Modules.
+
+= Can I switch on a whole store theme in one click? =
+
+Not yet. The Woo Themes screen shows previews, and the page designs of the 10 free themes can be applied page by page in the builders.
 
 = Does it work with my theme? =
 
-Yes. It works with classic themes and block themes (such as Twenty Twenty-Five). *WooCommerce Default (ShopGlut)* uses your site's own fonts, and every design can be restyled.
+Yes, with classic and block themes (such as Twenty Twenty-Five). Every design can be restyled.
 
 = Will my cart and checkout still work? =
 
 Yes. The designs keep WooCommerce's own forms, payment gateways, shipping and coupons. Only the layout and style change.
 
-= Is it really free? Which themes are free? =
+= Do swatches and the wishlist need the builders? =
 
-Yes. The 5 themes *Smokehouse*, *Gloss*, *Stride*, *Aria* and *Greenhouse*, 63 page designs, Variation Swatches, Wishlist, Ajax Search and Product Badges are free. ShopGlut Pro adds 5 more themes and 307 more page designs.
-
-= Can I use only some features? =
-
-Yes. Switch each module on or off under **Modules**. A module that is off loads no code.
-
-= Do I have to use the builders for the swatches and the wishlist to work? =
-
-No. Variation Swatches and Wishlist also work on your theme's own pages. Inside a ShopGlut design they have their own places, and each design can set its own options.
+No. They also work on your theme's own pages. Inside a ShopGlut design, each design can set its own swatch and wishlist options.
 
 = Can I go back to my theme's pages? =
 
-Yes. Choose **Keep my theme's pages** in Store Setup, or reset a design in its builder. What your store showed before is restored.
+Yes. Choose **Keep my theme's pages** in Store Setup, or reset a design in its builder.
 
 = I am updating from 2.2.0. What changes? =
 
-The older numbered layouts (7 product page, 10 shop card, 3 cart and 1 thank you layout) are replaced by the new page designs. A saved layout that used one is marked **Removed** and your theme's own page shows until you apply a design. The AI Abilities and AI Shopping Assistant modules are gone. Every other module keeps its state on updated sites.
+The older numbered layouts (7 product page, 10 shop card, 3 cart and 1 thank you layout) are replaced by the page designs. A saved layout that used one is marked **Removed** and your theme's own page shows until you apply a design. The AI Abilities and AI Shopping Assistant modules are gone. Every other module keeps its state on updated sites.
 
 = Does it slow my store down? =
 
@@ -189,20 +264,21 @@ Each feature loads its files only on the pages where it shows something, and mod
 
 = Does ShopGlut connect to outside services? =
 
-Only for the features listed under External services below, and only when you use them. Wishlist QR codes and PDFs are made on your own site, and wishlists are stored in your own database.
+Only for the features listed under External services, and only when you use them. Wishlist QR codes and PDFs are made on your own site, and wishlists are stored in your own database.
 
 == External services ==
 
-ShopGlut sends no personal data anywhere by default. These features load content from, or send data to, outside services only when you open them or use them:
+ShopGlut sends no personal data anywhere by default. These features load content from, or send data to, outside services only when you open them or use them. Several belong to modules that are switched off on a new install.
 
-* **AppGlut (appglut.com)** (**Woo Themes** screen and the page design previews): the list of Woo Themes and the preview pages and pictures of their designs are hosted on appglut.com. The screen asks appglut.com for the list when a store manager opens it (the list is kept for 12 hours on your site), and the previews load in the store manager's browser, which sends its IP address and browser details to appglut.com. No store data or customer data is sent. The service is provided by AppGlut: [website](https://www.appglut.com), [terms and privacy policy](https://www.appglut.com).
-* **OpenAI** (Product Q&A module, only if you enter your own OpenAI API key and use an AI button while no AI is connected in Settings > Connectors): the text you ask it to work on (product details, a FAQ, a page or topic you picked) is sent to api.openai.com. [Terms](https://openai.com/policies/terms-of-use), [privacy policy](https://openai.com/policies/privacy-policy).
-* **YouTube and Vimeo** (Product Video module): a video you add to a product is shown with the embed of the service it is hosted on. To get the embed, your site sends the video link to that service (WordPress oEmbed). When a visitor opens that product page, their browser loads the player from YouTube (youtube-nocookie.com) or Vimeo, which receives the visitor's IP address and browser details. YouTube: [terms](https://www.youtube.com/t/terms), [privacy policy](https://policies.google.com/privacy). Vimeo: [terms](https://vimeo.com/terms), [privacy policy](https://vimeo.com/privacy).
-* **OpenStreetMap** (Store Locator module): the store map is an embedded map from openstreetmap.org, loaded in the visitor's browser with the store's coordinates. [Terms](https://wiki.osmfoundation.org/wiki/Terms_of_Use), [privacy policy](https://osmfoundation.org/wiki/Privacy_Policy). The "Directions" link opens Google Maps only when the visitor clicks it ([terms](https://policies.google.com/terms), [privacy policy](https://policies.google.com/privacy)).
-* **Your AI provider** (AI Review Summary module): it uses the AI client built into WordPress and the provider you set up in Settings → Connectors. It sends the product name and the text and rating of its reviews, without reviewer names or emails. Nothing is sent while the module is off. The provider's own terms and privacy policy apply.
-* **Google Analytics** (Coming Soon & Maintenance module, only if you enter your own measurement ID): the coming soon page loads Google's tag from googletagmanager.com in the visitor's browser. [Terms](https://marketingplatform.google.com/about/analytics/terms/us/), [privacy policy](https://policies.google.com/privacy).
-* **Google Fonts** (Shop & Archive Builder): only when you choose a Google font in a design's typography settings, the font is loaded from fonts.googleapis.com in the visitor's browser. [Terms](https://developers.google.com/fonts/terms), [privacy policy](https://policies.google.com/privacy).
-* **Share links** (Wishlist): Facebook, X, Pinterest, LinkedIn, WhatsApp, Telegram, Reddit and VK are plain links. Nothing is sent to them unless the visitor clicks one, which opens that site with the wishlist's link.
+* **AppGlut (appglut.com)** (**Woo Themes** screen and page design previews): the list of Woo Themes and the preview pages and pictures are hosted on appglut.com. The screen asks appglut.com for the list when a store manager opens it (kept for 12 hours on your site), and copies the theme thumbnails into your uploads folder, checking for new ones at most twice a day. Previews load in the store manager's browser, which sends its IP address and browser details. No store or customer data is sent. [Website](https://www.appglut.com), [terms](https://www.appglut.com/terms-license/), [privacy policy](https://www.appglut.com/privacy-policy/).
+* **OpenAI** (Product Questions & Answers, only with your own API key, when you use an AI button and no AI is connected in Settings > Connectors): the text you ask it to work on is sent to api.openai.com. [Terms](https://openai.com/policies/terms-of-use), [privacy policy](https://openai.com/policies/privacy-policy).
+* **Your AI provider** (AI Review Summary, and the AI tools of other modules): uses the AI client built into WordPress and the provider set up in Settings → Connectors. It sends the product name and review texts and ratings, without reviewer names or emails. The provider's own terms and privacy policy apply.
+* **Video services** (Product Video, and videos inside popups): when you add a video, your site asks the service for its embed, and a visitor's browser loads the player or thumbnail from that service, which receives their IP address and browser details. YouTube ([terms](https://www.youtube.com/t/terms), [privacy](https://policies.google.com/privacy)), Vimeo ([terms](https://vimeo.com/terms), [privacy](https://vimeo.com/privacy)), Dailymotion ([terms](https://legal.dailymotion.com/en/terms-of-use/), [privacy](https://legal.dailymotion.com/en/privacy-policy/)), Loom ([terms](https://www.atlassian.com/legal/atlassian-customer-agreement), [privacy](https://www.atlassian.com/legal/privacy-policy)), Wistia ([terms](https://wistia.com/terms), [privacy](https://wistia.com/privacy)), Bunny Stream ([terms](https://bunny.net/tos/), [privacy](https://bunny.net/privacy/)), and any PeerTube server whose address you add.
+* **CAPTCHA** (Photo Reviews and Product Questions & Answers, only if you pick one and enter keys): the script loads from the chosen company, and the visitor's answer and IP address are sent to it to be checked. Google reCAPTCHA ([terms](https://policies.google.com/terms), [privacy](https://policies.google.com/privacy)), hCaptcha ([terms](https://www.hcaptcha.com/terms), [privacy](https://www.hcaptcha.com/privacy)), Cloudflare Turnstile ([terms](https://www.cloudflare.com/website-terms/), [privacy](https://www.cloudflare.com/privacypolicy/)).
+* **OpenStreetMap** (Store Locator): map pictures come from tile.openstreetmap.org, loaded in the visitor's browser. An address you save for a store, or an address a visitor searches for when that button is on, is sent to nominatim.openstreetmap.org to find its place on the map. [Terms](https://wiki.osmfoundation.org/wiki/Terms_of_Use), [privacy policy](https://osmfoundation.org/wiki/Privacy_Policy). The "Directions" link opens Google Maps only when the visitor clicks it.
+* **Google Analytics** (Coming Soon & Maintenance, only with your measurement ID): the coming soon page loads Google's tag from googletagmanager.com in the visitor's browser. [Terms](https://marketingplatform.google.com/about/analytics/terms/us/), [privacy policy](https://policies.google.com/privacy).
+* **Google Fonts** (only when you choose a Google font in a design's typography settings): the font is loaded from fonts.googleapis.com in the visitor's browser. [Terms](https://developers.google.com/fonts/terms), [privacy policy](https://policies.google.com/privacy).
+* **Share and tracking links** (Wishlist, review and share buttons, Order Tracking): social network, WhatsApp and parcel carrier addresses are plain links. Nothing is sent unless someone clicks one.
 
 == Screenshots ==
 
@@ -215,6 +291,18 @@ ShopGlut sends no personal data anywhere by default. These features load content
 7. The wishlist page with bulk actions, add all to cart and sharing.
 
 == Changelog ==
+
+= 2.7.0 =
+* 🎨 40 new free page designs from five new store designs: Aurelia, Glow Theory, Little Acorn, Chapter & Verse and Patio & Co.
+* 🛒 Side Cart: your theme's header cart link now opens the drawer (on by default; you can switch it off in the Side Cart settings).
+* ❤️ Page designs show the Wishlist, filter, badge and order tracking places in more layouts.
+* 🖼️ New theme thumbnails on the Woo Themes screen.
+* 🔧 Fixed: brand and attribute archives use your shop design, the compare bar fits small phones, and some thank you pages now show the order number.
+
+= 2.6.0 =
+* 🧩 **All 31 modules can now be used** in the free plugin. The newly opened ones start switched off, so updating changes nothing on your store.
+* 🔒 Security: inputs are unslashed and sanitised, and the video tools check a nonce.
+* 🔧 Fixed the number of Pro swatch templates shown in the Variation Swatches module.
 
 = 2.5.0 =
 * 📋 New: **Product Table** is open: save tables or use [shopglut_product_table] with the columns you choose, with search, filters, sorting, pages and AJAX add to cart, variations as rows or dropdowns, and tables on shop and product pages.
@@ -266,6 +354,9 @@ ShopGlut sends no personal data anywhere by default. These features load content
 * Rebuilt admin and modules: product page, shop and archive, cart, checkout fields, thank you page, swatches, badges, filters, wishlist, side cart and popups.
 
 == Upgrade Notice ==
+
+= 2.6.0 =
+All 31 modules can now be used. The newly opened ones start switched off, so your store does not change until you turn them on.
 
 = 2.4.0 =
 Adds Product Badges (144 ready pictures) and Ajax Search, 5 free themes and 63 free page designs. Nothing is removed; sites that already use ShopGlut keep every module as it is.

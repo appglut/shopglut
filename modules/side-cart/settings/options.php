@@ -274,6 +274,17 @@ ShopGlut_Schema::createSection( $SIDERCART_GLUT_MINICART_OPTIONS, array(
 		),
 
 		array(
+			'id' => 'open-header-cart',
+			'type' => 'switcher',
+			'title' => __( 'Open from the Theme Cart Icon', 'shopglut' ),
+			'subtitle' => __( 'A click on the cart icon or link in your theme header opens this cart instead of going to the cart page', 'shopglut' ),
+			'text_on' => __( 'Yes', 'shopglut' ),
+			'text_off' => __( 'No', 'shopglut' ),
+			'default' => 1,
+			'dependency' => array( 'enable-mini-cart', '==', 'true' ),
+		),
+
+		array(
 			'id' => 'custom-trigger-class',
 			'type' => 'text',
 			'title' => __( 'Custom Trigger Class', 'shopglut' ),

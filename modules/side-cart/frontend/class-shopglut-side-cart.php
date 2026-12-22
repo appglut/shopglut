@@ -118,6 +118,7 @@ class ShopGlut_Side_Cart {
             'trigger_mouse_over' => $get_boolean_setting('trigger-mouse-over', 0),
             'mouse_over_delay' => $get_numeric_setting('mouse-over-delay', 300),
             'custom_trigger_class' => $get_setting('custom-trigger-class', ''),
+            'open_header_cart' => $get_boolean_setting('open-header-cart', 1),
             'auto_open_toggle' => $get_boolean_setting('auto-open-toggle', 0),
             'hide_toggle_empty' => $get_boolean_setting('hide-toggle-empty', 0),
 
@@ -269,6 +270,9 @@ class ShopGlut_Side_Cart {
             'trigger_mouse_over' => $settings['trigger_mouse_over'],
             'mouse_over_delay' => $settings['mouse_over_delay'],
             'custom_trigger_class' => $settings['custom_trigger_class'],
+            'open_header_cart' => $settings['open_header_cart'],
+            'cart_url' => wc_get_cart_url(),
+            'on_cart_page' => (function_exists('is_cart') && (is_cart() || is_checkout())) ? 1 : 0,
             'auto_open_toggle' => $settings['auto_open_toggle'],
             'hide_toggle_empty' => $settings['hide_toggle_empty'],
             'enable_coupons' => $settings['enable_coupons'],

@@ -111,7 +111,16 @@ class ShopGlut_Design_Flow extends ShopGlut_Design_View {
 		if ( ! $this->has_slot( 'wishlist' ) || ! shopglut_module_enabled( 'wishlist' ) || ! shortcode_exists( 'shopglut_wishlist' ) ) {
 			return '';
 		}
+		// A design that names the block in its recipe always shows it; every other cart shows it once something is saved.
+		if ( ! in_array( 'wishlist', (array) $this->r( 'below', array() ), true ) && ! self::has_saved() ) {
+			return '';
+		}
 		return $this->section( __( 'Saved products', 'shopglut' ), do_shortcode( '[shopglut_wishlist]' ), 'sgd-saved' );
+	}
+
+	/** Whether the visitor has saved a product (Wishlist module). @return bool */
+	private static function has_saved() {
+		return class_exists( 'ShopGlut_Wishlist' ) && ShopGlut_Wishlist::visitor_has_items();
 	}
 
 	/** Cart page. @return string */
@@ -174,8 +183,16 @@ class ShopGlut_Design_Flow extends ShopGlut_Design_View {
 				'limit'       => 5,
 			)
 		);
-		$out = '';
-		foreach ( (array) $this->r( 'dash', array() ) as $block ) {
+		$out    = '';
+		$blocks = (array) $this->r( 'dash', array() );
+		// Places every account design has: the latest order's parcel and the saved products (each shows only with something to show).
+		if ( ! in_array( 'track', $blocks, true ) && $this->has_slot( 'order_tracking' ) ) {
+			$blocks[] = 'parcel';
+		}
+		if ( ! in_array( 'saved', $blocks, true ) && $this->has_slot( 'wishlist' ) ) {
+			$blocks[] = 'savedextra';
+		}
+		foreach ( $blocks as $block ) {
 			$method = 'dash_' . preg_replace( '/[^a-z]/', '', $block );
 			if ( method_exists( $this, $method ) ) {
 				$out .= $this->$method( $user, $orders );
@@ -278,6 +295,17 @@ class ShopGlut_Design_Flow extends ShopGlut_Design_View {
 		return $orders ? '<div class="sgd-block"><h3>' . esc_html( sprintf( /* translators: %s: order number */ __( 'Order #%s', 'shopglut' ), $orders[0]->get_order_number() ) ) . '</h3>' . $this->timeline( $orders[0] ) . '</div>' : '';
 	}
 
+	/** The latest order's courier and tracking number, for dashboards without an order steps block. @return string */
+	private function dash_parcel( $user, $orders ) {
+		$parcel = $orders ? ShopGlut_Slots::draw( 'order_tracking', null, $orders[0] ) : '';
+		return $parcel ? '<div class="sgd-block"><h3>' . esc_html( sprintf( /* translators: %s: order number */ __( 'Order #%s', 'shopglut' ), $orders[0]->get_order_number() ) ) . '</h3>' . $parcel . '</div>' : '';
+	}
+
+	/** Saved products on dashboards that have no block of their own for them. @return string */
+	private function dash_savedextra() {
+		return self::has_saved() ? $this->dash_saved() : '';
+	}
+
 	/** Downloads the customer owns. @return string */
 	private function dash_downloads() {
 		$out = '';
@@ -333,6 +361,13 @@ class ShopGlut_Design_Flow extends ShopGlut_Design_View {
 		/* translators: %s: email */
 		$sub    = sprintf( __( 'A confirmation was sent to %s.', 'shopglut' ), $order->get_billing_email() );
 		$failed = $order->has_status( 'failed' );
+		// The order number is in the facts strip and the summary block; a design with neither says it under the thank-you.
+		$zones    = array_merge( (array) $this->r( 'main', array() ), (array) $this->r( 'aside', array() ), (array) $this->r( 'after', array() ) );
+		$numbered = ( $this->r( 'strip', '' ) && $this->show( 'strip' ) ) || ( in_array( 'summary', $zones, true ) && $this->show( 'body' ) );
+		if ( ! $numbered ) {
+			/* translators: 1: order number, 2: email */
+			$sub = sprintf( __( 'Order #%1$s. A confirmation was sent to %2$s.', 'shopglut' ), $order->get_order_number(), $order->get_billing_email() );
+		}
 
 		$html  = $this->open();
 		$html .= $this->title_area( __( 'Order complete', 'shopglut' ) );
