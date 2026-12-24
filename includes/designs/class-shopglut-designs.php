@@ -101,6 +101,15 @@ class ShopGlut_Designs {
 	 * @return array
 	 */
 	private static function with_slots( $design ) {
+		// A page with a video place has one for preview files too, and cards with a Quick view button one for Preview.
+		$slots = (array) ( $design['slots'] ?? array() );
+		if ( 'product' === ( $design['kind'] ?? '' ) && in_array( 'video', $slots, true ) ) {
+			$slots[] = 'file_preview';
+		}
+		if ( in_array( 'card_quick_view', $slots, true ) ) {
+			$slots[] = 'card_file_preview';
+		}
+		$design['slots'] = array_values( array_unique( $slots ) );
 		// The default WooCommerce pages are drawn by WooCommerce itself and keep their own list.
 		if ( empty( $design['recipe'] ) || '-woo-default' === substr( (string) $design['id'], -12 ) ) {
 			return $design;
@@ -109,7 +118,7 @@ class ShopGlut_Designs {
 		switch ( $design['kind'] ) {
 			case 'shop':
 				// Every product card style has room for the module buttons; the filter panel opens a column when the layout has none.
-				$extra = array( 'card_wishlist', 'card_quick_view', 'card_compare', 'card_badges', 'filters' );
+				$extra = array( 'card_wishlist', 'card_quick_view', 'card_compare', 'card_file_preview', 'card_badges', 'filters' );
 				break;
 			case 'cart':
 				$extra = array( 'wishlist' ); // Saved products under the cart.

@@ -578,7 +578,7 @@ class ShopGlut_Theme {
 					'id'    => 't-' . sanitize_key( $theme['id'] ?? '' ) . '-home',
 					'kind'  => 'shop',
 					'style' => (array) ( $theme['style'] ?? array() ),
-					'slots' => array( 'card_quick_view', 'card_compare', 'card_badges' ),
+					'slots' => array( 'card_quick_view', 'card_compare', 'card_file_preview', 'card_badges' ),
 				);
 				$view   = ShopGlut_Design_Router::make( 'shop', array( 'id' => 0, 'layout_id' => 0, 'template' => $design['id'], 'settings' => array(), 'name' => '' ), $design );
 			}

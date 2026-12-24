@@ -115,6 +115,37 @@ class ShopGlut_Design_Modules {
 					'tab_title' => $f( 'text', __( 'Video tab title', 'shopglut' ), __( 'Video', 'shopglut' ) ),
 				),
 			),
+			'file-preview'       => array(
+				'note'   => __( 'Shows on products that have files in their File Preview box.', 'shopglut' ),
+				'fields' => array(
+					'position'  => $f(
+						'select',
+						__( 'Position', 'shopglut' ),
+						'tab',
+						array(
+							'tab'         => __( 'In a product tab', 'shopglut' ),
+							'summary'     => __( 'Under add to cart', 'shopglut' ),
+							'before_tabs' => __( 'Above the tabs, full width', 'shopglut' ),
+							'after_tabs'  => __( 'Under the tabs, full width', 'shopglut' ),
+							'gallery'     => __( 'In one gallery with the product pictures', 'shopglut' ),
+						)
+					),
+					'tab_title' => $f( 'text', __( 'Tab title', 'shopglut' ), __( 'File Preview', 'shopglut' ) ),
+					'heading'   => $f( 'text', __( 'Heading over the file list', 'shopglut' ), __( 'Preview files', 'shopglut' ) ),
+					'list_look' => $f(
+						'select',
+						__( 'File list look', 'shopglut' ),
+						'classic',
+						array(
+							'classic' => __( 'List with icons', 'shopglut' ),
+							'cards'   => __( 'Cards', 'shopglut' ),
+							'pills'   => __( 'Pill buttons', 'shopglut' ),
+							'hero'    => __( 'Viewer first, files under it', 'shopglut' ),
+							'sidebar' => __( 'Files on the left, viewer on the right', 'shopglut' ),
+						)
+					),
+				),
+			),
 			'brands'             => array(
 				'note'   => __( 'The brand under the product name, on products that have a brand.', 'shopglut' ),
 				'fields' => array(

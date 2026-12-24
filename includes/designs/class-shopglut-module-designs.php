@@ -44,6 +44,7 @@ class ShopGlut_Module_Designs {
 			'photo-reviews'    => array( array( 'reviews' ), '', '.sg-review-strip,.sg-review-photos' ),
 			'review-summary'   => array( array( 'reviews' ), '', '.sg-review-summary' ),
 			'product-video'    => array( array( 'video' ), '', '.sg-product-video' ),
+			'file-preview'     => array( array( 'file_preview', 'card_file_preview' ), '.sgfp-btn', '.sgfp-section' ),
 			'brands'           => array( array( 'brands', 'brand_header' ), '.sg-brand a', '.sg-brand,.sg-brand-header' ),
 			'shop-filters'     => array( array( 'filters' ), '.shopglut-filters .sgf-opt,.shopglut-filters .sgf-reset', '.shopglut-filters' ),
 			'checkout-fields'  => array( array( 'checkout_fields' ), '.woocommerce-checkout .input-text', '.shopglut-checkout-fields' ),

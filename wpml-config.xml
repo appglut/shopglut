@@ -20,6 +20,8 @@
 <custom-field action="copy-once">_sg_faq_ids</custom-field>
 <custom-field action="translate">_sg_own_faqs</custom-field>
 <custom-field action="copy">_sg_videos</custom-field>
+<custom-field action="copy">_sg_preview_files</custom-field>
+<custom-field action="copy">_sg_preview_display</custom-field>
 <custom-field action="copy">_sg_video_url</custom-field>
 <custom-field action="copy">_sg_featured_video</custom-field>
 <custom-field action="copy">_sg_variation_gallery</custom-field>

@@ -108,7 +108,11 @@ class ShopGlut_Design_Product extends ShopGlut_Design_View {
 		$html .= $this->title_area( $product->get_name(), '', (string) wp_get_attachment_image_url( $product->get_image_id(), 'full' ) );
 		$html .= '<div class="wrap woocommerce-notices">' . $notices . $before . '</div>';
 		$html .= '<div id="product-' . (int) $product->get_id() . '" class="' . esc_attr( implode( ' ', wc_get_product_class( '', $product ) ) ) . ' sgd-product">';
-		$html .= '<div class="wrap product-main">' . $main . ( $inside ? '' : $tabs ) . $after . '</div>';
+		$files = static function ( $spot ) use ( $product ) {
+			$part = ShopGlut_Slots::draw( 'file_preview', $product, $spot );
+			return $part ? '<div class="sgd-slot sgd-slot-file_preview">' . $part . '</div>' : '';
+		};
+		$html .= '<div class="wrap product-main">' . $main . $files( 'before_tabs' ) . ( $inside ? '' : $tabs ) . $files( 'after_tabs' ) . $after . '</div>';
 		$html .= $this->below( $product ) . '</div>';
 		$html .= $this->sticky_bar( $product );
 		$html .= self::hook_extras( 'woocommerce_after_single_product', array() );
@@ -178,7 +182,7 @@ class ShopGlut_Design_Product extends ShopGlut_Design_View {
 			'summary' => array( 'after' => array( array( 'wishlist', 'after-excerpt' ) ) ),
 			'buy'     => array(
 				'before' => array( array( 'size_chart', '' ), array( 'wishlist', 'before-cart' ) ),
-				'after'  => array( array( 'wishlist', 'after-cart' ), array( 'video', 'summary' ) ),
+				'after'  => array( array( 'wishlist', 'after-cart' ), array( 'video', 'summary' ), array( 'file_preview', 'summary' ) ),
 			),
 			'details' => array( 'after' => array( array( 'wishlist', 'after-product-meta' ) ) ),
 		);
@@ -357,6 +361,11 @@ class ShopGlut_Design_Product extends ShopGlut_Design_View {
 			) . '</div>';
 		}
 		$video = ShopGlut_Slots::draw( 'video', $product, 'gallery' );
+		// Pictures and preview files in one gallery, from the File Preview module; a video stays under it.
+		$own = ShopGlut_Slots::draw( 'file_preview', $product, 'replace' );
+		if ( $own ) {
+			return '<div class="sgd-media"><div class="sgd-files-gallery">' . $flag . $own . '</div>' . $video . '</div>';
+		}
 
 		if ( ! $ids ) {
 			$stage = '<div class="stage" data-stage><img src="' . esc_url( wc_placeholder_img_src( 'woocommerce_single' ) ) . '" alt="' . esc_attr( $product->get_name() ) . '">' . $flag . '</div>';

@@ -24,7 +24,7 @@ class ShopGlut_Modules {
 		'product-page', 'shop-archive', 'cart-page', 'checkout-page', 'account-page', 'order-complete', 'order-tracking',
 		// Product and shop parts.
 		'wishlist', 'quick-view', 'product-comparison', 'product-swatches', 'product-badges', 'shop-filters', 'product-tabs',
-		'size-chart', 'product-video', 'brands', 'urgency', 'bought-together', 'product-qa', 'photo-reviews', 'review-summary',
+		'size-chart', 'product-video', 'file-preview', 'brands', 'urgency', 'bought-together', 'product-qa', 'photo-reviews', 'review-summary',
 		// Cart, checkout and orders.
 		'checkout-fields', 'side-cart', 'order-bump',
 		// Others.
@@ -42,6 +42,7 @@ class ShopGlut_Modules {
 		'shopglut_review_photos',
 		'shopglut_product_qa',
 		'shopglut_product_video',
+		'shopglut_file_preview',
 		'shopglut_review_summary',
 		'shopglut_product_table',
 		'shopglut_product_tabs',

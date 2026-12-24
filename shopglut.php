@@ -3,7 +3,7 @@
  * Plugin Name: ShopGlut – Page builders, Variation Swatches, Wishlist, Shop Filters, Checkout Page Editor, 10 Ready Themes, 30+ modules for WooCommerce
  * Plugin URI:  https://wordpress.org/plugins/shopglut/
  * Description: Page builders with designs from 10 free and 5 Pro store themes, Variation Swatches, Wishlist, Shop Filters, Checkout Editor and 30+ modules for WooCommerce.
- * Version:     2.7.0
+ * Version:     2.8.0
  * Author:      AppGlut
  * Author URI:  https://www.appglut.com
  * License:     GPLv2 or later
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SHOPGLUT_VERSION', '2.7.0' );
+define( 'SHOPGLUT_VERSION', '2.8.0' );
 define( 'SHOPGLUT_FILE', __FILE__ );
 define( 'SHOPGLUT_BASENAME', plugin_basename( __FILE__ ) );
 define( 'SHOPGLUT_PATH', plugin_dir_path( __FILE__ ) );
