@@ -59,14 +59,43 @@ class ShopGlut_Slots {
 	}
 
 	/**
+	 * Whether a design page is being drawn.
+	 *
+	 * @return bool
+	 */
+	public static function is_open() {
+		return null !== self::$view;
+	}
+
+	/**
+	 * Let modules draw outside a design's places (a theme asked for them).
+	 *
+	 * @param string[] $modules  Module IDs.
+	 * @param callable $callback Draws.
+	 * @return mixed What the callback returns.
+	 */
+	public static function during( $modules, $callback ) {
+		$before        = self::$drawing;
+		self::$drawing = array_merge( $before, $modules );
+		try {
+			return call_user_func( $callback );
+		} finally {
+			self::$drawing = $before;
+		}
+	}
+
+	/**
 	 * Whether a module's own hooks must stay silent: a design page is being drawn and this output is not
-	 * going into one of its places.
+	 * going into one of its places, or the theme places the module itself (ShopGlut_Theme_Hooks::placed()).
 	 *
 	 * @param string $module Module ID.
 	 * @return bool
 	 */
 	public static function held( $module ) {
-		return null !== self::$view && ! in_array( $module, self::$drawing, true );
+		if ( in_array( $module, self::$drawing, true ) ) {
+			return false;
+		}
+		return null !== self::$view || ShopGlut_Theme_Hooks::placed( $module );
 	}
 
 	/**

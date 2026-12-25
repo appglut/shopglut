@@ -575,7 +575,7 @@ class ShopGlut_Design_View {
 	}
 
 	/**
-	 * What modules add under a product card (swatches).
+	 * What modules add under a product card (swatches; brand, countdown and stock when switched on for shop cards).
 	 *
 	 * @param WC_Product $p Product.
 	 * @return string
@@ -587,7 +587,12 @@ class ShopGlut_Design_View {
 		 * @param string     $html HTML.
 		 * @param WC_Product $p    Product.
 		 */
-		return (string) apply_filters( 'shopglut_design_card_footer', '', $p );
+		$html = (string) apply_filters( 'shopglut_design_card_footer', '', $p );
+		foreach ( array( 'brands' => 'card_brand', 'urgency' => 'card_notes' ) as $id => $method ) {
+			$module = shopglut_module_enabled( $id ) && ! ShopGlut_Design_Modules::hidden( $id ) ? ShopGlut_Modules::instance()->get( $id ) : null;
+			$html  .= $module ? $module->$method( $p ) : '';
+		}
+		return $html;
 	}
 
 	/**

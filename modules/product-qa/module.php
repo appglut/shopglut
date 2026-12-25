@@ -266,7 +266,7 @@ class ShopGlut_Module_Product_Qa extends ShopGlut_Module {
 	}
 
 	public function render_placed() {
-		if ( ShopGlut_Design_Modules::hidden( 'product-qa' ) ) {
+		if ( ShopGlut_Design_Modules::hidden( 'product-qa' ) || ShopGlut_Theme_Hooks::placed( 'product-qa' ) ) {
 			return;
 		}
 		echo '<section class="sg-qa-placed" id="tab-sg_qa" style="clear:both"><h2>' . esc_html( (string) $this->opt( 'tab_title', __( 'Questions & Answers', 'shopglut' ) ) ) . '</h2>';

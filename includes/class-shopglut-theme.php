@@ -509,26 +509,39 @@ class ShopGlut_Theme {
 	}
 
 	/**
-	 * Wishlist heart, brand and variation swatches for a product card the theme draws itself (home page rows).
+	 * Module parts for a product card the theme draws itself (home page rows).
 	 *
 	 * Uses the modules' own settings: nothing shows when a module is off, locked, or switched off for the
 	 * product. Swatches come from ShopGlut Pro's card swatches (they add to cart in place) and, without Pro,
-	 * from the free swatches, each linking to the product with that choice.
+	 * from the free swatches, each linking to the product with that choice. In a ShopGlut Woo Theme the parts
+	 * take the theme's colours; any other theme gets the modules' standard look.
 	 *
 	 * @param WC_Product $product Product.
-	 * @return array heart and badges (HTML for the image box), swatches (the brand first) and buttons (Quick View,
-	 *               Compare) under the card text.
+	 * @return array heart and badges (HTML for the image box), title (badges before the product name), swatches
+	 *               (brand first; countdown and stock last) and buttons (Quick View, Compare, Preview) under the text.
 	 */
 	public static function card_extras( $product ) {
-		$out = array(
-			'heart'    => '',
-			'swatches' => '',
-			'badges'   => '',
-			'buttons'  => '',
-		);
+		$out = array_fill_keys( array( 'heart', 'badges', 'title', 'swatches', 'buttons' ), '' );
 		if ( ! $product instanceof WC_Product ) {
 			return $out;
 		}
+		$modules = array( 'wishlist', 'brands', 'product-swatches', 'product-badges', 'quick-view', 'product-comparison', 'file-preview', 'urgency' );
+		return ShopGlut_Slots::during(
+			$modules,
+			static function () use ( $product, $out ) {
+				return self::card_parts( $product, $out );
+			}
+		);
+	}
+
+	/**
+	 * The parts of card_extras().
+	 *
+	 * @param WC_Product $product Product.
+	 * @param array      $out     Empty parts.
+	 * @return array
+	 */
+	private static function card_parts( $product, $out ) {
 		if ( shopglut_module_enabled( 'wishlist' ) && ! empty( $GLOBALS['shopglut_wishlist'] ) ) {
 			$wishlist = $GLOBALS['shopglut_wishlist'];
 			$view     = $wishlist->view( 'card_related' );
@@ -552,13 +565,30 @@ class ShopGlut_Theme {
 			}
 			$out['swatches'] .= $html;
 		}
+		$urgency = shopglut_module_enabled( 'urgency' ) ? ShopGlut_Modules::instance()->get( 'urgency' ) : null;
+		if ( $urgency ) {
+			$out['swatches'] .= $urgency->card_notes( $product );
+		}
 		// Quick View, Compare and Badges draw into a page design's card places; a home card offers the same places.
 		$view = self::home_card_view();
-		if ( $view ) {
+		if ( $view && ! ShopGlut_Slots::is_open() ) {
 			ShopGlut_Slots::open( $view );
 			$out['badges']  = ShopGlut_Slots::draw( 'card_badges', $product, 'image' );
+			$out['title']   = ShopGlut_Slots::draw( 'card_badges', $product, 'title' );
 			$out['buttons'] = (string) apply_filters( 'shopglut_design_card_actions', '', $product, $view );
 			ShopGlut_Slots::close();
+			return $out;
+		}
+		// Any other theme: the standard look.
+		if ( shopglut_module_enabled( 'product-badges' ) && ! empty( $GLOBALS['shopglut_product_badges'] ) ) {
+			$out['badges'] = $GLOBALS['shopglut_product_badges']->image_html( $product );
+			$out['title']  = $GLOBALS['shopglut_product_badges']->title_html( $product );
+		}
+		foreach ( array( 'shopglut_quick_view', 'shopglut_compare_button' ) as $hook ) {
+			$out['buttons'] .= ShopGlut_Theme_Hooks::html( $hook, $product );
+		}
+		if ( shopglut_module_enabled( 'file-preview' ) ) {
+			$out['buttons'] .= ShopGlut_Theme_Hooks::html( 'shopglut_file_preview', array( 'id' => $product->get_id(), 'mode' => 'button' ) );
 		}
 		return $out;
 	}
@@ -572,12 +602,14 @@ class ShopGlut_Theme {
 		static $view = false;
 		if ( false === $view ) {
 			$view  = null;
-			$theme = json_decode( (string) file_get_contents( get_template_directory() . '/shopglut-theme.json' ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- local file.
+			$file  = get_template_directory() . '/shopglut-theme.json';
+			$theme = is_readable( $file ) ? json_decode( (string) file_get_contents( $file ), true ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions -- local file.
 			if ( is_array( $theme ) && class_exists( 'ShopGlut_Design_Router' ) ) {
 				$design = array(
 					'id'    => 't-' . sanitize_key( $theme['id'] ?? '' ) . '-home',
 					'kind'  => 'shop',
 					'style' => (array) ( $theme['style'] ?? array() ),
+					'recipe' => array(),
 					'slots' => array( 'card_quick_view', 'card_compare', 'card_file_preview', 'card_badges' ),
 				);
 				$view   = ShopGlut_Design_Router::make( 'shop', array( 'id' => 0, 'layout_id' => 0, 'template' => $design['id'], 'settings' => array(), 'name' => '' ), $design );

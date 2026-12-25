@@ -56,6 +56,7 @@ require_once SHOPGLUT_PATH . 'includes/class-shopglut-ajax.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-library.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-presentation.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-theme.php';
+require_once SHOPGLUT_PATH . 'includes/class-shopglut-theme-hooks.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-setup.php';
 foreach ( array( 'slots', 'designs', 'module-designs', 'design-modules', 'design-live', 'design-view', 'design-product', 'design-shop', 'design-flow', 'design-router' ) as $shopglut_file ) {
 	require_once SHOPGLUT_PATH . 'includes/designs/class-shopglut-' . $shopglut_file . '.php';
@@ -91,6 +92,7 @@ function shopglut_init() {
 	ShopGlut_Panels::instance();
 	ShopGlut_Frontend::instance();
 	ShopGlut_Theme::init();
+	ShopGlut_Theme_Hooks::init();
 
 	if ( is_admin() ) {
 		ShopGlut_Admin::instance();

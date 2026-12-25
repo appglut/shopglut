@@ -382,6 +382,21 @@ class ShopGlut_Module_Urgency extends ShopGlut_Module {
 		}
 	}
 
+	/**
+	 * The shop card countdown and stock message of one product, for cards a page design or a theme draws itself.
+	 *
+	 * @param WC_Product $item Product.
+	 * @return string Empty when both are switched off for cards.
+	 */
+	public function card_notes( $item ) {
+		$was                = $GLOBALS['product'] ?? null;
+		$GLOBALS['product'] = $item; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+		ob_start();
+		$this->loop();
+		$GLOBALS['product'] = $was; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+		return (string) ob_get_clean();
+	}
+
 	/** A variation's own countdown and stock message. */
 	public function variation_data( $data, $product, $variation ) {
 		$out = '';

@@ -271,7 +271,6 @@ class ShopGlut_Product_Badges {
 		add_action( 'woocommerce_mini_cart_contents', function () { $this->in_mini = false; } );
 		add_filter( 'woocommerce_cart_item_name', array( $this, 'mini_cart_name' ), 20, 2 );
 		add_shortcode( 'shopglut_badges', array( $this, 'shortcode' ) );
-		add_action( 'shopglut_badges', array( $this, 'action' ) );
 	}
 
 	/** [shopglut_badges product_id="" area="before_product_title"] */
@@ -288,11 +287,6 @@ class ShopGlut_Product_Badges {
 			$html .= $this->row_html( $product, $area );
 		}
 		return $html;
-	}
-
-	/** do_action( 'shopglut_badges' ) in a theme template. */
-	public function action( $atts = array() ) {
-		echo $this->shortcode( (array) $atts ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in badge_html().
 	}
 
 	/**

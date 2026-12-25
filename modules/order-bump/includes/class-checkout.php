@@ -91,7 +91,7 @@ class ShopGlut_Order_Bump_Checkout {
 
 	/** An area of the classic checkout. It is printed even when empty, so that a changed cart can fill it. */
 	public function area( $place ) {
-		if ( $this->used( $place ) ) {
+		if ( $this->used( $place ) && ! ShopGlut_Theme_Hooks::placed( 'order-bump' ) ) {
 			echo $this->wrapper( $place ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
 		}
 	}
