@@ -21,7 +21,7 @@ class ShopGlut_Coming_Soon_Admin {
 	}
 
 	public function menu() {
-		add_submenu_page( 'tools.php', __( 'Coming Soon page', 'shopglut' ), __( 'Coming Soon page', 'shopglut' ), 'manage_woocommerce', 'sg-coming-soon', array( $this, 'page' ) );
+		ShopGlut_Admin::add_page( 'coming-soon', __( 'Coming Soon page', 'shopglut' ), 'manage_woocommerce', 'sg-coming-soon', array( $this, 'page' ) );
 	}
 
 	public function export() {

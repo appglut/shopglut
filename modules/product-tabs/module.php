@@ -1,6 +1,6 @@
 <?php
 /**
- * Product Tabs: saved tabs assigned to products (Products > Product Tabs), any number of tabs typed on one product,
+ * Product Tabs: saved tabs assigned to products (the module's Tabs list), any number of tabs typed on one product,
  * and the name, place and visibility of WooCommerce's own tabs.
  *
  * @package ShopGlut
@@ -26,6 +26,8 @@ class ShopGlut_Module_Product_Tabs extends ShopGlut_Module {
 			'description'  => __( 'Extra tabs on product pages (shipping, warranty, FAQ), a tab per product, and rename or hide the default tabs.', 'shopglut' ),
 			'icon'         => 'faListCheck',
 			'category'     => 'product',
+			'post_type'   => self::POST_TYPE,
+			'items_label' => __( 'Tabs', 'shopglut' ),
 			'order'        => 72,
 			'wide_cards' => true,
 			'layouts'       => true,

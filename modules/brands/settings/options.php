@@ -103,7 +103,7 @@ ShopGlut_Schema::createSection( $SHOPGLUT_BRANDS_OPTIONS, array(
 	'fields' => array(
 		$sg_field( 'switcher', 'grayscale', __( 'Grey logos, in color on hover', 'shopglut' ), 0 ),
 		$sg_field( 'textarea', 'custom_css', __( 'Extra CSS for brands', 'shopglut' ) ),
-		$sg_field( 'switcher', 'cache', __( 'Remember brand lists for faster pages', 'shopglut' ), 0, array( 'desc' => __( 'Cleared by itself when brands or products change; also with the button under Products > Brands.', 'shopglut' ) ) ),
+		$sg_field( 'switcher', 'cache', __( 'Remember brand lists for faster pages', 'shopglut' ), 0, array( 'desc' => __( 'Cleared by itself when brands or products change; also with the button in the Brands tab above.', 'shopglut' ) ) ),
 		$sg_field( 'content', 'note', __( 'Shortcodes', 'shopglut' ), '', array( 'content' => '<code>[shopglut_brands]</code> <code>[shopglut_brand_list]</code> <code>[shopglut_brand_products brand="slug"]</code> <code>[shopglut_product_brand]</code> <code>[shopglut_brand_info brand="slug"]</code>' ) ),
 	),
 ) );

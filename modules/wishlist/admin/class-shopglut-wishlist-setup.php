@@ -58,7 +58,7 @@ class ShopGlut_Wishlist_Setup {
 	 * @return void
 	 */
 	public function menu() {
-		add_submenu_page( '', __( 'Wishlist Setup', 'shopglut' ), '', self::cap(), self::SLUG, array( $this, 'render' ) );
+		ShopGlut_Admin::add_page( 'wishlist', __( 'Wishlist Setup', 'shopglut' ), self::cap(), self::SLUG, array( $this, 'render' ) );
 	}
 
 	/**

@@ -106,6 +106,10 @@ class ShopGlut_Designs {
 		if ( 'product' === ( $design['kind'] ?? '' ) && in_array( 'video', $slots, true ) ) {
 			$slots[] = 'file_preview';
 		}
+		// Every product and shop page has room for the store's own fields.
+		if ( in_array( $design['kind'] ?? '', array( 'product', 'shop' ), true ) && '-woo-default' !== substr( (string) ( $design['id'] ?? '' ), -12 ) ) {
+			array_push( $slots, 'custom_fields', 'card_custom_fields' );
+		}
 		if ( in_array( 'card_quick_view', $slots, true ) ) {
 			$slots[] = 'card_file_preview';
 		}

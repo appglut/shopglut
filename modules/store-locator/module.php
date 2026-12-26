@@ -30,6 +30,8 @@ class ShopGlut_Module_Store_Locator extends ShopGlut_Module {
 			'description' => __( 'A list of your shops or pickup points with search, map, hours and directions.', 'shopglut' ),
 			'icon'        => 'faStore',
 			'category'    => 'engagement',
+			'post_type'   => self::POST_TYPE,
+			'items_label' => __( 'Stores', 'shopglut' ),
 			'order'       => 125,
 			'features'    => array(
 				__( 'Stores with photo, contact details, categories and weekly hours with "Open now"', 'shopglut' ),
@@ -67,7 +69,7 @@ class ShopGlut_Module_Store_Locator extends ShopGlut_Module {
 					'labels'    => array( 'name' => __( 'ShopGlut Stores', 'shopglut' ), 'singular_name' => __( 'Store', 'shopglut' ), 'add_new_item' => __( 'Add new store', 'shopglut' ), 'edit_item' => __( 'Edit store', 'shopglut' ), 'not_found' => __( 'No stores yet.', 'shopglut' ) ),
 					'public'    => false,
 					'show_ui'   => true,
-					'menu_icon' => 'dashicons-store',
+					'show_in_menu' => false,
 					'supports'  => array( 'title', 'editor', 'thumbnail', 'page-attributes' ),
 					'capability_type' => 'page',
 					'map_meta_cap'    => true,

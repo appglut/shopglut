@@ -1,6 +1,6 @@
 <?php
 /**
- * Size Chart: any number of size tables (Products > Size Charts), assigned by product, category, tag, brand or
+ * Size Chart: any number of size tables (the module's Size charts list), assigned by product, category, tag, brand or
  * attribute, shown as a popup, a product tab or a table on the page.
  *
  * @package ShopGlut
@@ -26,6 +26,8 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 			'description'  => __( 'A size chart link on product pages that opens a size table, per store, category or product.', 'shopglut' ),
 			'icon'         => 'faShirt',
 			'category'     => 'product',
+			'post_type'   => self::POST_TYPE,
+			'items_label' => __( 'Size charts', 'shopglut' ),
 			'order'        => 74,
 			'features'     => array(
 				__( 'Unlimited charts with a table editor, ready charts and CSV import / export', 'shopglut' ),

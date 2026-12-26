@@ -25,7 +25,7 @@ export default function Header({ actions = null }) {
   return (
     <header className="sg-header">
       <div className="sg-header-left">
-        <NavMenu />
+        {_admin.limited ? null : <NavMenu />}
         <a href={_dashboard} className="sg-header-back" title={__( 'Back to WordPress Admin', 'shopglut' )}>
           <FontAwesomeIcon icon={faChevronLeft} />
           <FontAwesomeIcon icon={faHouse} />
@@ -33,7 +33,7 @@ export default function Header({ actions = null }) {
         <img src={_logo()} alt="ShopGlut" className="sg-logo-img" />
       </div>
       <nav className="sg-header-nav">
-        {items.map((n) => (
+        {(_admin.limited ? [] : items).map((n) => (
           <a key={n.key} href={n.href} className={(n.key === page ? 'active' : '') + (n.pro ? ' sg-nav-pro' : '')}>{n.label}</a>
         ))}
       </nav>

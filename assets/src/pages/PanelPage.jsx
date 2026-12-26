@@ -77,7 +77,7 @@ function LayoutBar({ layout }) {
 
   return (
     <div className="sg-layout-bar">
-      <a href={m.url} className="sg-back-link"><FontAwesomeIcon icon={faArrowLeft} /> {m.title}</a>
+      <a href={m.module_url} className="sg-back-link"><FontAwesomeIcon icon={faArrowLeft} /> {m.title}</a>
       <Input className="sg-layout-name" value={name} onChange={(e) => setName(e.target.value)} onBlur={rename} onPressEnter={(e) => e.target.blur()} aria-label={__( 'Layout name', 'shopglut' )} />
       <Tag>{layout.template_title}</Tag>
       <div className="sg-layout-bar-right">

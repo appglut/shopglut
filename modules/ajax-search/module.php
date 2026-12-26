@@ -139,9 +139,8 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 	}
 
 	public function report_menu() {
-		add_submenu_page(
-			'woocommerce',
-			__( 'Search report', 'shopglut' ),
+		ShopGlut_Admin::add_page(
+			'ajax-search',
 			__( 'Search report', 'shopglut' ),
 			'view_woocommerce_reports',
 			'sg-search-report',

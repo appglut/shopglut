@@ -27,6 +27,7 @@ class ShopGlut_Module_Brands extends ShopGlut_Module {
 			'description'  => __( 'Product brands with logos on product pages, shop cards, brand pages and a brands grid.', 'shopglut' ),
 			'icon'         => 'faStore',
 			'category'     => 'product',
+			'main_screen'  => self::TAX,
 			'order'        => 75,
 			'features'     => array(
 				__( 'Uses WooCommerce brands (adds them on older WooCommerce)', 'shopglut' ),

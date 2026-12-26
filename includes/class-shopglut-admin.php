@@ -69,6 +69,8 @@ class ShopGlut_Admin {
 		add_filter( 'plugin_action_links_' . SHOPGLUT_BASENAME, array( $this, 'action_links' ) );
 		add_action( 'current_screen', array( $this, 'hidden_page_title' ) );
 		add_action( 'in_admin_header', array( $this, 'plain_page_header' ) );
+		add_filter( 'parent_file', array( $this, 'items_parent' ) );
+		add_action( 'admin_menu', array( $this, 'finish_menus' ), PHP_INT_MAX );
 	}
 
 	/**
@@ -91,11 +93,16 @@ class ShopGlut_Admin {
 	 * @return void
 	 */
 	public function plain_page_header() {
-		if ( ! in_array( $this->page(), $this->plain_pages(), true ) ) {
+		if ( ! $this->screen_key() && ! in_array( $this->page(), $this->plain_pages(), true ) ) {
 			return;
 		}
 		$this->print_chrome_css();
 		echo '<style>body.shopglut-admin-page #wpbody-content > .wrap { margin: 20px 28px 40px; }</style>';
+		$screen = get_current_screen();
+		if ( $screen && $screen->is_block_editor() ) {
+			// The block editor fills the window: start it under the header. Its own back button leads to the list.
+			echo '<style>body.shopglut-admin-page .interface-interface-skeleton { top: 60px !important; left: 0 !important; } body.shopglut-admin-page .editor-header { top: 0 !important; } .sg-root .sg-body-tight { display: none; }</style>';
+		}
 		echo '<div id="shopglut-root" class="sg-root"><div class="sg-skel-header"></div></div>';
 	}
 
@@ -107,6 +114,10 @@ class ShopGlut_Admin {
 	 */
 	public function hidden_page_title() {
 		$page = $this->page();
+		if ( isset( self::$screens[ $page ] ) ) {
+			$GLOBALS['title'] = self::$screens[ $page ]['label']; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Read by admin-header.php.
+			return;
+		}
 		if ( 'shopglut-layout' === $page ) {
 			$GLOBALS['title'] = __( 'Edit Layout', 'shopglut' ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Read by admin-header.php.
 			return;
@@ -300,6 +311,132 @@ class ShopGlut_Admin {
 	}
 
 	/**
+	 * Screens of the modules besides their Settings: lists, reports and tools. Each is a tab of its module.
+	 *
+	 * @var array[] Key => array( module, label, cap, file, count ).
+	 */
+	private static $screens = array();
+
+	/**
+	 * Add a page to a module. It opens under the ShopGlut header as a tab of that module, and is not
+	 * listed in any WordPress menu. Call it on admin_menu.
+	 *
+	 * @param string   $module   Module ID.
+	 * @param string   $label    Tab and page title.
+	 * @param string   $cap      Capability.
+	 * @param string   $slug     Page slug.
+	 * @param callable $callback Prints the page.
+	 * @return void
+	 */
+	public static function add_page( $module, $label, $cap, $slug, $callback ) {
+		add_submenu_page( '', $label, '', $cap, $slug, $callback );
+		self::add_list( $module, $label, $cap, 'admin.php?page=' . $slug );
+	}
+
+	/**
+	 * Add an existing admin screen to a module: a post type or taxonomy list, or a comments list. Its
+	 * editor screens get the ShopGlut header too.
+	 *
+	 * @param string $module Module ID.
+	 * @param string $label  Tab title.
+	 * @param string $cap    Capability.
+	 * @param string $file   Address inside wp-admin, for example edit.php?post_type=sg_store.
+	 * @param int    $count  Waiting items, shown beside the label.
+	 * @return void
+	 */
+	public static function add_list( $module, $label, $cap, $file, $count = 0 ) {
+		wp_parse_str( (string) wp_parse_url( $file, PHP_URL_QUERY ), $args );
+		$key = $args['page'] ?? ( $args['taxonomy'] ?? ( $args['comment_type'] ?? ( $args['post_type'] ?? basename( $file, '.php' ) ) ) );
+		self::$screens[ $key ] = array(
+			'module' => $module,
+			'label'  => $label,
+			'cap'    => $cap,
+			'file'   => $file,
+			'count'  => (int) $count,
+		);
+	}
+
+	/**
+	 * Key of the module screen that is open, or an empty string.
+	 *
+	 * @return string
+	 */
+	private function screen_key() {
+		$page = $this->page();
+		if ( '' !== $page ) {
+			return isset( self::$screens[ $page ] ) ? $page : '';
+		}
+		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+		if ( ! $screen ) {
+			return '';
+		}
+		$key = '';
+		if ( 'nav-menus' === $screen->base ) {
+			$key = 'nav-menus';
+		} elseif ( in_array( $screen->base, array( 'edit-tags', 'term' ), true ) ) {
+			$key = $screen->taxonomy;
+		} elseif ( in_array( $screen->base, array( 'edit', 'post' ), true ) ) {
+			$key = $screen->post_type;
+		} elseif ( 'edit-comments' === $screen->base && isset( $_GET['comment_type'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			$key = sanitize_key( wp_unslash( $_GET['comment_type'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		}
+		return isset( self::$screens[ $key ] ) ? $key : '';
+	}
+
+	/**
+	 * Runs after every module added its screens: old addresses, the count bubble, and a small menu for
+	 * people who may use some screens but not the rest of ShopGlut.
+	 *
+	 * @return void
+	 */
+	public function finish_menus() {
+		global $pagenow, $menu;
+		$page = $this->page();
+		// These pages used to be under Products, WooCommerce and Tools: old links and bookmarks go on working.
+		if ( 'admin.php' !== $pagenow && isset( self::$screens[ $page ] ) && isset( $_SERVER['REQUEST_METHOD'] ) && 'GET' === $_SERVER['REQUEST_METHOD'] ) {
+			$args = map_deep( wp_unslash( $_GET ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification
+			unset( $args['post_type'] );
+			wp_safe_redirect( add_query_arg( urlencode_deep( $args ), admin_url( 'admin.php' ) ) );
+			exit;
+		}
+		if ( ! current_user_can( self::cap( 'menu' ) ) ) {
+			$mine = array_filter( self::$screens, static function ( $one ) {
+				return current_user_can( $one['cap'] );
+			} );
+			if ( $mine ) {
+				$first = reset( $mine );
+				add_menu_page( __( 'ShopGlut', 'shopglut' ), __( 'ShopGlut', 'shopglut' ), $first['cap'], $first['file'], '', SHOPGLUT_URL . 'global-assets/images/logo-small.png', 56 );
+				foreach ( $mine as $one ) {
+					add_submenu_page( $first['file'], $one['label'], esc_html( $one['label'] ), $one['cap'], $one['file'] );
+				}
+			}
+		}
+		$count = 0;
+		foreach ( self::$screens as $one ) {
+			$count += current_user_can( $one['cap'] ) ? $one['count'] : 0;
+		}
+		foreach ( $count ? (array) $menu : array() as $i => $item ) {
+			if ( self::MENU === $item[2] ) {
+				$menu[ $i ][0] .= ' <span class="awaiting-mod">' . (int) $count . '</span>'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the way to add a count.
+			}
+		}
+	}
+
+	/**
+	 * WordPress menu: keep ShopGlut marked while a module's list or item is open.
+	 *
+	 * @param string $parent Parent file.
+	 * @return string
+	 */
+	public function items_parent( $parent ) {
+		if ( ! $this->screen_key() || ! current_user_can( self::cap( 'menu' ) ) ) {
+			return $parent;
+		}
+		$GLOBALS['submenu_file'] = 'shopglut-modules'; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the way to mark a submenu item.
+		return self::MENU;
+	}
+
+	/**
 	 * Register menu pages.
 	 *
 	 * @return void
@@ -330,6 +467,10 @@ class ShopGlut_Admin {
 				continue;
 			}
 			$info = $module->get_info();
+			$type = $info['post_type'] ? get_post_type_object( $info['post_type'] ) : null;
+			if ( $type ) {
+				self::add_list( $id, $info['items_label'] ? $info['items_label'] : $info['title'], $type->cap->edit_posts, 'edit.php?post_type=' . $info['post_type'] );
+			}
 			if ( ! $info['layouts'] && ! $module->has_settings() ) {
 				continue;
 			}
@@ -392,7 +533,7 @@ class ShopGlut_Admin {
 	 */
 	private function is_shopglut_page() {
 		$page = $this->page();
-		return self::MENU === $page || 0 === strpos( $page, 'shopglut-' );
+		return '' !== $this->screen_key() || self::MENU === $page || 0 === strpos( $page, 'shopglut-' );
 	}
 
 	/**
@@ -411,6 +552,9 @@ class ShopGlut_Admin {
 	 * @return string
 	 */
 	private function entry() {
+		if ( $this->screen_key() ) {
+			return 'panel';
+		}
 		$page = $this->page();
 		$map  = array(
 			self::MENU          => 'dashboard',
@@ -571,8 +715,19 @@ class ShopGlut_Admin {
 	private function localize_data( $page ) {
 		$registry = ShopGlut_Modules::instance();
 		$modules  = array();
+		$screens  = array();
+		foreach ( self::$screens as $key => $one ) {
+			if ( current_user_can( $one['cap'] ) ) {
+				$screens[ $one['module'] ][] = array(
+					'key'   => 'screen:' . $key,
+					'label' => $one['count'] ? $one['label'] . ' (' . $one['count'] . ')' : $one['label'],
+					'url'   => admin_url( $one['file'] ),
+				);
+			}
+		}
 		foreach ( $registry->all() as $id => $module ) {
 			$info           = $module->get_info();
+			$main           = self::$screens[ $info['post_type'] ? $info['post_type'] : $info['main_screen'] ] ?? null;
 			$modules[ $id ] = array(
 				'id'           => $id,
 				'title'        => $info['title'],
@@ -585,7 +740,11 @@ class ShopGlut_Admin {
 				'pro'          => (bool) $info['pro'],
 				'enabled'      => $registry->is_enabled( $id ),
 				'has_settings' => $module->has_settings(),
-				'url'          => self::url( self::module_slug( $id ) ),
+				'screens'      => $screens[ $id ] ?? array(),
+				// A module with its own list opens on it.
+				'list_label'   => $main ? $main['label'] : '',
+				'url'          => $main ? admin_url( $main['file'] ) : self::url( self::module_slug( $id ) ),
+				'module_url'   => self::url( self::module_slug( $id ) ),
 				'settings_url' => self::url( self::module_slug( $id ), array( 'tab' => 'settings' ) ),
 			);
 		}
@@ -600,6 +759,8 @@ class ShopGlut_Admin {
 			'plugin_url'    => SHOPGLUT_URL,
 			'dashboard_url' => admin_url( 'index.php' ),
 			'page'          => $page,
+			// May open some module screens only: no links to the rest of ShopGlut.
+			'limited'       => ! current_user_can( self::cap( 'menu' ) ),
 			'pages'         => array(
 				'dashboard' => self::url( self::MENU ),
 				'modules'   => self::url( 'shopglut-modules' ),
@@ -623,6 +784,9 @@ class ShopGlut_Admin {
 		$module = $this->page_module( $page );
 		if ( $module ) {
 			$data['module'] = $module->id();
+		} elseif ( $this->screen_key() ) {
+			$data['module'] = self::$screens[ $this->screen_key() ]['module'];
+			$data['tab']    = 'screen:' . $this->screen_key();
 		}
 
 		if ( 'shopglut-layout' === $page ) {

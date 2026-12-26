@@ -24,7 +24,7 @@ ShopGlut_Schema::createSection( $SHOPGLUT_COMING_SOON_OPTIONS, array(
 		array( 'id' => 'progress', 'type' => 'number', 'title' => __( 'Progress bar, percent done (0 hides it)', 'shopglut' ), 'default' => 0 ),
 		array( 'id' => 'text_color', 'type' => 'color', 'title' => __( 'Text color', 'shopglut' ), 'default' => '#ffffff' ),
 		array( 'id' => 'accent', 'type' => 'color', 'title' => __( 'Button color', 'shopglut' ), 'default' => '#2563eb' ),
-		array( 'id' => 'subscribe', 'type' => 'switcher', 'title' => __( 'Email sign-up form', 'shopglut' ), 'default' => 0, 'desc' => __( 'Addresses are listed under Tools > Coming Soon page.', 'shopglut' ) ),
+		array( 'id' => 'subscribe', 'type' => 'switcher', 'title' => __( 'Email sign-up form', 'shopglut' ), 'default' => 0, 'desc' => __( 'Addresses are listed in the Coming Soon page tab above.', 'shopglut' ) ),
 		array( 'id' => 'subscribe_button', 'type' => 'text', 'title' => __( 'Sign-up button text', 'shopglut' ), 'default' => 'Tell me' ),
 		array( 'id' => 'consent', 'type' => 'textarea', 'title' => __( 'Words under the sign-up form (how you use the address)', 'shopglut' ), 'default' => '' ),
 		array( 'id' => 'consent_required', 'type' => 'switcher', 'title' => __( 'A box with those words must be ticked', 'shopglut' ), 'default' => 0 ),

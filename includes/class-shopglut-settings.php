@@ -103,6 +103,13 @@ class ShopGlut_Settings {
 				'icon'   => 'dashicons-admin-tools',
 				'fields' => array(
 					array(
+						'id'      => 'edit_screen_boxes',
+						'type'    => 'switcher',
+						'title'   => __( 'Module boxes on the WordPress edit screens too', 'shopglut' ),
+						'desc'    => __( 'Settings of a single product, order or page are in the module, under "Single products", "Single orders" and "Single pages". Switch this on to see them on the product, order and page edit screens as well.', 'shopglut' ),
+						'default' => false,
+					),
+					array(
 						'id'      => 'custom_css',
 						'type'    => 'code_editor',
 						'title'   => __( 'Custom CSS', 'shopglut' ),

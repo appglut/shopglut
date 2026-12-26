@@ -11,7 +11,7 @@ $sg_fbt_s = static function ( $id, $type, $title, $default = '', $extra = array(
 ShopGlut_Schema::createSection( $SHOPGLUT_BOUGHT_TOGETHER_OPTIONS, array(
 	'title'  => __( 'Products', 'shopglut' ),
 	'fields' => array(
-		$sg_fbt_s( 'source', 'select', __( 'Products to suggest', 'shopglut' ), 'orders', array( 'options' => array( 'orders' => __( 'Bought together in past orders (then upsells)', 'shopglut' ), 'upsells' => __( 'Upsells', 'shopglut' ), 'cross' => __( 'Cross-sells', 'shopglut' ), 'related' => __( 'Upsells and related products', 'shopglut' ), 'category' => __( 'Best sellers of the same category', 'shopglut' ) ), 'desc' => __( 'Products chosen on a product (Product data > Linked Products) come first, then the rules below.', 'shopglut' ) ) ),
+		$sg_fbt_s( 'source', 'select', __( 'Products to suggest', 'shopglut' ), 'orders', array( 'options' => array( 'orders' => __( 'Bought together in past orders (then upsells)', 'shopglut' ), 'upsells' => __( 'Upsells', 'shopglut' ), 'cross' => __( 'Cross-sells', 'shopglut' ), 'related' => __( 'Upsells and related products', 'shopglut' ), 'category' => __( 'Best sellers of the same category', 'shopglut' ) ), 'desc' => __( 'Products chosen on a product (tab "Single products" above) come first, then the rules below.', 'shopglut' ) ) ),
 		$sg_fbt_s( 'rules', 'textarea', __( 'Rules, one per line: category:slug = product IDs (also tag: and brand:)', 'shopglut' ), '', array( 'desc' => __( 'Example: category:hoodies = 12, 15', 'shopglut' ) ) ),
 		$sg_fbt_s( 'rules_all', 'switcher', __( 'Merge every matching rule (off: the first one wins)', 'shopglut' ), 0 ),
 		$sg_fbt_s( 'count', 'number', __( 'How many products', 'shopglut' ), 2 ),

@@ -24,11 +24,11 @@ class ShopGlut_Modules {
 		'product-page', 'shop-archive', 'cart-page', 'checkout-page', 'account-page', 'order-complete', 'order-tracking',
 		// Product and shop parts.
 		'wishlist', 'quick-view', 'product-comparison', 'product-swatches', 'product-badges', 'shop-filters', 'product-tabs',
-		'size-chart', 'product-video', 'file-preview', 'brands', 'urgency', 'bought-together', 'product-qa', 'photo-reviews', 'review-summary',
+		'size-chart', 'product-video', 'file-preview', 'custom-fields', 'brands', 'urgency', 'bought-together', 'product-qa', 'photo-reviews', 'review-summary',
 		// Cart, checkout and orders.
 		'checkout-fields', 'side-cart', 'order-bump',
 		// Others.
-		'ajax-search', 'popups', 'measurement-price', 'product-table', 'store-locator', 'coming-soon',
+		'ajax-search', 'popups', 'measurement-price', 'product-table', 'store-locator', 'coming-soon', 'login-register', 'header-footer',
 	);
 
 	/** Shortcodes of modules: one that is switched off or not loaded shows nothing instead of its code. */
@@ -43,6 +43,12 @@ class ShopGlut_Modules {
 		'shopglut_product_qa',
 		'shopglut_product_video',
 		'shopglut_file_preview',
+		'shopglut_custom_fields',
+		'shopglut_field',
+		'shopglut_login',
+		'shopglut_login_button',
+		'shopglut_account',
+		'shopglut_site_part',
 		'shopglut_review_summary',
 		'shopglut_product_table',
 		'shopglut_product_tabs',

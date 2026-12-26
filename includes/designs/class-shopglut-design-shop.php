@@ -48,7 +48,7 @@ class ShopGlut_Design_Shop extends ShopGlut_Design_View {
 
 		$html  = $this->open();
 		$html .= $this->title_area( $title, $sub, $image );
-		$html .= '<div class="wrap">' . $notices . ShopGlut_Slots::draw( 'brand_header' ) . '</div>';
+		$html .= '<div class="wrap">' . $notices . ShopGlut_Slots::draw( 'brand_header' ) . ShopGlut_Slots::draw( 'custom_fields', null, 'archive_top' ) . '</div>';
 		if ( $this->r( 'hero', '' ) ) {
 			$hero  = $this->promo( 'wide' );
 			$html .= $hero ? '<div class="wrap herobox">' . $hero . '</div>' : '';
@@ -73,7 +73,8 @@ class ShopGlut_Design_Shop extends ShopGlut_Design_View {
 				$html .= $this->perks( 'row' );
 			}
 		}
-		return $html . $this->perks_default() . $this->close();
+		$fields = ShopGlut_Slots::draw( 'custom_fields', null, 'archive_bottom' );
+		return $html . ( $fields ? '<div class="wrap">' . $fields . '</div>' : '' ) . $this->perks_default() . $this->close();
 	}
 
 	/**

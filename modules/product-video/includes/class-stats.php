@@ -101,7 +101,7 @@ class ShopGlut_Product_Video_Stats {
 	}
 
 	public function menu() {
-		add_submenu_page( 'edit.php?post_type=product', __( 'Product videos', 'shopglut' ), __( 'Product videos', 'shopglut' ), 'manage_woocommerce', 'sg-videos', array( $this, 'page' ) );
+		ShopGlut_Admin::add_page( 'product-video', __( 'Product videos', 'shopglut' ), 'manage_woocommerce', 'sg-videos', array( $this, 'page' ) );
 	}
 
 	public function page() {
@@ -110,7 +110,7 @@ class ShopGlut_Product_Video_Stats {
 		$tab  = isset( $tabs[ $tab ] ) ? $tab : 'videos';
 		echo '<div class="wrap"><h1>' . esc_html__( 'Product videos', 'shopglut' ) . '</h1><nav class="nav-tab-wrapper">';
 		foreach ( $tabs as $key => $label ) {
-			echo '<a class="nav-tab' . ( $key === $tab ? ' nav-tab-active' : '' ) . '" href="' . esc_url( admin_url( 'edit.php?post_type=product&page=sg-videos&tab=' . $key ) ) . '">' . esc_html( $label ) . '</a>';
+			echo '<a class="nav-tab' . ( $key === $tab ? ' nav-tab-active' : '' ) . '" href="' . esc_url( admin_url( 'admin.php?page=sg-videos&tab=' . $key ) ) . '">' . esc_html( $label ) . '</a>';
 		}
 		echo '</nav>';
 		if ( 'reports' === $tab ) {
@@ -151,7 +151,8 @@ class ShopGlut_Product_Video_Stats {
 			}
 			// A variation is edited from its parent.
 			$edit = 'product_variation' === $post->post_type ? $post->post_parent : $post->ID;
-			echo '<tr><td><a href="' . esc_url( (string) get_edit_post_link( $edit ) ) . '">' . esc_html( get_the_title( $post ) ) . '</a></td><td>' . implode( '<br>', array_map( 'esc_html', array_filter( $urls ) ) ) . '</td></tr>';
+			$url  = ShopGlut_Item_Screens::url( 'product-video', 'product' === get_post_type( $edit ) ? 'product' : 'content', $edit );
+			echo '<tr><td><a href="' . esc_url( $url ) . '">' . esc_html( get_the_title( $post ) ) . '</a></td><td>' . implode( '<br>', array_map( 'esc_html', array_filter( $urls ) ) ) . '</td></tr>';
 		}
 		if ( ! $query->posts ) {
 			echo '<tr><td colspan="2">' . esc_html__( 'No videos yet.', 'shopglut' ) . '</td></tr>';

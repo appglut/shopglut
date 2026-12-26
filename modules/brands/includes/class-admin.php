@@ -36,6 +36,20 @@ class ShopGlut_Brands_Admin {
 		add_filter( 'manage_' . $tax . '_custom_column', array( $this, 'column' ), 20, 3 );
 		add_action( 'admin_post_sg_brand_feature', array( $this, 'handle_feature' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
+		add_action( 'admin_menu', array( $this, 'menu' ), 98 );
+	}
+
+	/** The brands list is the module's first tab, so WooCommerce's menu item for the same screen goes. */
+	public function menu() {
+		$tax  = get_taxonomy( ShopGlut_Module_Brands::TAX );
+		$file = 'edit-tags.php?taxonomy=' . ShopGlut_Module_Brands::TAX . '&post_type=product';
+		if ( ! $tax ) {
+			return;
+		}
+		ShopGlut_Admin::add_list( 'brands', __( 'Brands', 'shopglut' ), $tax->cap->manage_terms, $file );
+		// WordPress keeps this address with an escaped "&".
+		remove_submenu_page( 'edit.php?post_type=product', str_replace( '&', '&amp;', $file ) );
+		remove_submenu_page( 'edit.php?post_type=product', $file );
 	}
 
 	/** The product and category pickers of the brand screens. */

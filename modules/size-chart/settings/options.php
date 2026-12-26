@@ -64,7 +64,7 @@ ShopGlut_Schema::createSection( $SHOPGLUT_SIZE_CHART_OPTIONS, array(
 ShopGlut_Schema::createSection( $SHOPGLUT_SIZE_CHART_OPTIONS, array(
 	'title'  => __( 'Quick chart', 'shopglut' ),
 	'fields' => array(
-		array( 'id' => 'chart', 'type' => 'textarea', 'title' => __( 'Quick chart', 'shopglut' ), 'default' => 'Size | Chest (in) | Waist (in)\nS | 36 | 30\nM | 38 | 32\nL | 40 | 34\nXL | 42 | 36', 'desc' => __( 'Used only while you have no chart under Products > Size Charts. One row per line, cells split with |.', 'shopglut' ) ),
+		array( 'id' => 'chart', 'type' => 'textarea', 'title' => __( 'Quick chart', 'shopglut' ), 'default' => 'Size | Chest (in) | Waist (in)\nS | 36 | 30\nM | 38 | 32\nL | 40 | 34\nXL | 42 | 36', 'desc' => __( 'Used only while you have no chart in the Size charts tab above. One row per line, cells split with |.', 'shopglut' ) ),
 		array( 'id' => 'categories', 'type' => 'text', 'title' => __( 'Quick chart: product categories (slugs, comma-separated; empty = all)', 'shopglut' ), 'default' => '' ),
 		array( 'id' => 'note', 'type' => 'textarea', 'title' => __( 'Quick chart: note', 'shopglut' ), 'default' => '' ),
 	),

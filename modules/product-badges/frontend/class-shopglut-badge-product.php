@@ -107,7 +107,7 @@ class ShopGlut_Badge_Product {
 			'position' => sanitize_key( $in['position'] ?? 'top-left' ),
 			'shape'    => sanitize_key( $in['shape'] ?? '' ),
 			'picture'  => sanitize_file_name( $in['picture'] ?? '' ),
-			'mode'     => in_array( $in['mode'] ?? 'add', array( 'add', 'replace', 'before' ), true ) ? $in['mode'] : 'add',
+			'mode'     => in_array( $in['mode'] ?? '', array( 'add', 'replace', 'before' ), true ) ? $in['mode'] : 'add',
 		);
 		if ( $data['off'] || $data['hide'] || '' !== $data['text'] || '' !== $data['picture'] ) {
 			update_post_meta( $post_id, self::META, $data );

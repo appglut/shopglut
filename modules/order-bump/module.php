@@ -41,6 +41,8 @@ class ShopGlut_Module_Order_Bump extends ShopGlut_Module {
 			'description'  => __( 'A one-click "add this to my order" offer on the checkout, with an optional checkout-only discount.', 'shopglut' ),
 			'icon'         => 'faCartShopping',
 			'category'     => 'cart',
+			'post_type'   => self::POST_TYPE,
+			'items_label' => __( 'Order bumps', 'shopglut' ),
 			'order'        => 116,
 			'default_on'   => false,
 			'features'     => array(
@@ -99,7 +101,7 @@ class ShopGlut_Module_Order_Bump extends ShopGlut_Module {
 		add_action( 'woocommerce_store_api_checkout_order_processed', array( $this, 'ordered' ), 20, 1 );
 	}
 
-	/** Offers are listed under Products > Order Bumps. */
+	/** Offers are a tab of the module. */
 	public function register_type() {
 		ShopGlut_Product_Rules::register_type( self::POST_TYPE, __( 'Order Bumps', 'shopglut' ), __( 'Order Bump', 'shopglut' ), array( 'title', 'page-attributes' ) );
 	}

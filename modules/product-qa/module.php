@@ -28,6 +28,8 @@ class ShopGlut_Module_Product_Qa extends ShopGlut_Module {
 			'description'  => __( 'Customers ask questions on the product page and you answer them; answers help the next buyers.', 'shopglut' ),
 			'icon'         => 'faPenToSquare',
 			'category'     => 'product',
+			'post_type'   => self::FAQ,
+			'items_label' => __( 'FAQs', 'shopglut' ),
 			'order'        => 78,
 			'features'     => array(
 				__( 'Customer questions and answers, in a tab or elsewhere on the product page', 'shopglut' ),

@@ -15,6 +15,7 @@ function ModuleCard({ m, onToggle, busy }) {
   const blocked = !!m.blocked;
   const local = _admin.modules[m.id] || {};
   const open = m.enabled && (m.layouts || m.has_settings) ? local.url : '';
+  const list = local.list_label;
 
   return (
     <div className={'sg-card sg-module-card' + (m.enabled ? ' is-on' : '')}>
@@ -43,8 +44,9 @@ function ModuleCard({ m, onToggle, busy }) {
         </ul>
       ) : null}
       <div className="sg-card-actions">
-        {open ? <Button type="primary" href={open}>{m.layouts ? sprintf( __( 'Open (%d)', 'shopglut' ), m.layout_count ) : __( 'Settings', 'shopglut' )}</Button> : null}
-        {open && m.layouts && m.has_settings ? <Button href={local.settings_url}>{__( 'Settings', 'shopglut' )}</Button> : null}
+        {open ? <Button type="primary" href={open}>{list || (m.layouts ? sprintf( __( 'Open (%d)', 'shopglut' ), m.layout_count ) : __( 'Settings', 'shopglut' ))}</Button> : null}
+        {open && list && m.layouts ? <Button href={local.module_url}>{__( 'Templates', 'shopglut' )}</Button> : null}
+        {open && (m.layouts || list) && m.has_settings ? <Button href={local.settings_url}>{__( 'Settings', 'shopglut' )}</Button> : null}
         {locked && _pg.pro ? <Button href={_pg.pro} icon={<FontAwesomeIcon icon={faStar} />}>{__( 'Get Pro', 'shopglut' )}</Button> : null}
       </div>
     </div>

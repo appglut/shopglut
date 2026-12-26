@@ -91,7 +91,7 @@ class ShopGlut_Review_Admin {
 	}
 
 	public function menu() {
-		add_submenu_page( 'edit.php?post_type=product', __( 'Review requests', 'shopglut' ), __( 'Review requests', 'shopglut' ), 'manage_woocommerce', 'sg-review-requests', array( $this, 'screen' ) );
+		ShopGlut_Admin::add_page( 'photo-reviews', __( 'Review requests', 'shopglut' ), 'manage_woocommerce', 'sg-review-requests', array( $this, 'screen' ) );
 	}
 
 	public function screen() {
@@ -121,7 +121,7 @@ class ShopGlut_Review_Admin {
 		} elseif ( shopglut_get_module_setting( 'photo-reviews', 'reminder', 0 ) ) {
 			$done = $this->module->reminders->schedule_past( isset( $_POST['days'] ) ? absint( $_POST['days'] ) : 30 );
 		}
-		wp_safe_redirect( add_query_arg( 'sg_done', $done, admin_url( 'edit.php?post_type=product&page=sg-review-requests' ) ) );
+		wp_safe_redirect( add_query_arg( 'sg_done', $done, admin_url( 'admin.php?page=sg-review-requests' ) ) );
 		exit;
 	}
 }

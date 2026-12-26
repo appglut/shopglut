@@ -196,7 +196,7 @@ class ShopGlut_Product_Tabs_Display {
 			return '';
 		}
 		$value = $product->get_meta( $key );
-		return is_scalar( $value ) ? esc_html( (string) $value ) : '';
+		return esc_html( (string) apply_filters( 'shopglut_field_text', is_scalar( $value ) ? (string) $value : '', $key, $product->get_id() ) );
 	}
 
 	/** [shopglut_product_field name="sku"]: a basic value of the current product. */

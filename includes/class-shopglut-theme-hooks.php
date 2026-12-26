@@ -31,6 +31,7 @@ class ShopGlut_Theme_Hooks {
 		'shopglut_badges'             => 'product-badges',
 		'shopglut_bought_together'    => 'bought-together',
 		'shopglut_compare_button'     => 'product-comparison',
+		'shopglut_custom_fields'      => 'custom-fields',
 		'shopglut_file_preview'       => 'file-preview',
 		'shopglut_measure_calculator' => 'measurement-price',
 		'shopglut_product_brand'      => 'brands',
@@ -48,9 +49,12 @@ class ShopGlut_Theme_Hooks {
 
 	/** Actions of modules that belong to the whole store or a page: action (and shortcode) => module. */
 	const STORE = array(
+		'shopglut_account'          => 'login-register',
 		'shopglut_brands'           => 'brands',
 		'shopglut_compare_link'     => 'product-comparison',
 		'shopglut_filter'           => 'shop-filters',
+		'shopglut_login'            => 'login-register',
+		'shopglut_login_button'     => 'login-register',
 		'shopglut_order_bumps'      => 'order-bump',
 		'shopglut_order_tracking'   => 'order-tracking',
 		'shopglut_popup'            => 'popups',

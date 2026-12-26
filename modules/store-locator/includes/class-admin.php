@@ -63,7 +63,8 @@ class ShopGlut_Store_Locator_Admin {
 	}
 
 	public function menu() {
-		add_submenu_page( 'edit.php?post_type=' . ShopGlut_Module_Store_Locator::POST_TYPE, __( 'Import / export', 'shopglut' ), __( 'Import / export', 'shopglut' ), 'edit_others_pages', 'sg-stores-transfer', array( $this, 'page' ) );
+		ShopGlut_Admin::add_list( 'store-locator', __( 'Store categories', 'shopglut' ), 'manage_categories', 'edit-tags.php?taxonomy=' . ShopGlut_Module_Store_Locator::TAX . '&post_type=' . ShopGlut_Module_Store_Locator::POST_TYPE );
+		ShopGlut_Admin::add_page( 'store-locator', __( 'Import / export', 'shopglut' ), 'edit_others_pages', 'sg-stores-transfer', array( $this, 'page' ) );
 	}
 
 	/** Stores as CSV rows, header first. */

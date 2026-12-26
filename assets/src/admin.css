@@ -53,7 +53,7 @@ body.shopglut-admin-page #wpbody-content > .wrap { margin: 0; }
   color: var(--sg-accent); background: var(--sg-accent-soft);
 }
 .sg-module-head .sg-module-icon { width: 52px; height: 52px; font-size: 22px; border-radius: 14px; }
-.sg-tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: #eceff4; }
+.sg-tabs { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 10px; background: #eceff4; }
 #shopglut-root .sg-tabs a { padding: 6px 16px; border-radius: 8px; font-size: 13px; font-weight: 500; color: var(--sg-text); }
 #shopglut-root .sg-tabs a.active { background: #fff; color: var(--sg-accent); box-shadow: 0 1px 3px rgba(26,26,46,.1); }
 

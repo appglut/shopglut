@@ -15,7 +15,7 @@ foreach ( get_posts( array( 'post_type' => 'sg_product_table', 'numberposts' => 
 ShopGlut_Schema::createSection( $SHOPGLUT_PRODUCT_TABLE_OPTIONS, array(
 	'title'  => __( 'Table defaults', 'shopglut' ),
 	'fields' => array(
-		$sg_pt_s( 'columns', 'text', __( 'Columns, in order', 'shopglut' ), 'image,name,sku,price,stock,qty', array( 'desc' => __( 'image, name, sku, price, stock, qty, cart, total, category, tags, brand, weight, dimensions, description, rating, reviews, id, date, sale, view, quickview, attr:pa_color, tax:name, field:key. "name:Item" gives a heading. Saved tables are under Products > Product Tables.', 'shopglut' ) ) ),
+		$sg_pt_s( 'columns', 'text', __( 'Columns, in order', 'shopglut' ), 'image,name,sku,price,stock,qty', array( 'desc' => __( 'image, name, sku, price, stock, qty, cart, total, category, tags, brand, weight, dimensions, description, rating, reviews, id, date, sale, view, quickview, attr:pa_color, tax:name, field:key. "name:Item" gives a heading. Saved tables are in the Tables tab above.', 'shopglut' ) ) ),
 		$sg_pt_s( 'variations', 'select', __( 'Variable products', 'shopglut' ), 'yes', array( 'options' => array( 'yes' => __( 'A row for each variation', 'shopglut' ), 'dropdown' => __( 'One row with option boxes', 'shopglut' ), 'no' => __( 'One row linking to the product', 'shopglut' ) ) ) ),
 		$sg_pt_s( 'page_size', 'number', __( 'Rows per page', 'shopglut' ), 25 ),
 		$sg_pt_s( 'pagination', 'select', __( 'More rows', 'shopglut' ), 'pages', array( 'options' => array( 'pages' => __( 'Pages', 'shopglut' ), 'more' => __( '"Load more" button', 'shopglut' ), 'none' => __( 'All at once', 'shopglut' ) ) ) ),

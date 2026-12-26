@@ -25,7 +25,7 @@ class ShopGlut_Product_Tabs_Tools {
 	}
 
 	public function menu() {
-		add_submenu_page( 'edit.php?post_type=product', __( 'Tab order and tools', 'shopglut' ), __( 'Tab order and tools', 'shopglut' ), 'manage_woocommerce', 'sg-tab-order', array( $this, 'page' ) );
+		ShopGlut_Admin::add_page( 'product-tabs', __( 'Tab order and tools', 'shopglut' ), 'manage_woocommerce', 'sg-tab-order', array( $this, 'page' ) );
 	}
 
 	/** Standard and saved tabs in their current order: key => array( name, position ). */
@@ -109,7 +109,7 @@ class ShopGlut_Product_Tabs_Tools {
 	}
 
 	private static function back() {
-		wp_safe_redirect( admin_url( 'edit.php?post_type=product&page=sg-tab-order' ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=sg-tab-order' ) );
 		exit;
 	}
 

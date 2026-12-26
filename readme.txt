@@ -74,7 +74,7 @@ Let shoppers **save products** for later.
 
 Many products in **one table** for wholesale ordering.
 
-* Use `[shopglut_product_table]`, or save tables under Products › Product Tables.
+* Use `[shopglut_product_table]`, or save tables in the module's Tables list.
 * Choose the columns: image, name, SKU, price, stock, quantity, category, brand, rating, attributes, custom fields and more.
 * Search, filters, sorting, pages or load more.
 * Tick rows and **add them all to the cart** at once, with the selected total.

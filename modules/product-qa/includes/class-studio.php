@@ -366,7 +366,7 @@ class ShopGlut_Product_Qa_Studio {
 
 	public function menu() {
 		if ( class_exists( 'WooCommerce' ) ) {
-			add_submenu_page( 'edit.php?post_type=product', __( 'FAQ studio', 'shopglut' ), __( 'FAQ studio', 'shopglut' ), 'manage_woocommerce', self::PAGE, array( $this, 'page' ) );
+			ShopGlut_Admin::add_page( 'product-qa', __( 'FAQ studio', 'shopglut' ), 'manage_woocommerce', self::PAGE, array( $this, 'page' ) );
 		}
 	}
 
@@ -418,7 +418,7 @@ class ShopGlut_Product_Qa_Studio {
 			$message = __( 'The last import was taken back.', 'shopglut' );
 		}
 		set_transient( 'sg_qa_notice_' . $user, $message, 60 );
-		wp_safe_redirect( admin_url( 'edit.php?post_type=product&page=' . self::PAGE ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE ) );
 		exit;
 	}
 

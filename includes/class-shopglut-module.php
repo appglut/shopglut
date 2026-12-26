@@ -281,6 +281,11 @@ abstract class ShopGlut_Module {
 				'layout_label' => __( 'Layout', 'shopglut' ),
 				'layouts_label' => __( 'Layouts', 'shopglut' ),
 				'wide_cards'   => false,
+				// Items kept as a WordPress post type: its list and editor become ShopGlut pages with a tab.
+				'post_type'    => '',
+				'items_label'  => '',
+				// Or the key (taxonomy, page) of a screen added with ShopGlut_Admin::add_list() to open the module on.
+				'main_screen'  => '',
 				'default_on'   => true,
 				'order'        => 500,
 			)

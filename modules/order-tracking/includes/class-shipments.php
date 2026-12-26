@@ -156,7 +156,7 @@ class ShopGlut_Shipments {
 		echo '</select></label></p><p><label>' . esc_html__( 'Tracking number', 'shopglut' ) . '<br><input type="text" name="sg_ship[number]" style="width:100%"></label></p><p><label>' . esc_html__( 'Date shipped', 'shopglut' ) . '<br><input type="date" name="sg_ship[date]" value="' . esc_attr( current_time( 'Y-m-d' ) ) . '"></label></p>';
 		/** More fields of a new tracking number. */
 		do_action( 'shopglut_tracking_fields', $order );
-		echo '<p><label><input type="checkbox" name="sg_ship_status" value="1"> ' . esc_html( $this->opt( 'shipped_status', 0 ) ? __( 'Mark as Shipped', 'shopglut' ) : __( 'Mark as Completed', 'shopglut' ) ) . '</label></p><p class="description">' . esc_html__( 'Press "Update" to save. Marking the order sends WooCommerce\'s email for that status when it has one.', 'shopglut' ) . '</p>';
+		echo '<p><label><input type="checkbox" name="sg_ship_status" value="1"> ' . esc_html( $this->opt( 'shipped_status', 0 ) ? __( 'Mark as Shipped', 'shopglut' ) : __( 'Mark as Completed', 'shopglut' ) ) . '</label></p><p class="description">' . esc_html__( 'Marking the order sends WooCommerce\'s email for that status when it has one.', 'shopglut' ) . '</p>';
 	}
 
 	public function save_box( $order_id ) {

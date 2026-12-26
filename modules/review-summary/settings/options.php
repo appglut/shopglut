@@ -17,7 +17,7 @@ ShopGlut_Schema::createSection( $SHOPGLUT_REVIEW_SUMMARY_OPTIONS, array(
 		array( 'id' => 'language', 'type' => 'select', 'title' => __( 'Language of the summary', 'shopglut' ), 'default' => '', 'options' => array( '' => __( 'As the reviews or the product', 'shopglut' ) ) + array_combine( array_merge( array( 'en_US' ), get_available_languages() ), array_merge( array( 'en_US' ), get_available_languages() ) ) ),
 		array( 'id' => 'disclaimer', 'type' => 'textarea', 'title' => __( 'Your note about the summary (optional)', 'shopglut' ), 'desc' => __( 'For example: "Written by AI from customer reviews, it may contain mistakes." Opens under the summary.', 'shopglut' ) ),
 		array( 'id' => 'combine', 'type' => 'switcher', 'title' => __( 'Count the reviews of all language versions together (WPML, Polylang)', 'shopglut' ), 'default' => 0 ),
-		array( 'id' => 'low', 'type' => 'switcher', 'title' => __( 'List products with a low rating on the Dashboard', 'shopglut' ), 'default' => 1 ),
+		array( 'id' => 'low', 'type' => 'switcher', 'title' => __( 'Show the Low ratings tab: products with a low rating', 'shopglut' ), 'default' => 1 ),
 		array( 'id' => 'low_rating', 'type' => 'number', 'title' => __( 'Low means an average of this or less', 'shopglut' ), 'default' => 2.5 ),
 		array( 'id' => 'bars', 'type' => 'switcher', 'title' => __( 'Show rating bars (5 to 1 stars)', 'shopglut' ), 'default' => 0 ),
 		array( 'id' => 'facts', 'type' => 'switcher', 'title' => __( 'Show the share of 4 and 5 star ratings', 'shopglut' ), 'default' => 1, 'desc' => __( 'The written summary needs an AI provider in Settings > Connectors; it sends review texts (not names or emails) to that provider.', 'shopglut' ) ),

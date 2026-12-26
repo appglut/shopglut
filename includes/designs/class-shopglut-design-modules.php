@@ -146,6 +146,7 @@ class ShopGlut_Design_Modules {
 					),
 				),
 			),
+			'custom-fields'      => array( 'note' => __( 'Your own fields, in the place each field group is set to (ShopGlut › Custom Fields).', 'shopglut' ) ),
 			'brands'             => array(
 				'note'   => __( 'The brand under the product name, on products that have a brand.', 'shopglut' ),
 				'fields' => array(

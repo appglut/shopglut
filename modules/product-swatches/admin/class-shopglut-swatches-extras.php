@@ -148,7 +148,7 @@ class ShopGlut_Swatches_Extras {
 	/* Setup wizard. */
 
 	public function menu() {
-		add_submenu_page( '', __( 'Swatch setup', 'shopglut' ), '', 'manage_woocommerce', self::PAGE, array( $this, 'page' ) );
+		ShopGlut_Admin::add_page( 'product-swatches', __( 'Swatch setup', 'shopglut' ), 'manage_woocommerce', self::PAGE, array( $this, 'page' ) );
 	}
 
 	public function tool( $tools ) {

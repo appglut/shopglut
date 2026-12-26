@@ -24,7 +24,7 @@ class ShopGlut_Product_Qa_Tools {
 	}
 
 	public function menu() {
-		add_submenu_page( 'edit.php?post_type=product', __( 'Q&A tools', 'shopglut' ), __( 'Q&A tools', 'shopglut' ), 'manage_woocommerce', 'sg-qa-tools', array( $this, 'page' ) );
+		ShopGlut_Admin::add_page( 'product-qa', __( 'Q&A tools', 'shopglut' ), 'manage_woocommerce', 'sg-qa-tools', array( $this, 'page' ) );
 	}
 
 	/**
@@ -297,7 +297,7 @@ class ShopGlut_Product_Qa_Tools {
 			$message = false === $added ? __( 'That is not a Q&A backup file.', 'shopglut' ) : sprintf( __( 'Settings restored and %d FAQs added.', 'shopglut' ), $added );
 		}
 		set_transient( 'sg_qa_notice_' . get_current_user_id(), $message, 60 );
-		wp_safe_redirect( admin_url( 'edit.php?post_type=product&page=sg-qa-tools' ) );
+		wp_safe_redirect( admin_url( 'admin.php?page=sg-qa-tools' ) );
 		exit;
 	}
 
@@ -329,7 +329,7 @@ class ShopGlut_Product_Qa_Tools {
 		$this->form( 'import' );
 		echo '<p>' . esc_html__( 'An exported file, or one line each: SKU or product ID, question, answer. Imported entries show as written by your store; import only your own.', 'shopglut' ) . '</p><p><input type="file" name="csv" accept=".csv,text/csv"></p><textarea name="lines" rows="5" class="large-text code"></textarea><p><button class="button button-primary">' . esc_html__( 'Import', 'shopglut' ) . '</button></p></form>';
 		echo '<h2>' . esc_html__( 'Backup of settings and FAQs', 'shopglut' ) . '</h2><p><a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=sg_qa_backup' ), 'sg_qa_backup' ) ) . '">' . esc_html__( 'Download', 'shopglut' ) . '</a></p>';
-		echo '<p><a href="' . esc_url( admin_url( 'edit.php?post_type=product&page=sg-qa-studio' ) ) . '">' . esc_html__( 'Restore a backup in the FAQ studio, with a preview and undo.', 'shopglut' ) . '</a></p>';
+		echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=sg-qa-studio' ) ) . '">' . esc_html__( 'Restore a backup in the FAQ studio, with a preview and undo.', 'shopglut' ) . '</a></p>';
 		do_action( 'shopglut_qa_tools_page' );
 		echo '</div>';
 	}

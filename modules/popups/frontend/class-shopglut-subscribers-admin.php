@@ -40,6 +40,7 @@ class ShopGlut_Subscribers_Admin {
 	 */
 	public function menu( $parent ) {
 		add_submenu_page( $parent, __( 'Subscribers', 'shopglut' ), __( 'Subscribers', 'shopglut' ), self::cap(), self::SLUG, array( $this, 'page' ) );
+		ShopGlut_Admin::add_list( 'popups', __( 'Subscribers', 'shopglut' ), self::cap(), 'admin.php?page=' . self::SLUG );
 	}
 
 	/**

@@ -287,7 +287,7 @@ class ShopGlut_Module_Popups extends ShopGlut_Module {
 						'id'      => 'statistics',
 						'type'    => 'switcher',
 						'title'   => __( 'Count views and actions', 'shopglut' ),
-						'desc'    => __( 'See them under Tools > Popup statistics. Only totals are kept.', 'shopglut' ),
+						'desc'    => __( 'See them in the Popup statistics tab of this module. Only totals are kept.', 'shopglut' ),
 						'default' => true,
 					),
 					array(

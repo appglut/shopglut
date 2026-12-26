@@ -16,7 +16,7 @@ $sg_labels = static function ( $looks ) {
 };
 
 $sg_product = array(
-	array( 'type' => 'notice', 'style' => 'info', 'content' => esc_html__( 'Add the files in the File Preview box when you edit a product. A product without files shows nothing.', 'shopglut' ) ),
+	array( 'type' => 'notice', 'style' => 'info', 'content' => esc_html__( 'Add the files under "Single products" above. A product without files shows nothing.', 'shopglut' ) ),
 	$sg_f( 'select', 'position', __( 'Show the files', 'shopglut' ), 'tab', array( 'desc' => __( 'Also: [shopglut_file_preview id="12" mode="inline"], where mode is inline, modal or button.', 'shopglut' ), 'options' => array( 'tab' => __( 'In a product tab', 'shopglut' ), 'summary' => __( 'Under add to cart', 'shopglut' ), 'before_tabs' => __( 'Above the tabs, full width', 'shopglut' ), 'after_tabs' => __( 'Under the tabs, full width', 'shopglut' ), 'gallery' => __( 'In one gallery with the product pictures', 'shopglut' ), 'shortcode' => __( 'Only where I put the shortcode', 'shopglut' ) ) ) ),
 	$sg_f( 'text', 'tab_title', __( 'Tab title', 'shopglut' ), 'File Preview' ),
 	$sg_f( 'number', 'tab_order', __( 'Tab place (10 = Description, 30 = Reviews)', 'shopglut' ), 25 ),

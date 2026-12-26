@@ -1,0 +1,111 @@
+/* ShopGlut Login & Register. Colors and fonts come from the settings, then from the ShopGlut theme. */
+.sglr,.sglr-dialog,.sglr-account{--_a:var(--sglr-accent,var(--accent,#1f2937));--_o:var(--sglr-on-accent,var(--on-accent,#fff));--_b:var(--sglr-bg,var(--bg,#fff));--_i:var(--sglr-ink,var(--ink,#1f2937));--_r:var(--sglr-r,12px);--_l:color-mix(in srgb,var(--_i) 18%,transparent);--_m:color-mix(in srgb,var(--_i) 68%,var(--_b));--_f:color-mix(in srgb,var(--_i) 4%,var(--_b))}
+.sglr,.sglr *,.sglr-dialog,.sglr-account,.sglr-account *{box-sizing:border-box}
+.sglr{color:var(--_i);background:var(--_b);font-size:15px;line-height:1.5;text-align:left;border-radius:var(--_r);max-width:var(--sglr-w,440px);margin:0 auto;display:flex}
+[dir=rtl] .sglr{text-align:right}
+.sglr [hidden]{display:none!important}
+.sglr-main{flex:1;min-width:0;padding:32px}
+.sglr-account-page .sglr,.entry-content .sglr{border:1px solid var(--_l)}
+.sglr h2.sglr-title{font-size:24px;line-height:1.25;margin:0 0 6px;padding:0;color:inherit;font-family:var(--head,inherit);border:0}
+.sglr p.sglr-text{margin:0 0 16px;color:var(--_m);font-size:14px}
+.sglr-title:last-of-type{margin-bottom:16px}
+.sglr h2.sglr-title:has(+.sglr-form){margin-bottom:18px}
+.sglr form.sglr-form{margin:0;padding:0;border:0;background:none;box-shadow:none;display:grid;gap:14px}
+.sglr-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
+.sglr-field{grid-column:1/-1;min-width:0}
+.sglr-field.is-half{grid-column:span 1}
+.sglr-field>label:not(.sglr-tick),.sglr-field legend{display:block;margin:0 0 5px;padding:0;font-size:14px;font-weight:600;color:inherit;float:none;width:auto}
+.sglr-field fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
+.sglr-star{color:#c0262d}
+.sglr .sglr-field :is(input:not([type=checkbox]):not([type=radio]),select,textarea){display:block;width:100%;margin:0;height:auto;min-height:46px;padding:10px 13px;border:1px solid var(--_l);border-radius:calc(var(--_r)*.67);background:var(--_f);color:inherit;font:inherit;font-size:16px;box-shadow:none;outline:0;appearance:none}
+.sglr .sglr-field select{appearance:auto}
+.sglr .sglr-field :is(input,select,textarea):focus{border-color:var(--_a);box-shadow:0 0 0 3px color-mix(in srgb,var(--_a) 22%,transparent);background:var(--_b)}
+.sglr input[type=checkbox],.sglr input[type=radio]{width:18px;height:18px;min-height:0;margin:2px 0 0;flex:none;accent-color:var(--_a);appearance:auto}
+.sglr .sglr-tick{display:flex;gap:9px;align-items:flex-start;margin:0;font-weight:400;font-size:14px;cursor:pointer}
+.sglr-pass{position:relative;display:block}
+.sglr .sglr-pass input{padding-right:48px}
+.sglr button.sglr-eye{position:absolute;right:2px;top:1px;width:44px;height:44px;display:grid;place-items:center;padding:0;margin:0;border:0;background:none;color:var(--_m);cursor:pointer;box-shadow:none;min-height:0}
+[dir=rtl] .sglr button.sglr-eye{right:auto;left:2px}[dir=rtl] .sglr .sglr-pass input{padding-right:13px;padding-left:48px}
+.sglr .sglr-eye[aria-pressed=true]{color:var(--_a)}
+.sglr-meter{display:flex;align-items:center;gap:10px;margin-top:7px;min-height:18px;font-size:12px;color:var(--_m)}
+.sglr-meter:not([data-score]),.sglr-meter[data-score=""]{visibility:hidden}
+.sglr-meter i{flex:1;height:4px;border-radius:9px;background:linear-gradient(var(--c,#c0262d),var(--c,#c0262d)) no-repeat 0/var(--w,10%) 100%,var(--_l)}
+.sglr-meter em{font-style:normal}
+.sglr-meter[data-score="1"]{--w:28%}.sglr-meter[data-score="2"]{--w:52%;--c:#b7791f}.sglr-meter[data-score="3"]{--w:76%;--c:#2f855a}.sglr-meter[data-score="4"]{--w:100%;--c:#2f855a}
+.sglr-row{display:flex;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;font-size:14px}
+.sglr a,.sglr .sglr-link,.sglr .sglr-foot button{color:inherit;text-decoration:underline;text-underline-offset:3px}
+.sglr .sglr-link,.sglr .sglr-foot button{background:none;border:0;padding:4px 0;margin:0;font:inherit;cursor:pointer;box-shadow:none;min-height:0}
+.sglr button.sglr-submit{display:flex;justify-content:center;align-items:center;width:100%;min-height:50px;margin:0;padding:12px 20px;border:0;border-radius:var(--btn-r,calc(var(--_r)*.67));background:var(--_a);color:var(--_o);font:inherit;font-size:16px;font-weight:700;cursor:pointer;text-transform:none;letter-spacing:0;transition:filter .15s}
+.sglr button.sglr-submit:hover{filter:brightness(1.08);background:var(--_a);color:var(--_o)}
+.sglr button.sglr-submit.is-busy{opacity:.65;cursor:progress}
+.sglr :is(a,button,summary):focus-visible,.sglr-account :is(a,summary):focus-visible,.sglr-close:focus-visible{outline:2px solid var(--_a);outline-offset:2px}
+.sglr-tabs{display:flex;gap:22px;margin:0 0 24px;border-bottom:1px solid var(--_l)}
+.sglr .sglr-tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;margin:0 0 -1px;padding:0 0 11px;min-height:0;font:inherit;font-weight:600;color:var(--_m);cursor:pointer;box-shadow:none}
+.sglr .sglr-tabs button[aria-pressed=true]{color:var(--_i);border-color:var(--_a)}
+.sglr-dialog .sglr-tabs{margin-right:36px}
+.sglr-note{margin:0 0 16px;padding:11px 14px;border-radius:calc(var(--_r)*.67);background:#fdecec;color:#8b1a1f;font-size:14px;outline:0}
+.sglr-note.is-good{background:#e7f6ec;color:#1c5a35}
+.sglr-extra{font-size:13px;color:var(--_m)}.sglr-extra:empty{display:none}.sglr-extra p{margin:0 0 8px}.sglr-extra>p:last-child{margin:0}
+.sglr-extra:not(:has(>:not(.sglr-trap))){display:none}
+.sglr-or{display:flex;align-items:center;gap:12px;margin:18px 0;color:var(--_m);font-size:13px}
+.sglr-or::before,.sglr-or::after{content:"";flex:1;height:1px;background:var(--_l)}
+.sglr-social{display:grid;gap:10px}
+.sglr .sglr-social-btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;margin:0;padding:10px 16px;border:1px solid var(--c);border-radius:var(--btn-r,calc(var(--_r)*.67));background:var(--c);color:#fff;font:inherit;font-weight:600;font-size:15px;text-decoration:none;cursor:pointer;box-shadow:none}
+.sglr .sglr-social-btn.is-light{background:#fff;color:#1f2328;border-color:#c9ccd1}
+.sglr .sglr-social-btn:hover{filter:brightness(.95)}
+.sglr-foot{margin:18px 0 0;font-size:14px;text-align:center}
+.sglr-foot svg{vertical-align:-4px}
+.sglr-done-text{font-size:17px;margin:8px 0 18px;outline:0}
+.sglr-order{display:block;max-width:none;margin:0 0 28px;padding:20px 24px;border:1px solid var(--_l)}
+.sglr-order .sglr-submit{width:auto!important;justify-self:start}
+.sglr--in{padding:16px 20px;border:1px solid var(--_l)}.sglr--in p{margin:0}
+.sglr-fields--plain{margin-bottom:14px}
+/* The popup and the side panel. */
+html.sglr-open{overflow:hidden}
+.sglr-dialog{position:fixed;inset:0;margin:auto;padding:0;border:0;width:calc(100% - 28px);max-width:var(--sglr-w,440px);height:fit-content;max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain;border-radius:calc(var(--_r)*1.33);background:var(--_b);color:var(--_i);box-shadow:0 24px 70px rgba(0,0,0,.3)}
+.sglr-dialog:not([open]){display:none}
+.sglr-dialog::backdrop{background:rgba(15,18,25,.55)}
+.sglr-dialog .sglr{max-width:none;border-radius:0}
+.sglr-dialog--panel{margin:0 0 0 auto;height:100dvh;max-height:none;border-radius:0;width:100%}
+[dir=rtl] .sglr-dialog--panel{margin:0 auto 0 0}
+.sglr-dialog--panel .sglr{min-height:100%}
+.sglr-dialog .sglr-close{position:absolute;z-index:2;top:12px;right:12px;width:44px;height:44px;display:grid;place-items:center;padding:0;margin:0;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer;box-shadow:none;min-height:0}
+[dir=rtl] .sglr-dialog .sglr-close{right:auto;left:12px}
+@media (prefers-reduced-motion:no-preference){.sglr-dialog[open]{animation:sglr-in .2s ease-out}.sglr-dialog--panel[open]{animation-name:sglr-side}}
+@keyframes sglr-in{from{opacity:0;transform:translateY(12px)}}@keyframes sglr-side{from{transform:translateX(60px);opacity:0}}
+/* Designs. */
+.sglr--split{max-width:var(--sglr-w,820px)}
+.sglr-dialog--popup:has(.sglr--split){max-width:var(--sglr-w,820px)}
+.sglr-side{flex:0 0 42%;display:flex;flex-direction:column;justify-content:flex-end;padding:32px;color:var(--_o);background:linear-gradient(to top,rgba(0,0,0,.45),transparent 70%),var(--sglr-image,radial-gradient(circle at 85% 12%,color-mix(in srgb,var(--_o) 22%,transparent) 0 90px,transparent 91px),radial-gradient(circle at 0 60%,color-mix(in srgb,var(--_o) 12%,transparent) 0 150px,transparent 151px)) center/cover,var(--_a);border-radius:var(--_r) 0 0 var(--_r)}
+[dir=rtl] .sglr-side{border-radius:0 var(--_r) var(--_r) 0}
+.sglr-dialog .sglr-side{border-radius:0}
+.sglr-side strong{font-family:var(--head,inherit);font-size:28px;line-height:1.15;margin-bottom:10px}.sglr-side p{margin:0;opacity:.94}
+.sglr--minimal .sglr-field :is(input:not([type=checkbox]):not([type=radio]),select,textarea){border-width:0 0 1.5px!important;border-radius:0!important;background:none!important;padding-left:2px!important}
+.sglr--minimal .sglr-field :is(input,select,textarea):focus{box-shadow:0 1.5px 0 var(--_a)!important}
+.sglr--minimal h2.sglr-title{font-size:30px;font-weight:500}
+.sglr--tabs .sglr-main{padding-top:0}
+.sglr--tabs .sglr-tabs{margin:0 -32px 28px;gap:0}
+.sglr--tabs .sglr-tabs button{flex:1;padding:18px 10px;margin:0;border:0;background:color-mix(in srgb,var(--_i) 6%,var(--_b))}
+.sglr--tabs .sglr-tabs button[aria-pressed=true]{background:var(--_b);box-shadow:inset 0 3px 0 var(--_a)}
+.sglr--tabs .sglr-main:not(:has(.sglr-tabs:not([hidden]))){padding-top:32px}
+.sglr-dialog .sglr--tabs .sglr-tabs{padding-right:56px;background:color-mix(in srgb,var(--_i) 6%,var(--_b))}
+.sglr--dark,.sglr-dialog:has(.sglr--dark){--_b:var(--sglr-bg,#14171f);--_i:var(--sglr-ink,#f2f4f8);--_a:var(--sglr-accent,#f2f4f8);--_o:var(--sglr-on-accent,#14171f)}
+.sglr--dark .sglr-star{color:#ff9aa0}.sglr--dark select option{color:#111}
+/* Account icon and menu. */
+.sglr-account{position:relative;display:inline-block;color:inherit}
+.sglr-account .sglr-account-link{display:inline-flex;align-items:center;gap:7px;min-height:44px;color:inherit;text-decoration:none;cursor:pointer;list-style:none;white-space:nowrap}
+.sglr-account summary::-webkit-details-marker{display:none}
+.sglr-account ul{position:absolute;z-index:1000;top:100%;right:0;min-width:210px;margin:4px 0 0;padding:8px;list-style:none;background:var(--_b);color:var(--_i);border:1px solid var(--_l);border-radius:var(--_r);box-shadow:0 14px 40px rgba(0,0,0,.15)}
+[dir=rtl] .sglr-account ul{right:auto;left:0}
+.sglr-account li{margin:0;padding:0;list-style:none}
+.sglr-account li a{display:block;padding:10px 12px;border-radius:calc(var(--_r)*.5);color:inherit;text-decoration:none;font-size:15px}
+.sglr-account li a:hover{background:color-mix(in srgb,var(--_i) 7%,transparent)}
+@media (max-width:640px){
+.sglr-main{padding:26px 20px}.sglr--tabs .sglr-main{padding-top:0}.sglr--tabs .sglr-tabs{margin:0 -20px 24px}
+.sglr--split{display:block}.sglr-side{display:none}
+}
+/* WooCommerce adds its own eye to password fields; these forms have one. */
+.sglr .show-password-input{display:none!important}.sglr .password-input{display:contents}
+/* The words beside a long form stay in view. */
+.sglr-dialog--popup .sglr{align-items:stretch}.sglr-dialog--popup .sglr-side{background-attachment:scroll}.sglr-dialog--popup .sglr-side>*{position:sticky;bottom:32px}.sglr-dialog--popup .sglr-side strong{bottom:110px}
+.sglr-dialog--panel .sglr-side{display:none}

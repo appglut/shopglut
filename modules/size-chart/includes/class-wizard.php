@@ -25,7 +25,7 @@ class ShopGlut_Size_Chart_Wizard {
 
 	/** A page without a menu entry; the chart list links to it. */
 	public function menu() {
-		add_submenu_page( '', __( 'Size chart setup', 'shopglut' ), '', $this->cap(), self::PAGE, array( $this, 'page' ) );
+		ShopGlut_Admin::add_page( 'size-chart', __( 'Size chart setup', 'shopglut' ), $this->cap(), self::PAGE, array( $this, 'page' ) );
 	}
 
 	private function cap() {

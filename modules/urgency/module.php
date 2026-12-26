@@ -1,7 +1,7 @@
 <?php
 /**
  * Sale Countdown & Low Stock: countdowns to real deadlines (the product's sale dates, or a campaign you set
- * under Products > Countdowns), and messages from the real stock. Nothing is made up.
+ * in the module's Countdowns list), and messages from the real stock. Nothing is made up.
  *
  * @package ShopGlut
  */
@@ -26,6 +26,8 @@ class ShopGlut_Module_Urgency extends ShopGlut_Module {
 			'description'  => __( 'A live countdown for sales and campaigns and an "only X left" message, from real dates and stock.', 'shopglut' ),
 			'icon'         => 'faBullhorn',
 			'category'     => 'engagement',
+			'post_type'   => self::POST_TYPE,
+			'items_label' => __( 'Countdowns', 'shopglut' ),
 			'order'        => 110,
 			'features'     => array(
 				__( 'Countdown to the sale start or end, also for the chosen variation', 'shopglut' ),

@@ -525,7 +525,7 @@ class ShopGlut_Theme {
 		if ( ! $product instanceof WC_Product ) {
 			return $out;
 		}
-		$modules = array( 'wishlist', 'brands', 'product-swatches', 'product-badges', 'quick-view', 'product-comparison', 'file-preview', 'urgency' );
+		$modules = array( 'wishlist', 'brands', 'product-swatches', 'product-badges', 'quick-view', 'product-comparison', 'file-preview', 'urgency', 'custom-fields' );
 		return ShopGlut_Slots::during(
 			$modules,
 			static function () use ( $product, $out ) {
@@ -568,6 +568,10 @@ class ShopGlut_Theme {
 		$urgency = shopglut_module_enabled( 'urgency' ) ? ShopGlut_Modules::instance()->get( 'urgency' ) : null;
 		if ( $urgency ) {
 			$out['swatches'] .= $urgency->card_notes( $product );
+		}
+		$fields = shopglut_module_enabled( 'custom-fields' ) ? ShopGlut_Modules::instance()->get( 'custom-fields' ) : null;
+		if ( $fields ) {
+			$out['swatches'] .= $fields->display->card_html( $product );
 		}
 		// Quick View, Compare and Badges draw into a page design's card places; a home card offers the same places.
 		$view = self::home_card_view();

@@ -120,6 +120,10 @@
 			} );
 			if ( ! r.success ) {
 				if ( r.data && r.data.login ) {
+					// The Login & Register module opens its box here and adds the product after the sign-in.
+					if ( window.shopglutLogin && window.shopglutLogin.open( 'login', { resume: '.shopglut-wl-btn[data-product="' + id + '"]:not(.is-added)' } ) ) {
+						return r;
+					}
 					window.location.href = r.data.login;
 					return r;
 				}

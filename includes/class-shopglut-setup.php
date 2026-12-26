@@ -61,7 +61,8 @@ class ShopGlut_Setup {
 	const NEW_INSTALL_OFF_MODULES = array(
 		'measurement-price', 'shop-filters', 'review-summary', 'product-video', 'photo-reviews', 'product-qa',
 		'size-chart', 'brands', 'quick-view', 'popups', 'product-comparison', 'urgency', 'coming-soon', 'store-locator',
-		'bought-together', 'order-bump', 'order-tracking', 'checkout-fields', 'side-cart', 'file-preview',
+		'bought-together', 'order-bump', 'order-tracking', 'checkout-fields', 'side-cart', 'file-preview', 'custom-fields',
+		'login-register', 'header-footer',
 	);
 
 	/**

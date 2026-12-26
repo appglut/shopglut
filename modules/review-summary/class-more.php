@@ -1,7 +1,7 @@
 <?php
 /**
  * Review Summary, more: keeping the summary fresh (also daily or weekly), reviews of all language versions,
- * the low-rating list on the dashboard, and the block and Elementor widget.
+ * the low-rating list, and the block and Elementor widget.
  *
  * @package ShopGlut
  */
@@ -33,7 +33,7 @@ class ShopGlut_Review_Summary_More {
 		add_action( self::DUE_HOOK, array( $this, 'run_due' ) );
 		add_action( 'admin_init', array( $this, 'schedule' ) );
 		add_filter( 'comments_template_query_args', array( $this, 'all_languages' ) );
-		add_action( 'wp_dashboard_setup', array( $this, 'dashboard' ) );
+		add_action( 'admin_menu', array( $this, 'low_menu' ), 98 );
 		add_action( 'init', array( $this, 'register_block' ) );
 		add_action( 'elementor/widgets/register', array( $this, 'elementor_widget' ) );
 	}
@@ -134,15 +134,26 @@ class ShopGlut_Review_Summary_More {
 		return $wpdb->get_results( $wpdb->prepare( "SELECT l.product_id, l.average_rating, l.rating_count FROM {$wpdb->wc_product_meta_lookup} l JOIN {$wpdb->posts} p ON p.ID = l.product_id AND p.post_status = 'publish' AND p.post_type = 'product' WHERE l.rating_count >= %d AND l.average_rating <= %f ORDER BY l.average_rating ASC, l.rating_count DESC LIMIT %d", $this->module->minimum(), $max, $limit ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 	}
 
-	public function dashboard() {
-		if ( $this->opt( 'low', 1 ) && current_user_can( 'edit_products' ) && $this->low_rated( 1 ) ) {
-			wp_add_dashboard_widget( 'sg_low_rated', __( 'Products with a low rating', 'shopglut' ), array( $this, 'low_widget' ) );
+	/** A tab of the module. */
+	public function low_menu() {
+		if ( $this->opt( 'low', 1 ) ) {
+			ShopGlut_Admin::add_page( 'review-summary', __( 'Low ratings', 'shopglut' ), 'edit_products', 'sg-low-ratings', array( $this, 'low_page' ) );
 		}
 	}
 
-	public function low_widget() {
+	public function low_page() {
+		echo '<div class="wrap"><h1>' . esc_html__( 'Products with a low rating', 'shopglut' ) . '</h1>';
+		if ( $this->low_rated( 1 ) ) {
+			$this->low_list();
+		} else {
+			echo '<p>' . esc_html__( 'No product has a low rating.', 'shopglut' ) . '</p>';
+		}
+		echo '</div>';
+	}
+
+	private function low_list() {
 		echo '<ul>';
-		foreach ( $this->low_rated() as $row ) {
+		foreach ( $this->low_rated( 50 ) as $row ) {
 			$saved      = get_post_meta( $row->product_id, ShopGlut_Module_Review_Summary::META, true );
 			$complaints = array();
 			foreach ( (array) ( is_array( $saved ) ? ( $saved['takeaways'] ?? array() ) : array() ) as $point ) {
@@ -152,7 +163,7 @@ class ShopGlut_Review_Summary_More {
 			}
 			/* translators: 1: average, 2: ratings. */
 			$rating = sprintf( __( '%1$s out of 5 from %2$d ratings', 'shopglut' ), number_format_i18n( (float) $row->average_rating, 1 ), (int) $row->rating_count );
-			echo '<li><a href="' . esc_url( (string) get_edit_post_link( $row->product_id ) ) . '">' . esc_html( get_the_title( $row->product_id ) ) . '</a>: ' . esc_html( $rating ) . ( $complaints ? '<br><small>' . esc_html( implode( '; ', $complaints ) ) . '</small>' : '' ) . '</li>';
+			echo '<li><a href="' . esc_url( ShopGlut_Item_Screens::url( 'review-summary', 'product', $row->product_id ) ) . '">' . esc_html( get_the_title( $row->product_id ) ) . '</a>: ' . esc_html( $rating ) . ( $complaints ? '<br><small>' . esc_html( implode( '; ', $complaints ) ) . '</small>' : '' ) . '</li>';
 		}
 		echo '</ul>';
 	}

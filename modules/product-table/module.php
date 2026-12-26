@@ -34,6 +34,8 @@ class ShopGlut_Module_Product_Table extends ShopGlut_Module {
 			'description'  => __( 'A product table with quantities and one "add selected to cart" button, for fast and wholesale ordering.', 'shopglut' ),
 			'icon'         => 'faListCheck',
 			'category'     => 'cart',
+			'post_type'   => self::POST_TYPE,
+			'items_label' => __( 'Tables', 'shopglut' ),
 			'order'        => 118,
 			'features'     => array(
 				__( 'Saved tables or [shopglut_product_table], with the columns you choose', 'shopglut' ),
@@ -127,7 +129,7 @@ class ShopGlut_Module_Product_Table extends ShopGlut_Module {
 		}
 		// A key that starts with "_" is private data and is never shown.
 		if ( 0 === strpos( $key, 'field:' ) && '' !== substr( $key, 6 ) && '_' !== substr( $key, 6, 1 ) ) {
-			return null === $label ? ucfirst( str_replace( array( '_', '-' ), ' ', substr( $key, 6 ) ) ) : $label;
+			return null === $label ? (string) apply_filters( 'shopglut_field_label', ucfirst( str_replace( array( '_', '-' ), ' ', substr( $key, 6 ) ) ), substr( $key, 6 ) ) : $label;
 		}
 		return null;
 	}

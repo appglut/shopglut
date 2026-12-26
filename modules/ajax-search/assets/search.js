@@ -490,7 +490,7 @@
 		var header = [].filter.call( document.querySelectorAll( 'header' ), function ( h ) {
 			return ! h.closest( 'main, article, #sg-search-popup' ) && h.offsetHeight;
 		} )[ 0 ];
-		if ( ! header || ! document.getElementById( 'sg-search-popup' ) || document.querySelector( 'header .sg-search, header .sg-search-attached, aside .sg-search-attached' ) ) {
+		if ( ! header || ! document.getElementById( 'sg-search-popup' ) || document.querySelector( '.sghf--header, header .sg-search, header .sg-search-attached, aside .sg-search-attached' ) ) {
 			return;
 		}
 		var items = [].slice.call( header.querySelectorAll( 'a, button' ) );

@@ -1,0 +1,50 @@
+.sgcf{--sgcf-line:color-mix(in srgb,currentColor 18%,transparent);--sgcf-stripe:transparent;--sgcf-label:inherit;--sgcf-lw:35%;margin:0 0 1.25em;text-align:start}
+.sgcf *{box-sizing:border-box}
+.sgcf .sgcf-title{margin:0 0 .5em}
+.sgcf .sgcf-table{width:100%;margin:0;border-collapse:collapse;border:0;font-size:inherit}
+.sgcf .sgcf-table th,.sgcf .sgcf-table td{padding:.6em .75em .6em 0;border:0;border-bottom:1px solid var(--sgcf-line);text-align:start;vertical-align:top;background:none;line-height:1.5;font-size:inherit;overflow-wrap:anywhere}
+.sgcf .sgcf-table th{width:var(--sgcf-lw);color:var(--sgcf-label);font-weight:600;overflow-wrap:break-word}
+.sgcf .sgcf-table tr:nth-child(even)>*{background:var(--sgcf-stripe)}
+.sgcf .sgcf-table tr:last-child>*{border-bottom:0}
+.sgcf .sgcf-list{list-style:none;margin:0;padding:0;display:grid;gap:.55em}
+.sgcf .sgcf-list>li{display:flex;gap:.6em;align-items:flex-start;margin:0;padding:0;list-style:none}
+.sgcf .sgcf-list strong{color:var(--sgcf-label)}
+.sgcf .sgcf-list>li>span{min-width:0;overflow-wrap:anywhere}
+.sgcf-icon{flex:none;width:1.25em;height:1.25em;color:var(--sgcf-acc,currentColor);vertical-align:-.25em}
+.sgcf .sgcf-badges{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:.4em}
+.sgcf .sgcf-badges>li{display:inline-flex;align-items:center;gap:.35em;margin:0;padding:.25em .7em;border:1px solid var(--sgcf-line);border-radius:18px;font-size:.875em;line-height:1.5;list-style:none;max-width:100%}
+.sgcf .sgcf-badge-l{opacity:.75}
+.sgcf .sgcf-line{margin:0 0 .4em}
+.sgcf .sgcf-line>div{display:inline}
+.sgcf .sgcf-line .sgcf-text{display:block}
+.sgcf-text>:first-child{margin-top:0}.sgcf-text>:last-child{margin-bottom:0}
+.sgcf img,.sgcf-inline img{max-width:100%;height:auto}
+.sgcf-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:.5em}
+.sgcf-gallery-medium,.sgcf-gallery-large,.sgcf-gallery-full{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.sgcf-gallery img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.sgcf-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.8em}
+.sgcf-card{display:grid;gap:.3em;align-content:start;text-decoration:none}
+.sgcf-files{display:grid;gap:.35em}
+.sgcf-file{display:inline-flex;gap:.45em;align-items:flex-start}
+.sgcf-file small{opacity:.75;white-space:nowrap}
+.sgcf-color{display:inline-flex;align-items:center;gap:.4em}
+.sgcf-color i{width:1.2em;height:1.2em;border-radius:50%;border:1px solid var(--sgcf-line,#0003)}
+.sgcf-bar{display:flex;align-items:center;gap:.7em}
+.sgcf-bar-line{flex:1;min-width:60px;height:.5em;border-radius:9px;background:var(--sgcf-line,#0002);overflow:hidden}
+.sgcf-bar-line i{display:block;height:100%;background:var(--sgcf-acc,currentColor);border-radius:9px}
+.sgcf-sub{margin:0;display:grid;gap:.2em}
+.sgcf-sub>div{display:flex;flex-wrap:wrap;gap:0 .5em}
+.sgcf-sub dt{font-weight:600;margin:0}.sgcf-sub dd{margin:0;min-width:0}
+.sgcf-embed iframe{max-width:100%;aspect-ratio:16/9;height:auto;width:100%}
+.sgcf-on-card{margin:.4em 0;font-size:.9em}
+.sgcf-on-card .sgcf{margin:0 0 .4em}
+.sgcf-on-card .sgcf-badges{justify-content:inherit}
+.sgcf-zoom{border:0;padding:0;background:none;max-width:94vw;max-height:94vh}
+.sgcf-zoom::backdrop{background:#000c}
+.sgcf-zoom img{display:block;max-width:94vw;max-height:90vh;cursor:pointer}
+.sgcf-zoom button{position:absolute;top:8px;inset-inline-end:8px;width:44px;height:44px;border:0;border-radius:50%;background:#000a;color:#fff;font-size:26px;line-height:1;cursor:pointer;padding:0}
+@media(max-width:480px){.sgcf .sgcf-table th{width:42%}}
+.sgcf-on-card .sgcf-gallery{display:inline-flex;flex-wrap:wrap;gap:4px;margin:0;vertical-align:middle}
+/* WooCommerce sizes every picture of a card to its full width. */
+.sgcf-on-card .sgcf img{width:36px!important;height:36px!important;object-fit:cover;margin:0!important;border-radius:4px}
+.sgcf .sgcf-badges>li>*{min-width:0}

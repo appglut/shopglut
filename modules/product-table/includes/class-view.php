@@ -163,7 +163,8 @@ class ShopGlut_Product_Table_View {
 			return $this->terms( $parent, substr( $column, 4 ) );
 		}
 		$value = $p->get_meta( substr( $column, 6 ) );
-		return is_scalar( $value ) ? esc_html( (string) $value ) : '';
+		/** The Custom Fields module writes labels instead of stored values, and nothing for a private field. */
+		return esc_html( (string) apply_filters( 'shopglut_field_text', is_scalar( $value ) ? (string) $value : '', substr( $column, 6 ), $p->get_id() ) );
 	}
 
 	/** The filters a table offers: key => array( label, type ). */

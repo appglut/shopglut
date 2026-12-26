@@ -54,7 +54,7 @@ class ShopGlut_Filters_Tools {
 	/* The tools screen. */
 
 	public function menu() {
-		add_submenu_page( '', __( 'Filter tools', 'shopglut' ), '', 'manage_woocommerce', self::PAGE, array( $this, 'page' ) );
+		ShopGlut_Admin::add_page( 'shop-filters', __( 'Filter tools', 'shopglut' ), 'manage_woocommerce', self::PAGE, array( $this, 'page' ) );
 	}
 
 	private static function sets() {

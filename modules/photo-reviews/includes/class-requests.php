@@ -137,7 +137,7 @@ class ShopGlut_Review_Requests {
 		if ( ! current_user_can( 'manage_woocommerce' ) || ! $order ) {
 			wp_die( esc_html__( 'Not allowed.', 'shopglut' ) );
 		}
-		wp_safe_redirect( add_query_arg( 'sg_requested', (int) $this->send_now( $order ), $order->get_edit_order_url() ) );
+		wp_safe_redirect( add_query_arg( 'sg_requested', (int) $this->send_now( $order ), ShopGlut_Item_Screens::url( 'photo-reviews', 'order', $id ) ) );
 		exit;
 	}
 
@@ -166,7 +166,7 @@ class ShopGlut_Review_Requests {
 	}
 
 	public function menu() {
-		add_submenu_page( 'edit.php?post_type=product', __( 'Review request log', 'shopglut' ), __( 'Review request log', 'shopglut' ), 'manage_woocommerce', 'sg-review-log', array( $this, 'screen' ) );
+		ShopGlut_Admin::add_page( 'photo-reviews', __( 'Review request log', 'shopglut' ), 'manage_woocommerce', 'sg-review-log', array( $this, 'screen' ) );
 	}
 
 	public function screen() {

@@ -202,7 +202,7 @@ class ShopGlut_Product_Rules {
 	}
 
 	/**
-	 * Register a content type listed under Products, editable by whoever may edit products.
+	 * Register a content type of a module, editable by whoever may edit products.
 	 *
 	 * @param string $type     Post type.
 	 * @param string $plural   Plural name.
@@ -225,7 +225,8 @@ class ShopGlut_Product_Rules {
 				),
 				'public'          => false,
 				'show_ui'         => true,
-				'show_in_menu'    => 'edit.php?post_type=product',
+				// Listed as a tab of its module, see ShopGlut_Admin::add_list().
+				'show_in_menu'    => false,
 				'supports'        => $supports,
 				'capability_type' => 'product',
 				'map_meta_cap'    => true,

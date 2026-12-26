@@ -138,7 +138,7 @@ class ShopGlut_Product_Qa_Admin {
 			echo '<label><input type="checkbox" name="sg_q[' . $id . '][trash]" value="1"> ' . esc_html__( 'Delete', 'shopglut' ) . '</label> &nbsp; <a href="' . esc_url( get_edit_comment_link( $q ) ) . '">' . esc_html__( 'Edit question', 'shopglut' ) . '</a> '; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			echo apply_filters( 'shopglut_qa_box_actions', '', $q ) . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
-		echo '</div><p><strong>' . esc_html__( 'Add a question and answer yourself', 'shopglut' ) . '</strong></p><p><input type="text" style="width:100%" name="sg_new_q" placeholder="' . esc_attr__( 'Question', 'shopglut' ) . '"></p><p><textarea rows="2" style="width:100%" name="sg_new_a" placeholder="' . esc_attr__( 'Answer', 'shopglut' ) . '"></textarea></p><p class="description">' . esc_html__( 'Saved when you update the product.', 'shopglut' ) . '</p>';
+		echo '</div><p><strong>' . esc_html__( 'Add a question and answer yourself', 'shopglut' ) . '</strong></p><p><input type="text" style="width:100%" name="sg_new_q" placeholder="' . esc_attr__( 'Question', 'shopglut' ) . '"></p><p><textarea rows="2" style="width:100%" name="sg_new_a" placeholder="' . esc_attr__( 'Answer', 'shopglut' ) . '"></textarea></p><p class="description">' . esc_html__( 'Saved together with the product.', 'shopglut' ) . '</p>';
 	}
 
 	/** A comment written by the current user. */
@@ -215,9 +215,8 @@ class ShopGlut_Product_Qa_Admin {
 	}
 
 	public function menu() {
-		$waiting = $this->unanswered_count();
-		$label   = __( 'Product questions', 'shopglut' ) . ( $waiting ? ' <span class="awaiting-mod">' . (int) $waiting . '</span>' : '' );
-		add_submenu_page( 'edit.php?post_type=product', __( 'Product questions', 'shopglut' ), $label, 'moderate_comments', 'edit-comments.php?comment_type=' . ShopGlut_Module_Product_Qa::TYPE );
+		ShopGlut_Admin::add_list( 'product-qa', __( 'Questions', 'shopglut' ), 'moderate_comments', 'edit-comments.php?comment_type=' . ShopGlut_Module_Product_Qa::TYPE, $this->unanswered_count() );
+		ShopGlut_Admin::add_list( 'product-qa', __( 'FAQ categories', 'shopglut' ), 'manage_categories', 'edit-tags.php?taxonomy=sg_faq_cat&post_type=' . ShopGlut_Module_Product_Qa::FAQ );
 	}
 
 	/** Approved or held questions that have no approved answer. */

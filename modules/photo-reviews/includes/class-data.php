@@ -156,7 +156,7 @@ class ShopGlut_Review_Data {
 		}
 		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 		$done = $this->import( $rows, ! empty( $_POST['photos'] ) );
-		wp_safe_redirect( add_query_arg( array( 'sg_added' => count( $done['added'] ), 'sg_skipped' => $done['skipped'] ), admin_url( 'edit.php?post_type=product&page=sg-reviews-report' ) ) );
+		wp_safe_redirect( add_query_arg( array( 'sg_added' => count( $done['added'] ), 'sg_skipped' => $done['skipped'] ), admin_url( 'admin.php?page=sg-reviews-report' ) ) );
 		exit;
 	}
 
@@ -197,7 +197,7 @@ class ShopGlut_Review_Data {
 	}
 
 	public function menu() {
-		add_submenu_page( 'edit.php?post_type=product', __( 'Review reports', 'shopglut' ), __( 'Review reports', 'shopglut' ), 'manage_woocommerce', 'sg-reviews-report', array( $this, 'screen' ) );
+		ShopGlut_Admin::add_page( 'photo-reviews', __( 'Review reports', 'shopglut' ), 'manage_woocommerce', 'sg-reviews-report', array( $this, 'screen' ) );
 	}
 
 	public function screen() {

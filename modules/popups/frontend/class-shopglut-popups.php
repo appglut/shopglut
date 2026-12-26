@@ -249,7 +249,7 @@ class ShopGlut_Popups {
 	}
 
 	public function stats_menu() {
-		add_submenu_page( 'tools.php', __( 'Popup statistics', 'shopglut' ), __( 'Popup statistics', 'shopglut' ), 'manage_woocommerce', 'sg-popup-stats', array( $this, 'stats_page' ) );
+		ShopGlut_Admin::add_page( 'popups', __( 'Popup statistics', 'shopglut' ), 'manage_woocommerce', 'sg-popup-stats', array( $this, 'stats_page' ) );
 	}
 
 	public function stats_page() {

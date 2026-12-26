@@ -108,11 +108,11 @@ class ShopGlut_Design_Product extends ShopGlut_Design_View {
 		$html .= $this->title_area( $product->get_name(), '', (string) wp_get_attachment_image_url( $product->get_image_id(), 'full' ) );
 		$html .= '<div class="wrap woocommerce-notices">' . $notices . $before . '</div>';
 		$html .= '<div id="product-' . (int) $product->get_id() . '" class="' . esc_attr( implode( ' ', wc_get_product_class( '', $product ) ) ) . ' sgd-product">';
-		$files = static function ( $spot ) use ( $product ) {
-			$part = ShopGlut_Slots::draw( 'file_preview', $product, $spot );
-			return $part ? '<div class="sgd-slot sgd-slot-file_preview">' . $part . '</div>' : '';
+		$files = static function ( $spot, $slot = 'file_preview' ) use ( $product ) {
+			$part = ShopGlut_Slots::draw( $slot, $product, $spot );
+			return $part ? '<div class="sgd-slot sgd-slot-' . $slot . '">' . $part . '</div>' : '';
 		};
-		$html .= '<div class="wrap product-main">' . $main . $files( 'before_tabs' ) . ( $inside ? '' : $tabs ) . $files( 'after_tabs' ) . $after . '</div>';
+		$html .= '<div class="wrap product-main">' . $main . $files( 'before_tabs' ) . ( $inside ? '' : $tabs ) . $files( 'after_tabs' ) . $files( 'after_tabs', 'custom_fields' ) . $after . '</div>';
 		$html .= $this->below( $product ) . '</div>';
 		$html .= $this->sticky_bar( $product );
 		$html .= self::hook_extras( 'woocommerce_after_single_product', array() );
@@ -176,15 +176,15 @@ class ShopGlut_Design_Product extends ShopGlut_Design_View {
 		$places = array(
 			'name'    => array(
 				'before' => array( array( 'badges', 'title' ), array( 'wishlist', 'before-title' ) ),
-				'after'  => array( array( 'brands', '' ), array( 'wishlist', 'after-title' ) ),
+				'after'  => array( array( 'brands', '' ), array( 'custom_fields', 'after_title' ), array( 'wishlist', 'after-title' ) ),
 			),
-			'price'   => array( 'after' => array( array( 'wishlist', 'after-price' ) ) ),
-			'summary' => array( 'after' => array( array( 'wishlist', 'after-excerpt' ) ) ),
+			'price'   => array( 'after' => array( array( 'custom_fields', 'after_price' ), array( 'wishlist', 'after-price' ) ) ),
+			'summary' => array( 'after' => array( array( 'custom_fields', 'after_excerpt' ), array( 'wishlist', 'after-excerpt' ) ) ),
 			'buy'     => array(
-				'before' => array( array( 'size_chart', '' ), array( 'wishlist', 'before-cart' ) ),
-				'after'  => array( array( 'wishlist', 'after-cart' ), array( 'video', 'summary' ), array( 'file_preview', 'summary' ) ),
+				'before' => array( array( 'custom_fields', 'before_cart' ), array( 'size_chart', '' ), array( 'wishlist', 'before-cart' ) ),
+				'after'  => array( array( 'wishlist', 'after-cart' ), array( 'video', 'summary' ), array( 'file_preview', 'summary' ), array( 'custom_fields', 'after_cart' ) ),
 			),
-			'details' => array( 'after' => array( array( 'wishlist', 'after-product-meta' ) ) ),
+			'details' => array( 'after' => array( array( 'custom_fields', 'after_meta' ), array( 'wishlist', 'after-product-meta' ) ) ),
 		);
 		$shown = array_column( $parts, 1 );
 		$wrap  = function ( $list ) use ( $product ) {

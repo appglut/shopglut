@@ -111,6 +111,6 @@ $sg_section( __( 'Leave out, and reports', 'shopglut' ), array(
 	$sg_f( 'switcher', 'hide_out', __( 'Leave out out-of-stock products', 'shopglut' ), 0 ),
 	$sg_f( 'text', 'exclude_ids', __( 'Leave out these product or page IDs', 'shopglut' ), '' ),
 	$sg_f( 'text', 'exclude_cats', __( 'Leave out these product category IDs', 'shopglut' ), '' ),
-	$sg_f( 'switcher', 'log', __( 'Count searches for the report (WooCommerce → Search report)', 'shopglut' ), 0, array( 'desc' => __( 'Keeps the words and counts only; nothing about who searched.', 'shopglut' ) ) ),
+	$sg_f( 'switcher', 'log', __( 'Count searches for the report (the Search report tab above)', 'shopglut' ), 0, array( 'desc' => __( 'Keeps the words and counts only; nothing about who searched.', 'shopglut' ) ) ),
 	$sg_f( 'switcher', 'analytics', __( 'Send search events to Google Analytics, if the site already loads it', 'shopglut' ), 0 ),
 ) );
