@@ -357,11 +357,39 @@ class ShopGlut_Login_Forms {
 		}
 		$user = wp_get_current_user();
 		/* translators: %s: first name. */
-		$out  = '<details class="sglr-account"><summary class="sglr-account-link">' . $icon . $name( $user->first_name ? sprintf( __( 'Hi, %s', 'shopglut' ), $user->first_name ) : __( 'My account', 'shopglut' ) ) . '</summary><ul>';
+		$out  = '<details class="sglr-account"><summary class="sglr-account-link">' . $icon . $name( $user->first_name ? sprintf( __( 'Hi, %s', 'shopglut' ), $user->first_name ) : __( 'My account', 'shopglut' ) ) . '</summary>';
+		return $out . self::account_menu() . '</details>';
+	}
+
+	/** The customer's account pages as a list. */
+	private static function account_menu() {
+		$out = '<ul>';
 		foreach ( wc_get_account_menu_items() as $key => $label ) {
 			$out .= '<li><a href="' . esc_url( 'customer-logout' === $key ? wc_logout_url() : wc_get_account_endpoint_url( $key ) ) . '">' . esc_html( $label ) . '</a></li>';
 		}
-		return $out . '</ul></details>';
+		return $out . '</ul>';
+	}
+
+	/**
+	 * A theme's own account icon with this module behind it: it opens the login box for visitors and the account
+	 * menu for customers, and keeps the theme's look. A link with words stays a link for customers.
+	 *
+	 * @param string $open  The theme's opening a tag, already escaped.
+	 * @param string $inner What is inside the link, already escaped.
+	 * @return string
+	 */
+	public function theme_link( $open, $inner ) {
+		$this->register_assets();
+		wp_enqueue_style( 'sg-login' );
+		wp_enqueue_script( 'sg-login' );
+		if ( ! is_user_logged_in() ) {
+			return preg_replace( '~>$~', ' data-sglr-open="login" data-sglr-go>', $open ) . $inner . '</a>';
+		}
+		if ( '' !== trim( wp_strip_all_tags( $inner ) ) ) {
+			return $open . $inner . '</a>';
+		}
+		$class = preg_match( '~\bclass="([^"]*)"~', $open, $m ) ? $m[1] : '';
+		return '<details class="sglr-account sglr-account--theme"><summary class="' . $class . '" aria-label="' . esc_attr__( 'My account', 'shopglut' ) . '">' . $inner . '</summary>' . self::account_menu() . '</details>';
 	}
 
 	public function register_block() {

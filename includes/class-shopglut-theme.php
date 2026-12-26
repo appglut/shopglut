@@ -623,6 +623,18 @@ class ShopGlut_Theme {
 	}
 
 	/**
+	 * The account link of a theme's header, with the Login & Register module behind it.
+	 *
+	 * @param string $open  The theme's opening a tag, already escaped.
+	 * @param string $inner What is inside the link, already escaped.
+	 * @return string|null Null when the module is off, so the theme keeps its plain link.
+	 */
+	public static function account_link( $open, $inner ) {
+		$module = shopglut_module_enabled( 'login-register' ) ? ShopGlut_Modules::instance()->get( 'login-register' ) : null;
+		return $module && ! empty( $module->forms ) ? $module->forms->theme_link( $open, $inner ) : null;
+	}
+
+	/**
 	 * Saved products of the visitor, for a theme's header or menu link.
 	 *
 	 * @return int|null Null when the Wishlist module is off, so the theme leaves its link out.

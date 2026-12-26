@@ -100,6 +100,7 @@ html.sglr-open{overflow:hidden}
 .sglr-account li{margin:0;padding:0;list-style:none}
 .sglr-account li a{display:block;padding:10px 12px;border-radius:calc(var(--_r)*.5);color:inherit;text-decoration:none;font-size:15px}
 .sglr-account li a:hover{background:color-mix(in srgb,var(--_i) 7%,transparent)}
+.sglr-account--theme>summary{list-style:none;cursor:pointer}
 @media (max-width:640px){
 .sglr-main{padding:26px 20px}.sglr--tabs .sglr-main{padding-top:0}.sglr--tabs .sglr-tabs{margin:0 -20px 24px}
 .sglr--split{display:block}.sglr-side{display:none}
