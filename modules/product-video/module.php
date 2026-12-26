@@ -27,7 +27,7 @@ class ShopGlut_Module_Product_Video extends ShopGlut_Module {
 			'category'     => 'product',
 			'order'        => 76,
 			'features'     => array(
-				__( 'Many videos per product and one per variation: YouTube, Vimeo, Dailymotion or a file', 'shopglut' ),
+				__( 'Many videos per product: YouTube, Vimeo, Dailymotion or a file', 'shopglut' ),
 				__( 'In the image gallery, under it, in a tab or under add to cart; play button on shop cards', 'shopglut' ),
 				__( 'Players load on click; autoplay, loop, mute and shape options', 'shopglut' ),
 			),
@@ -52,10 +52,6 @@ class ShopGlut_Module_Product_Video extends ShopGlut_Module {
 		add_action( 'wp_enqueue_scripts', array( $this, 'register_assets' ) );
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			return;
-		}
-		if ( is_admin() ) {
-			require_once $this->dir . 'includes/class-admin.php';
-			new ShopGlut_Product_Video_Admin( $this );
 		}
 		add_filter( 'woocommerce_product_tabs', array( $this, 'tab' ) );
 		add_action( 'woocommerce_single_product_summary', array( $this, 'hook_summary' ), 35 );

@@ -26,7 +26,7 @@ class ShopGlut_Module_Bought_Together extends ShopGlut_Module {
 			'category'     => 'cart',
 			'order'        => 115,
 			'features'     => array(
-				__( 'Suggestions chosen per product, by category or tag, or from past orders', 'shopglut' ),
+				__( 'Suggestions by category or tag, or from past orders', 'shopglut' ),
 				__( 'Variable products, quantities, set and per-item discounts', 'shopglut' ),
 				__( 'List, grid or carousel; pop-up after add to cart', 'shopglut' ),
 			),
@@ -65,10 +65,6 @@ class ShopGlut_Module_Bought_Together extends ShopGlut_Module {
 		}
 		require_once $this->dir . 'includes/class-box.php';
 		$this->box = new ShopGlut_Bought_Together_Box( $this );
-		if ( is_admin() ) {
-			require_once $this->dir . 'includes/class-admin.php';
-			new ShopGlut_Bought_Together_Admin( $this );
-		}
 		$places = array(
 			'after_summary' => array( 'woocommerce_after_single_product_summary', 8 ),
 			'after_form'    => array( 'woocommerce_after_add_to_cart_form', 15 ),

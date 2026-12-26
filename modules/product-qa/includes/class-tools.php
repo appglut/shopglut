@@ -398,46 +398,6 @@ class ShopGlut_Product_Qa_Tools {
 		return $text ? $text : new WP_Error( 'sg_ai', sanitize_text_field( $body['error']['message'] ?? __( 'OpenAI sent nothing back.', 'shopglut' ) ) );
 	}
 
-	/**
-	 * FAQs filled from the product's own data, for shops without AI.
-	 *
-	 * @param WC_Product $product Product.
-	 * @return array rows of q, a.
-	 */
-	public static function template_faqs( $product ) {
-		$out = array();
-		$add = static function ( $q, $a ) use ( &$out ) {
-			$out[] = array( 'q' => $q, 'a' => $a );
-		};
-		$name = $product->get_name();
-		if ( '' !== (string) $product->get_price() ) {
-			/* translators: 1: product, 2: price. */
-			$add( sprintf( __( 'How much is %s?', 'shopglut' ), $name ), sprintf( __( '%1$s costs %2$s.', 'shopglut' ), $name, wp_strip_all_tags( html_entity_decode( wc_price( (float) $product->get_price() ), ENT_QUOTES ) ) ) );
-		}
-		$stock = array( 'instock' => __( 'Yes, it is in stock.', 'shopglut' ), 'outofstock' => __( 'It is out of stock at the moment.', 'shopglut' ), 'onbackorder' => __( 'It can be ordered now and ships when it is back in stock.', 'shopglut' ) );
-		if ( isset( $stock[ $product->get_stock_status() ] ) ) {
-			$add( __( 'Is it in stock?', 'shopglut' ), $stock[ $product->get_stock_status() ] );
-		}
-		$size = array_filter( $product->get_dimensions( false ) );
-		if ( 3 === count( $size ) ) {
-			/* translators: %s: sizes with unit. */
-			$add( __( 'What are the dimensions?', 'shopglut' ), sprintf( __( 'It measures %s.', 'shopglut' ), implode( ' x ', $size ) . ' ' . get_option( 'woocommerce_dimension_unit' ) ) );
-		}
-		if ( $product->get_weight() ) {
-			/* translators: %s: weight with unit. */
-			$add( __( 'How much does it weigh?', 'shopglut' ), sprintf( __( 'It weighs %s.', 'shopglut' ), $product->get_weight() . ' ' . get_option( 'woocommerce_weight_unit' ) ) );
-		}
-		foreach ( $product->get_attributes() as $attribute ) {
-			if ( is_object( $attribute ) && $attribute->get_visible() ) {
-				$values = $attribute->is_taxonomy() ? wc_get_product_terms( $product->get_id(), $attribute->get_name(), array( 'fields' => 'names' ) ) : $attribute->get_options();
-				$label  = wc_attribute_label( $attribute->get_name() );
-				/* translators: %s: attribute name. */
-				$add( sprintf( __( 'Which %s options are there?', 'shopglut' ), $label ), $label . ': ' . implode( ', ', $values ) . '.' );
-			}
-		}
-		return $out;
-	}
-
 	/** Facts of a product for the AI. */
 	public static function facts( $product ) {
 		$lines = array(
@@ -486,23 +446,9 @@ class ShopGlut_Product_Qa_Tools {
 		if ( ! current_user_can( 'edit_products' ) ) {
 			wp_send_json_error();
 		}
-		$task = isset( $_POST['task'] ) ? sanitize_key( $_POST['task'] ) : '';
-		if ( 'template' === $task ) {
-			$id      = absint( $_POST['product'] ?? 0 );
-			$product = current_user_can( 'edit_post', $id ) ? wc_get_product( $id ) : null;
-			$result  = $product ? self::template_faqs( $product ) : array();
-			if ( ! $result ) {
-				$result = new WP_Error( 'sg_ai', __( 'Save the product with a price or attributes first.', 'shopglut' ) );
-			}
-		} elseif ( 'faqs' === $task ) {
-			$id      = absint( $_POST['product'] ?? 0 );
-			$product = current_user_can( 'edit_post', $id ) ? wc_get_product( $id ) : null;
-			$result  = $product ? self::ai_faqs( $product, absint( $_POST['count'] ?? 5 ) ) : new WP_Error( 'sg_ai', __( 'Save the product first.', 'shopglut' ) );
-		} else {
-			$tones  = array( 'improve' => 'Improve the clarity and grammar of', 'shorter' => 'Shorten', 'longer' => 'Expand, without adding new facts,', 'friendly' => 'Make friendlier', 'professional' => 'Make more professional' );
-			$tone   = $tones[ sanitize_key( $_POST['tone'] ?? '' ) ] ?? $tones['improve'];
-			$result = self::ai( $tone . ' this FAQ answer. Keep its language. Reply with the answer only.', sanitize_textarea_field( wp_unslash( $_POST['text'] ?? '' ) ) );
-		}
+		$tones  = array( 'improve' => 'Improve the clarity and grammar of', 'shorter' => 'Shorten', 'longer' => 'Expand, without adding new facts,', 'friendly' => 'Make friendlier', 'professional' => 'Make more professional' );
+		$tone   = $tones[ sanitize_key( $_POST['tone'] ?? '' ) ] ?? $tones['improve'];
+		$result = self::ai( $tone . ' this FAQ answer. Keep its language. Reply with the answer only.', sanitize_textarea_field( wp_unslash( $_POST['text'] ?? '' ) ) );
 		is_wp_error( $result ) ? wp_send_json_error( $result->get_error_message() ) : wp_send_json_success( $result );
 	}
 }

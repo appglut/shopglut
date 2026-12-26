@@ -25,9 +25,6 @@ class ShopGlut_Product_Tabs_Admin {
 		add_action( 'add_meta_boxes_' . $type, array( $this, 'meta_boxes' ) );
 		add_action( 'save_post_' . $type, array( $this, 'save_tab' ) );
 		ShopGlut_Product_Rules::duplicable( $type, ShopGlut_Module_Product_Tabs::META );
-		add_filter( 'woocommerce_product_data_tabs', array( $this, 'product_tab' ) );
-		add_action( 'woocommerce_product_data_panels', array( $this, 'product_panel' ) );
-		add_action( 'woocommerce_admin_process_product_object', array( $this, 'save_product' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
 		add_filter( 'manage_' . $type . '_posts_columns', array( $this, 'columns' ) );
 		add_action( 'manage_' . $type . '_posts_custom_column', array( $this, 'column' ), 10, 2 );
@@ -48,14 +45,10 @@ class ShopGlut_Product_Tabs_Admin {
 		}
 	}
 
-	/** Visual editor and drag ordering in the product's Tabs panel. */
+	/** Sample table button of the tab editor. */
 	public function assets() {
 		$screen = get_current_screen();
-		if ( $screen && 'product' === $screen->id ) {
-			wp_enqueue_editor();
-			wp_enqueue_script( 'sg-product-tabs-admin', plugins_url( 'assets/admin.js', __DIR__ ), array( 'jquery', 'jquery-ui-sortable' ), SHOPGLUT_VERSION, true );
-		}
-		if ( $screen && ( 'product' === $screen->id || ShopGlut_Module_Product_Tabs::POST_TYPE === $screen->id ) ) {
+		if ( $screen && ShopGlut_Module_Product_Tabs::POST_TYPE === $screen->id ) {
 			wp_enqueue_script( 'sg-product-tabs-editor', plugins_url( 'assets/editor.js', __DIR__ ), array( 'jquery' ), SHOPGLUT_VERSION, true );
 			wp_localize_script( 'sg-product-tabs-editor', 'sgTabsEditor', array( 'button' => __( 'Insert sample table', 'shopglut' ), 'size' => __( 'Size', 'shopglut' ), 'chest' => __( 'Chest (cm)', 'shopglut' ), 'waist' => __( 'Waist (cm)', 'shopglut' ) ) );
 		}
@@ -113,114 +106,5 @@ class ShopGlut_Product_Tabs_Admin {
 		$data = ShopGlut_Module_Product_Tabs::clean_data( $raw );
 		update_post_meta( $post_id, ShopGlut_Module_Product_Tabs::META, wp_slash( $data ) );
 		ShopGlut_Module_Product_Tabs::register_string( '' !== $data['label'] ? $data['label'] : get_the_title( $post_id ), 'tab-' . $post_id );
-	}
-
-	public function product_tab( $tabs ) {
-		$tabs['sgpt'] = array( 'label' => __( 'Tabs', 'shopglut' ), 'target' => 'sgpt_product_data', 'class' => array(), 'priority' => 66 );
-		return $tabs;
-	}
-
-	/** One editable own tab. */
-	private function row( $i, $tab ) {
-		$name = 'sgpt_own[' . $i . ']';
-		return '<div class="sgpt-row" style="border:1px solid #dcdcde;margin:8px 12px;padding:8px;background:#fff">'
-			. '<p style="margin:0 0 6px;padding:0;display:flex;gap:6px;align-items:center"><span class="dashicons dashicons-menu sgpt-handle" style="cursor:move" title="' . esc_attr__( 'Drag to reorder', 'shopglut' ) . '"></span><input type="text" style="float:none;flex:1" name="' . esc_attr( $name ) . '[title]" value="' . esc_attr( $tab['title'] ) . '" placeholder="' . esc_attr__( 'Tab name', 'shopglut' ) . '">'
-			. '<input type="number" min="0" max="999" style="float:none;width:80px" name="' . esc_attr( $name ) . '[priority]" value="' . (int) $tab['priority'] . '" title="' . esc_attr__( 'Position', 'shopglut' ) . '">'
-			. '<button type="button" class="button" onclick="this.closest(\'.sgpt-row\').remove()">' . esc_html__( 'Remove', 'shopglut' ) . '</button></p>'
-			. '<textarea class="sgpt-editor" id="sgpt-own-' . esc_attr( $i ) . '" style="float:none;width:100%;margin:0" rows="4" name="' . esc_attr( $name ) . '[content]" placeholder="' . esc_attr__( 'Content: text, HTML or shortcodes', 'shopglut' ) . '">' . esc_textarea( $tab['content'] ) . '</textarea></div>';
-	}
-
-	public function product_panel() {
-		global $post;
-		$product = wc_get_product( $post->ID );
-		if ( ! $product ) {
-			return;
-		}
-		$picked = array_map( 'intval', array_filter( (array) $product->get_meta( '_sg_product_tab_ids' ) ) );
-		$hidden = array_filter( (array) $product->get_meta( '_sg_hidden_tabs' ) );
-		$saved  = ShopGlut_Product_Rules::published( ShopGlut_Module_Product_Tabs::POST_TYPE );
-		echo '<div id="sgpt_product_data" class="panel woocommerce_options_panel hidden">';
-		echo '<input type="hidden" name="sgpt_panel" value="1"><p><strong>' . esc_html__( 'Tabs of this product only', 'shopglut' ) . '</strong></p><div id="sgpt-rows">';
-		foreach ( ShopGlut_Module_Product_Tabs::own_tabs( $product ) as $i => $tab ) {
-			echo $this->row( $i, $tab ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- row() escapes.
-		}
-		echo '</div><p><button type="button" class="button" onclick="var t=document.getElementById(\'sgpt-template\').innerHTML.split(\'__i__\').join(\'n\'+Date.now());document.getElementById(\'sgpt-rows\').insertAdjacentHTML(\'beforeend\',t)">' . esc_html__( 'Add a tab', 'shopglut' ) . '</button></p>';
-		echo '<script type="text/template" id="sgpt-template">' . $this->row( '__i__', array( 'title' => '', 'content' => '', 'priority' => 45 ) ) . '</script>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		$box = static function ( $legend, $name, $options, $checked ) {
-			echo '<fieldset class="form-field"><legend>' . esc_html( $legend ) . '</legend><span style="display:block">';
-			foreach ( $options as $value => $label ) {
-				echo '<label style="float:none;width:auto;margin:0;display:block"><input type="checkbox" name="' . esc_attr( $name ) . '[]" value="' . esc_attr( $value ) . '" ' . checked( in_array( $value, $checked, true ), true, false ) . '> ' . esc_html( $label ) . '</label>';
-			}
-			echo '</span></fieldset>';
-		};
-		if ( $saved ) {
-			$names = array();
-			foreach ( $saved as $item ) {
-				$names[ $item->ID ] = ShopGlut_Module_Product_Tabs::admin_name( $item->ID );
-			}
-			$box( __( 'Add saved tabs', 'shopglut' ), 'sgpt_ids', $names, $picked );
-		}
-		$hide = array(
-			'description'            => __( 'Description', 'shopglut' ),
-			'additional_information' => __( 'Additional information', 'shopglut' ),
-			'reviews'                => __( 'Reviews', 'shopglut' ),
-		);
-		foreach ( $saved as $item ) {
-			$hide[ 'saved_' . $item->ID ] = ShopGlut_Module_Product_Tabs::admin_name( $item->ID );
-		}
-		$box( __( 'Hide on this product', 'shopglut' ), 'sgpt_hide', $hide, $hidden );
-		if ( $saved ) {
-			$overrides = (array) $product->get_meta( '_sg_tab_overrides' );
-			echo '<div style="padding:0 12px"><p><strong>' . esc_html__( 'Different content of a saved tab, for this product only', 'shopglut' ) . '</strong></p>';
-			foreach ( $saved as $item ) {
-				$value = (string) ( $overrides[ $item->ID ] ?? '' );
-				echo '<details' . ( '' !== $value ? ' open' : '' ) . '><summary>' . esc_html( get_the_title( $item ) ) . '</summary><textarea class="sgpt-editor" id="sgpt-over-' . (int) $item->ID . '" rows="4" style="float:none;width:100%" name="sgpt_over[' . (int) $item->ID . ']" placeholder="' . esc_attr__( 'Empty: the saved content', 'shopglut' ) . '">' . esc_textarea( $value ) . '</textarea></details>';
-			}
-			echo '</div>';
-		}
-		/** Extra fields of the product's Tabs panel. */
-		do_action( 'shopglut_product_tabs_panel', $product );
-		echo '</div>';
-	}
-
-	/**
-	 * Save the product's tabs (nonce checked by WooCommerce's product save).
-	 *
-	 * @param WC_Product $product Product.
-	 */
-	public function save_product( $product ) {
-		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
-		if ( ! isset( $_POST['sgpt_panel'] ) ) {
-			return;
-		}
-		$own = array();
-		foreach ( isset( $_POST['sgpt_own'] ) ? (array) wp_unslash( $_POST['sgpt_own'] ) : array() as $tab ) {
-			$title   = sanitize_text_field( (string) ( $tab['title'] ?? '' ) );
-			$content = (string) ( $tab['content'] ?? '' );
-			if ( ! current_user_can( 'unfiltered_html' ) ) {
-				$content = wp_kses( $content, ShopGlut_Product_Rules::allowed_html() );
-			}
-			if ( '' !== $title || '' !== trim( $content ) ) {
-				$own[] = array( 'title' => $title, 'content' => $content, 'priority' => min( 999, absint( $tab['priority'] ?? 45 ) ) );
-			}
-		}
-		$product->update_meta_data( '_sg_product_tabs', $own );
-		$overrides = array();
-		foreach ( isset( $_POST['sgpt_over'] ) ? (array) wp_unslash( $_POST['sgpt_over'] ) : array() as $id => $content ) {
-			$content = (string) $content;
-			if ( ! current_user_can( 'unfiltered_html' ) ) {
-				$content = wp_kses( $content, ShopGlut_Product_Rules::allowed_html() );
-			}
-			if ( '' !== trim( $content ) ) {
-				$overrides[ absint( $id ) ] = $content;
-			}
-		}
-		$product->update_meta_data( '_sg_tab_overrides', $overrides );
-		// The older single tab is now part of the list above.
-		$product->delete_meta_data( '_sg_tab_title' );
-		$product->delete_meta_data( '_sg_tab_content' );
-		$product->update_meta_data( '_sg_product_tab_ids', ShopGlut_Product_Rules::ids( isset( $_POST['sgpt_ids'] ) ? wp_unslash( $_POST['sgpt_ids'] ) : array() ) );
-		$product->update_meta_data( '_sg_hidden_tabs', array_values( array_map( 'sanitize_key', isset( $_POST['sgpt_hide'] ) ? (array) wp_unslash( $_POST['sgpt_hide'] ) : array() ) ) );
-		// phpcs:enable
 	}
 }

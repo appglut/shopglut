@@ -13,7 +13,7 @@ ShopGlut_Schema::createSection( $SHOPGLUT_PRODUCT_TABS_OPTIONS, array(
 		array( 'id' => 'tab2_title', 'type' => 'text', 'title' => __( 'Tab 2 title', 'shopglut' ), 'default' => '' ),
 		array( 'id' => 'tab2_content', 'type' => 'textarea', 'sanitize' => 'wp_kses_post', 'title' => __( 'Tab 2 content', 'shopglut' ), 'default' => '' ),
 		array( 'id' => 'tab3_title', 'type' => 'text', 'title' => __( 'Tab 3 title', 'shopglut' ), 'default' => '' ),
-		array( 'id' => 'tab3_content', 'type' => 'textarea', 'sanitize' => 'wp_kses_post', 'title' => __( 'Tab 3 content', 'shopglut' ), 'default' => '', 'desc' => __( 'Tabs with an empty title or content are not shown. For more tabs, rules and an editor use the Tabs list above. Tabs of one product are under "Single products".', 'shopglut' ) ),
+		array( 'id' => 'tab3_content', 'type' => 'textarea', 'sanitize' => 'wp_kses_post', 'title' => __( 'Tab 3 content', 'shopglut' ), 'default' => '', 'desc' => __( 'Tabs with an empty title or content are not shown. For more tabs, rules and an editor use the Tabs list above.', 'shopglut' ) ),
 		array( 'id' => 'accordion', 'type' => 'switcher', 'title' => __( 'Accordion on small screens', 'shopglut' ), 'desc' => __( 'For the standard WooCommerce tabs.', 'shopglut' ), 'default' => 0 ),
 		array( 'id' => 'breakpoint', 'type' => 'number', 'title' => __( 'Accordion at this width or less (px)', 'shopglut' ), 'default' => 768 ),
 	),

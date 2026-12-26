@@ -23,8 +23,6 @@ class ShopGlut_Review_Requests {
 		add_filter( 'shopglut_review_reminder_message', array( $this, 'track' ), 30, 2 );
 		add_action( 'shopglut_review_reminder_sent', array( $this, 'log' ), 15, 2 );
 		add_action( 'template_redirect', array( $this, 'pixel' ), 1 );
-		add_action( 'shopglut_review_order_box', array( $this, 'button' ), 5 );
-		add_action( 'admin_post_sg_review_send', array( $this, 'send_one' ) );
 		foreach ( array( 'edit-shop_order', 'woocommerce_page_wc-orders' ) as $screen ) {
 			add_filter( 'bulk_actions-' . $screen, array( $this, 'bulk_action' ) );
 			add_filter( 'handle_bulk_actions-' . $screen, array( $this, 'bulk_handle' ), 10, 3 );
@@ -124,21 +122,6 @@ class ShopGlut_Review_Requests {
 		}
 		do_action( 'shopglut_review_after_send', $order );
 		return (bool) $message;
-	}
-
-	public function button( $order ) {
-		echo '<p><a class="button button-primary" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=sg_review_send&order=' . $order->get_id() ), 'sg_review_send_' . $order->get_id() ) ) . '">' . esc_html__( 'Email the request now', 'shopglut' ) . '</a></p>';
-	}
-
-	public function send_one() {
-		$id = isset( $_GET['order'] ) ? absint( $_GET['order'] ) : 0;
-		check_admin_referer( 'sg_review_send_' . $id );
-		$order = wc_get_order( $id );
-		if ( ! current_user_can( 'manage_woocommerce' ) || ! $order ) {
-			wp_die( esc_html__( 'Not allowed.', 'shopglut' ) );
-		}
-		wp_safe_redirect( add_query_arg( 'sg_requested', (int) $this->send_now( $order ), ShopGlut_Item_Screens::url( 'photo-reviews', 'order', $id ) ) );
-		exit;
 	}
 
 	public function bulk_action( $actions ) {

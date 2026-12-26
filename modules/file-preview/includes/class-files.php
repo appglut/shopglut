@@ -158,62 +158,6 @@ class ShopGlut_File_Preview_Files {
 	}
 
 	/**
-	 * Store items (sanitised).
-	 *
-	 * @param int   $product_id Product ID.
-	 * @param array $items      Items.
-	 * @return array Stored items.
-	 */
-	public static function save_items( $product_id, array $items ) {
-		$clean = array();
-		foreach ( $items as $item ) {
-			if ( ! is_array( $item ) ) {
-				continue;
-			}
-			$source = isset( $item['source'] ) && in_array( $item['source'], array( 'download', 'media', 'url' ), true ) ? $item['source'] : '';
-			$ref    = isset( $item['ref'] ) ? trim( (string) $item['ref'] ) : '';
-			if ( '' === $source || '' === $ref ) {
-				continue;
-			}
-			if ( 'media' === $source ) {
-				$ref = (string) absint( $ref );
-			} elseif ( 'url' === $source ) {
-				$ref = esc_url_raw( $ref );
-			} else {
-				$ref = sanitize_text_field( $ref );
-			}
-			if ( '' === $ref || '0' === $ref ) {
-				continue;
-			}
-			$key     = isset( $item['key'] ) && preg_match( '/^[a-z0-9]{6,32}$/', $item['key'] ) ? $item['key'] : strtolower( wp_generate_password( 12, false ) );
-			$clean[] = array(
-				'key'     => $key,
-				'source'  => $source,
-				'ref'     => $ref,
-				'label'   => isset( $item['label'] ) ? sanitize_text_field( $item['label'] ) : '',
-				'enabled' => ! empty( $item['enabled'] ),
-			);
-		}
-
-		/**
-		 * Preview items about to be saved for a product.
-		 *
-		 * @param array $clean      Items.
-		 * @param int   $product_id Product ID.
-		 * @param array $items      Raw input.
-		 */
-		$clean = apply_filters( 'shopglut_file_preview_save_items', $clean, $product_id, $items );
-
-		// An empty list is kept when LayoutGlut left files here, so removed files do not come back.
-		if ( $clean || metadata_exists( 'post', $product_id, self::OLD_META ) ) {
-			update_post_meta( $product_id, self::META, $clean );
-		} else {
-			delete_post_meta( $product_id, self::META );
-		}
-		return $clean;
-	}
-
-	/**
 	 * Per-product display overrides.
 	 *
 	 * @param int $product_id Product ID.
@@ -227,26 +171,6 @@ class ShopGlut_File_Preview_Files {
 				'shop'    => 'default',
 			)
 		);
-	}
-
-	/**
-	 * Store the display overrides.
-	 *
-	 * @param int   $product_id Product ID.
-	 * @param array $raw        product, shop: default | show | hide.
-	 * @return void
-	 */
-	public static function save_display( $product_id, array $raw ) {
-		$clean = array();
-		foreach ( array( 'product', 'shop' ) as $where ) {
-			$value           = isset( $raw[ $where ] ) && is_string( $raw[ $where ] ) ? sanitize_key( $raw[ $where ] ) : 'default';
-			$clean[ $where ] = in_array( $value, array( 'default', 'show', 'hide' ), true ) ? $value : 'default';
-		}
-		if ( array( 'default' ) !== array_values( array_unique( $clean ) ) || metadata_exists( 'post', $product_id, self::OLD_META_DISPLAY ) ) {
-			update_post_meta( $product_id, self::META_DISPLAY, $clean );
-		} else {
-			delete_post_meta( $product_id, self::META_DISPLAY );
-		}
 	}
 
 	/**

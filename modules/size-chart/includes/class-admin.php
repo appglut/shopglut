@@ -34,9 +34,6 @@ class ShopGlut_Size_Chart_Admin {
 		ShopGlut_Product_Rules::duplicable( $type, ShopGlut_Module_Size_Chart::META );
 		add_filter( 'manage_' . $type . '_posts_columns', array( $this, 'columns' ) );
 		add_action( 'manage_' . $type . '_posts_custom_column', array( $this, 'column' ), 10, 2 );
-		add_filter( 'woocommerce_product_data_tabs', array( $this, 'product_tab' ) );
-		add_action( 'woocommerce_product_data_panels', array( $this, 'product_panel' ) );
-		add_action( 'woocommerce_admin_process_product_object', array( $this, 'save_product' ) );
 		add_action( 'admin_notices', array( $this, 'tools' ) );
 		add_action( 'admin_post_sgsc_export', array( $this, 'export' ) );
 		add_action( 'admin_post_sgsc_import', array( $this, 'import' ) );
@@ -406,53 +403,5 @@ class ShopGlut_Size_Chart_Admin {
 			);
 			echo esc_html( $labels[ $data['mode'] ] );
 		}
-	}
-
-	/** Product data tab. */
-	public function product_tab( $tabs ) {
-		$tabs['sgsc'] = array( 'label' => __( 'Size chart', 'shopglut' ), 'target' => 'sgsc_product_data', 'class' => array(), 'priority' => 65 );
-		return $tabs;
-	}
-
-	/** Product data panel: automatic, none, chosen charts, or a typed table. */
-	public function product_panel() {
-		global $post;
-		$product = wc_get_product( $post->ID );
-		if ( ! $product ) {
-			return;
-		}
-		$text   = (string) $product->get_meta( '_sg_size_chart' );
-		$none   = '-' === trim( $text );
-		$picked = array_map( 'intval', array_filter( (array) $product->get_meta( '_sg_size_chart_ids' ) ) );
-		echo '<div id="sgsc_product_data" class="panel woocommerce_options_panel hidden"><div class="options_group">';
-		woocommerce_wp_checkbox( array( 'id' => '_sg_size_chart_none', 'label' => __( 'No size chart', 'shopglut' ), 'value' => $none ? 'yes' : 'no', 'description' => __( 'Show no chart on this product.', 'shopglut' ) ) );
-		$charts = $this->module->published_charts();
-		echo '<fieldset class="form-field"><legend>' . esc_html__( 'Charts', 'shopglut' ) . '</legend><span style="display:block">';
-		if ( ! $charts ) {
-			echo '<a href="' . esc_url( admin_url( 'post-new.php?post_type=' . ShopGlut_Module_Size_Chart::POST_TYPE ) ) . '">' . esc_html__( 'Create your first size chart', 'shopglut' ) . '</a>';
-		}
-		foreach ( $charts as $chart ) {
-			echo '<label style="float:none;width:auto;margin:0;display:block"><input type="checkbox" name="_sg_size_chart_ids[]" value="' . (int) $chart->ID . '" ' . checked( in_array( $chart->ID, $picked, true ), true, false ) . '> ' . esc_html( get_the_title( $chart ) ) . '</label>';
-		}
-		echo '<span class="description" style="display:block;margin:0">' . esc_html__( 'Nothing ticked: the charts whose rules match this product.', 'shopglut' ) . '</span></span></fieldset>';
-		woocommerce_wp_textarea_input( array( 'id' => '_sg_size_chart', 'label' => __( 'Typed table', 'shopglut' ), 'value' => $none ? '' : $text, 'description' => __( 'Only for this product: one row per line, cells split with |. It replaces the charts above.', 'shopglut' ), 'desc_tip' => true ) );
-		echo '</div></div>';
-	}
-
-	/**
-	 * Save the product choices (nonce checked by WooCommerce's product save).
-	 *
-	 * @param WC_Product $product Product.
-	 */
-	public function save_product( $product ) {
-		// phpcs:disable WordPress.Security.NonceVerification.Missing
-		if ( ! isset( $_POST['_sg_size_chart'] ) ) {
-			return;
-		}
-		$text = isset( $_POST['_sg_size_chart_none'] ) ? '-' : sanitize_textarea_field( wp_unslash( $_POST['_sg_size_chart'] ) );
-		$ids  = isset( $_POST['_sg_size_chart_ids'] ) ? array_values( array_filter( array_map( 'absint', (array) wp_unslash( $_POST['_sg_size_chart_ids'] ) ) ) ) : array();
-		$product->update_meta_data( '_sg_size_chart', $text );
-		$product->update_meta_data( '_sg_size_chart_ids', $ids );
-		// phpcs:enable
 	}
 }

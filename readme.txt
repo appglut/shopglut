@@ -32,7 +32,7 @@ Turn variation dropdowns into **color, image, button, label and radio swatches**
 * Cross out, fade, blur or hide choices that are unavailable or out of stock.
 * Tooltips, the chosen value beside the attribute name, auto select and the choice kept in the address bar.
 * Quick editing, tools that fill missing colors and take images from variations, a shortcode, a block and a REST API.
-* ⭐ **Pro:** 41 more templates, swatches and add to cart on shop cards, dual and multi color swatches, image zoom, per-product swatches, groups, slider and accordion layouts, stock left, extra fees, cart swatches and import / export.
+* ⭐ **Pro:** 41 more templates, swatches and add to cart on shop cards, dual and multi color swatches, image zoom, groups, slider and accordion layouts, stock left, extra fees, cart swatches and import / export.
 
 = ❤️ Wishlist =
 
@@ -89,7 +89,7 @@ Put **Sale, New, Sold out and your own badges** on product pictures and pages.
 * A condition builder with AND / OR: sale, new, stock, price, category, brand, attribute, page, user role, dates and exclusions.
 * 13 positions on the picture and 10 places on the page, offsets, rotation, size, hover-only and layers.
 * Text variables for price, discount, stock, rating, category and countdown; the text follows the chosen variation.
-* Your own HTML and CSS, shortcodes, tooltips, links, a per-product badge, widgets and the mini cart.
+* Your own HTML and CSS, shortcodes, tooltips, links, widgets and the mini cart.
 * ⭐ **Pro:** 144 more pictures, 54 more designs, movements, drag and drop position, countdown boxes, a stock bar and many more conditions.
 
 = 🔍 Ajax Product Search =

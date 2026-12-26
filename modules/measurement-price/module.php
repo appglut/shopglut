@@ -92,8 +92,6 @@ class ShopGlut_Module_Measurement_Price extends ShopGlut_Module {
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			return;
 		}
-		add_action( 'woocommerce_product_options_pricing', array( $this, 'fields' ) );
-		add_action( 'woocommerce_admin_process_product_object', array( $this, 'save' ) );
 		add_action( 'woocommerce_before_add_to_cart_button', array( $this, 'input' ) );
 		add_filter( 'woocommerce_add_to_cart_validation', array( $this, 'validate' ), 20, 2 );
 		add_filter( 'woocommerce_add_cart_item_data', array( $this, 'cart_data' ), 20, 2 );
@@ -105,15 +103,11 @@ class ShopGlut_Module_Measurement_Price extends ShopGlut_Module {
 		add_filter( 'woocommerce_product_supports', array( $this, 'no_ajax' ), 20, 3 );
 		add_filter( 'woocommerce_quantity_input_args', array( $this, 'quantity_args' ), 20, 2 );
 		add_filter( 'woocommerce_available_variation', array( $this, 'variation_data' ), 20, 3 );
-		add_action( 'woocommerce_variation_options_pricing', array( $this, 'variation_field' ), 20, 3 );
-		add_action( 'woocommerce_save_product_variation', array( $this, 'save_variation' ), 20, 2 );
 		add_filter( 'manage_edit-product_columns', array( $this, 'column' ), 20 );
 		add_action( 'manage_product_posts_custom_column', array( $this, 'column_text' ), 20, 2 );
 		add_shortcode( 'shopglut_measure_calculator', array( $this, 'shortcode' ) );
 		add_action( 'woocommerce_add_to_cart', array( $this, 'replace_edited' ), 20, 4 );
 		add_filter( 'woocommerce_cart_item_name', array( $this, 'edit_link' ), 20, 3 );
-		add_action( 'woocommerce_product_bulk_edit_end', array( $this, 'bulk_fields' ) );
-		add_action( 'woocommerce_product_bulk_edit_save', array( $this, 'bulk_save' ) );
 		require_once __DIR__ . '/class-more.php';
 		new ShopGlut_Measure_More( $this );
 	}
@@ -448,128 +442,6 @@ class ShopGlut_Module_Measurement_Price extends ShopGlut_Module {
 		return round( (float) apply_filters( 'shopglut_measure_price', $price, $product_id, $base, $measure ), wc_get_price_decimals() );
 	}
 
-	/** Text settings of a product: key => label, help. */
-	private function areas() {
-		return array(
-			'_sg_measure_bands'   => array( __( 'Quantity tiers', 'shopglut' ), __( 'One per line: from this amount = percent off. Example: 20 = 5', 'shopglut' ) ),
-			'_sg_measure_matrix'  => array( __( 'Size price table', 'shopglut' ), __( 'One per line: up to width x length = price. Example: 100x200 = 45. Replaces the price per unit.', 'shopglut' ) ),
-			'_sg_measure_formula' => array( __( 'Own price formula', 'shopglut' ), __( 'Variables: width, length, height, amount, packs, price. Functions: round ceil floor abs min max. Example: max(amount * price, 30)', 'shopglut' ) ),
-			'_sg_measure_extras'  => array( __( 'Paid extras', 'shopglut' ), __( 'Tick box: Gift wrap = 3. List: Edge: Plain = 0, Bound = 8', 'shopglut' ) ),
-			'_sg_measure_fields'  => array( __( 'Extra fields', 'shopglut' ), __( 'One per line: name | Label | default, for a number the formula can use. text | Label for a note from the customer.', 'shopglut' ) ),
-			'_sg_measure_sizes'   => array( __( 'Ready sizes', 'shopglut' ), __( 'One per line. Example: Door = 90x200', 'shopglut' ) ),
-		);
-	}
-
-	private function numbers() {
-		return array(
-			'_sg_measure_min'       => __( 'Smallest amount charged (in price units)', 'shopglut' ),
-			'_sg_measure_min_price' => __( 'Smallest price charged', 'shopglut' ),
-			'_sg_measure_dim_min'   => __( 'Smallest size allowed', 'shopglut' ),
-			'_sg_measure_dim_max'   => __( 'Largest size allowed', 'shopglut' ),
-			'_sg_measure_step'      => __( 'Size step (0 = any)', 'shopglut' ),
-			'_sg_measure_waste'     => __( 'Extra for waste (%)', 'shopglut' ),
-			'_sg_measure_pack'      => __( 'Sold in packs covering (price units; 0 = any amount)', 'shopglut' ),
-			'_sg_measure_qty_min'   => __( 'Smallest quantity', 'shopglut' ),
-			'_sg_measure_qty_max'   => __( 'Largest quantity', 'shopglut' ),
-			'_sg_measure_qty_step'  => __( 'Quantity step', 'shopglut' ),
-			'_sg_measure_fixed_width'  => __( 'Fixed width (customer cannot change)', 'shopglut' ),
-			'_sg_measure_fixed_length' => __( 'Fixed length', 'shopglut' ),
-			'_sg_measure_fixed_height' => __( 'Fixed height', 'shopglut' ),
-		);
-	}
-
-	public function fields() {
-		$units = array_keys( self::UNITS + self::WEIGHTS + self::LIQUIDS );
-		$units = array_combine( $units, $units );
-		echo '</div><div class="options_group">';
-		woocommerce_wp_select( array( 'id' => '_sg_measure', 'label' => __( 'Sell by measurement', 'shopglut' ), 'options' => array( '' => __( 'No', 'shopglut' ), 'area' => __( 'Area (width × length)', 'shopglut' ), 'amount' => __( 'Area typed directly', 'shopglut' ), 'length' => __( 'Length', 'shopglut' ), 'volume' => __( 'Volume (width × length × height)', 'shopglut' ), 'weight' => __( 'Weight', 'shopglut' ), 'liquid' => __( 'Liquid volume', 'shopglut' ), 'perimeter' => __( 'Room edge (perimeter)', 'shopglut' ), 'walls' => __( 'Room walls (perimeter × height)', 'shopglut' ) ), 'description' => __( 'The regular price is the price per unit (square or cubic for areas and volumes). For variable products, use the variation prices.', 'shopglut' ), 'desc_tip' => true ) );
-		woocommerce_wp_select( array( 'id' => '_sg_measure_unit', 'label' => __( 'Customer types in', 'shopglut' ), 'options' => array( '' => __( 'Default', 'shopglut' ) ) + $units, 'value' => get_post_meta( get_the_ID(), '_sg_measure_unit', true ) ) );
-		woocommerce_wp_select( array( 'id' => '_sg_measure_price_unit', 'label' => __( 'Price is per', 'shopglut' ), 'options' => array( '' => __( 'The same unit', 'shopglut' ) ) + $units ) );
-		foreach ( $this->numbers() as $id => $label ) {
-			woocommerce_wp_text_input( array( 'id' => $id, 'label' => $label, 'data_type' => 'decimal' ) );
-		}
-		woocommerce_wp_checkbox( array( 'id' => '_sg_measure_waste_ask', 'label' => __( 'Waste is optional', 'shopglut' ), 'description' => __( 'The customer ticks a box to add it.', 'shopglut' ) ) );
-		woocommerce_wp_checkbox( array( 'id' => '_sg_measure_graduated', 'label' => __( 'Graduated tiers', 'shopglut' ), 'description' => __( 'Each tier discounts only the amount above its start.', 'shopglut' ) ) );
-		woocommerce_wp_checkbox( array( 'id' => '_sg_measure_ftin', 'label' => __( 'Feet and inches', 'shopglut' ), 'description' => __( 'With unit ft, add an inches box to each size.', 'shopglut' ) ) );
-		woocommerce_wp_text_input( array( 'id' => '_sg_measure_pack_name', 'label' => __( 'A pack is called', 'shopglut' ), 'placeholder' => __( 'pack, roll, box, panel', 'shopglut' ) ) );
-		foreach ( $this->areas() as $id => $area ) {
-			woocommerce_wp_textarea_input( array( 'id' => $id, 'label' => $area[0], 'description' => $area[1], 'desc_tip' => true ) );
-		}
-		$cats = array( '' => __( 'No', 'shopglut' ), 'all' => __( 'All products (replaces their calculators)', 'shopglut' ) );
-		foreach ( (array) get_terms( array( 'taxonomy' => 'product_cat', 'hide_empty' => false ) ) as $term ) {
-			if ( $term instanceof WP_Term ) {
-				$cats[ $term->term_id ] = $term->name;
-			}
-		}
-		woocommerce_wp_select( array( 'id' => '_sg_measure_copy', 'label' => __( 'Copy this calculator to', 'shopglut' ), 'options' => $cats, 'value' => '', 'description' => __( 'On saving, every product in the category gets these calculator settings.', 'shopglut' ), 'desc_tip' => true ) );
-	}
-
-	/** Every calculator setting key. */
-	public function keys() {
-		return array_merge( array( '_sg_measure', '_sg_measure_per_pack', '_sg_measure_stock_units', '_sg_measure_note', '_sg_measure_unit', '_sg_measure_price_unit', '_sg_measure_waste_ask', '_sg_measure_graduated', '_sg_measure_ftin', '_sg_measure_pack_name' ), array_keys( $this->numbers() ), array_keys( $this->areas() ) );
-	}
-
-	public function save( $product ) {
-		// phpcs:disable WordPress.Security.NonceVerification.Missing -- WooCommerce checks the product save nonce.
-		if ( ! isset( $_POST['_sg_measure'] ) ) {
-			return;
-		}
-		foreach ( array( '_sg_measure', '_sg_measure_unit', '_sg_measure_price_unit' ) as $k ) {
-			$product->update_meta_data( $k, isset( $_POST[ $k ] ) ? sanitize_key( wp_unslash( $_POST[ $k ] ) ) : '' );
-		}
-		foreach ( array_keys( $this->numbers() ) as $k ) {
-			if ( isset( $_POST[ $k ] ) ) {
-				$product->update_meta_data( $k, wc_format_decimal( sanitize_text_field( wp_unslash( $_POST[ $k ] ) ) ) );
-			}
-		}
-		foreach ( array_merge( array( '_sg_measure_pack_name' ), array_keys( $this->areas() ) ) as $k ) {
-			if ( isset( $_POST[ $k ] ) ) {
-				$product->update_meta_data( $k, sanitize_textarea_field( wp_unslash( $_POST[ $k ] ) ) );
-			}
-		}
-		foreach ( array( '_sg_measure_waste_ask', '_sg_measure_graduated', '_sg_measure_ftin', '_sg_measure_per_pack', '_sg_measure_stock_units' ) as $k ) {
-			$product->update_meta_data( $k, isset( $_POST[ $k ] ) ? 'yes' : '' );
-		}
-		if ( isset( $_POST['_sg_measure_note'] ) ) {
-			$product->update_meta_data( '_sg_measure_note', wp_kses_post( wp_unslash( $_POST['_sg_measure_note'] ) ) );
-		}
-		/** Templates are applied and saved here, before any copying. */
-		do_action( 'shopglut_measure_saved', $product );
-		$cat = isset( $_POST['_sg_measure_copy'] ) ? sanitize_key( wp_unslash( $_POST['_sg_measure_copy'] ) ) : '';
-		$cat = 'all' === $cat ? 'all' : absint( $cat );
-		// phpcs:enable
-		if ( $cat && current_user_can( 'edit_products' ) ) {
-			$this->copy_to_category( $product, $cat );
-		}
-	}
-
-	/** Give every product of a category the calculator of this one. */
-	public function copy_to_category( $from, $cat ) {
-		$query = array( 'post_type' => 'product', 'post_status' => 'any', 'numberposts' => 500, 'fields' => 'ids', 'post__not_in' => array( $from->get_id() ) ); // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- One product is left out, in an admin action.
-		if ( 'all' !== $cat ) {
-			$query['tax_query'] = array( array( 'taxonomy' => 'product_cat', 'terms' => $cat ) ); // phpcs:ignore WordPress.DB.SlowDBQuery
-		}
-		$ids = get_posts( $query );
-		foreach ( $ids as $id ) {
-			if ( current_user_can( 'edit_post', $id ) ) {
-				foreach ( $this->keys() as $key ) {
-					update_post_meta( $id, $key, wp_slash( $from->get_meta( $key ) ) );
-				}
-			}
-		}
-		return count( $ids );
-	}
-
-	public function variation_field( $loop, $data, $variation ) {
-		woocommerce_wp_text_input( array( 'id' => "_sg_measure_vpack{$loop}", 'name' => "_sg_measure_vpack[{$loop}]", 'label' => __( 'Pack covers (measured products)', 'shopglut' ), 'value' => get_post_meta( $variation->ID, '_sg_measure_pack', true ), 'wrapper_class' => 'form-row form-row-full', 'data_type' => 'decimal' ) );
-	}
-
-	public function save_variation( $id, $i ) {
-		if ( isset( $_POST['_sg_measure_vpack'][ $i ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce checks it.
-			update_post_meta( $id, '_sg_measure_pack', wc_format_decimal( sanitize_text_field( wp_unslash( $_POST['_sg_measure_vpack'][ $i ] ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		}
-	}
-
 	public function variation_data( $data, $product, $variation ) {
 		if ( $this->mode( $product ) ) {
 			$data['sg_pack'] = (float) $variation->get_meta( '_sg_measure_pack' );
@@ -884,21 +756,6 @@ class ShopGlut_Module_Measurement_Price extends ShopGlut_Module {
 			WC()->cart->set_quantity( $old, $quantity );
 		} else {
 			WC()->cart->remove_cart_item( $old );
-		}
-	}
-
-	public function bulk_fields() {
-		echo '<div class="inline-edit-group"><label><span class="title">' . esc_html__( 'Waste %', 'shopglut' ) . '</span><span class="input-text-wrap"><input type="text" name="sg_bulk_waste" placeholder="' . esc_attr__( 'No change', 'shopglut' ) . '"></span></label><label><span class="title">' . esc_html__( 'Pack covers', 'shopglut' ) . '</span><span class="input-text-wrap"><input type="text" name="sg_bulk_pack" placeholder="' . esc_attr__( 'No change', 'shopglut' ) . '"></span></label></div>';
-	}
-
-	public function bulk_save( $product ) {
-		foreach ( array( 'sg_bulk_waste' => '_sg_measure_waste', 'sg_bulk_pack' => '_sg_measure_pack' ) as $field => $meta ) {
-			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- WooCommerce checks the bulk edit nonce.
-			$value = isset( $_REQUEST[ $field ] ) ? sanitize_text_field( wp_unslash( $_REQUEST[ $field ] ) ) : '';
-			if ( '' !== $value && $this->mode( $product ) ) {
-				$product->update_meta_data( $meta, wc_format_decimal( $value ) );
-				$product->save();
-			}
 		}
 	}
 

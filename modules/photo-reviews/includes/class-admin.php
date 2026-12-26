@@ -1,6 +1,6 @@
 <?php
 /**
- * The shop side: edit a review's photos and details, send requests for past orders, test email, WhatsApp link.
+ * The shop side: edit a review's photos and details, send requests for past orders, test email.
  *
  * @package ShopGlut
  */
@@ -26,9 +26,6 @@ class ShopGlut_Review_Admin {
 	public function boxes( $screen ) {
 		if ( 'comment' === $screen ) {
 			add_meta_box( 'sg-review-photos', __( 'Review photos and details', 'shopglut' ), array( $this, 'photos_box' ), 'comment', 'normal' );
-		}
-		foreach ( array( 'shop_order', 'woocommerce_page_wc-orders' ) as $order_screen ) {
-			add_meta_box( 'sg-review-link', __( 'Review request', 'shopglut' ), array( $this, 'order_box' ), $order_screen, 'side' );
 		}
 	}
 
@@ -64,30 +61,6 @@ class ShopGlut_Review_Admin {
 			$this->remove_photos( $comment_id, array_map( 'absint', (array) $_POST['sg_remove_photo'] ) );
 		}
 		do_action( 'shopglut_review_admin_save', $comment_id );
-	}
-
-	/** A WhatsApp "click to chat" address with the review page link; '' without a phone number. */
-	public function whatsapp( $order ) {
-		$phone = preg_replace( '/\D/', '', (string) $order->get_billing_phone() );
-		if ( strlen( $phone ) < 7 ) {
-			return '';
-		}
-		/* translators: 1: name, 2: shop, 3: link. */
-		$text = sprintf( __( 'Hi %1$s, thank you for shopping at %2$s. You can review your order here: %3$s', 'shopglut' ), $order->get_billing_first_name(), wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ), ShopGlut_Review_Order_Form::url( $order ) );
-		return 'https://wa.me/' . $phone . '?text=' . rawurlencode( $text );
-	}
-
-	public function order_box( $post_or_order ) {
-		$order = $post_or_order instanceof WP_Post ? wc_get_order( $post_or_order->ID ) : $post_or_order;
-		if ( ! $order ) {
-			return;
-		}
-		echo '<p><label>' . esc_html__( 'Review page of this order', 'shopglut' ) . '<input type="text" readonly class="widefat" onfocus="this.select()" value="' . esc_attr( ShopGlut_Review_Order_Form::url( $order ) ) . '"></label></p>';
-		do_action( 'shopglut_review_order_box', $order );
-		$wa = $this->whatsapp( $order );
-		if ( $wa ) {
-			echo '<p><a class="button" target="_blank" rel="noopener noreferrer" href="' . esc_url( $wa ) . '">' . esc_html__( 'Send by WhatsApp', 'shopglut' ) . '</a><br><small>' . esc_html__( 'The phone number needs its country code.', 'shopglut' ) . '</small></p>';
-		}
 	}
 
 	public function menu() {

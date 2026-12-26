@@ -35,9 +35,9 @@ class ShopGlut_Module_Review_Summary extends ShopGlut_Module {
 			'order'       => 80,
 			'default_on'  => false,
 			'features'    => array(
-				__( 'Pros and cons customers mention most, as a short list you can edit', 'shopglut' ),
+				__( 'Pros and cons customers mention most, as a short list', 'shopglut' ),
 				__( 'Made in the background, saved on the product', 'shopglut' ),
-				__( 'Updated after new reviews; edit the text yourself or keep it fixed', 'shopglut' ),
+				__( 'Updated after new reviews', 'shopglut' ),
 				__( 'Share of 4 and 5 star ratings and rating bars, which need no AI', 'shopglut' ),
 				__( 'Write from the product list or WP-CLI', 'shopglut' ),
 			),
@@ -61,54 +61,6 @@ class ShopGlut_Module_Review_Summary extends ShopGlut_Module {
 	public static function facts( $counts ) {
 		$total = array_sum( array_map( 'intval', (array) $counts ) );
 		return array( 'total' => $total, 'happy' => $total ? (int) round( 100 * ( (int) ( $counts[4] ?? 0 ) + (int) ( $counts[5] ?? 0 ) ) / $total ) : 0 );
-	}
-
-	public function meta_box() {
-		add_meta_box( 'sg-review-summary', __( 'Review summary', 'shopglut' ), array( $this, 'box' ), 'product', 'side' );
-	}
-
-	public function box( $post ) {
-		$saved = get_post_meta( $post->ID, self::META, true );
-		$text   = is_array( $saved ) ? (string) $saved['text'] : '';
-		$points = self::takeaway_lines( is_array( $saved ) ? ( $saved['takeaways'] ?? array() ) : array() );
-		wp_nonce_field( 'sg_rs_save', 'sg_rs_nonce' );
-		echo '<input type="hidden" name="sg_rs_was" value="' . esc_attr( md5( $text . '|' . $points ) ) . '"><textarea name="sg_rs_text" rows="5" style="width:100%">' . esc_textarea( $text ) . '</textarea>';
-		echo '<p><label>' . esc_html__( 'Takeaways, one per line: start with + (liked), ~ (mixed) or - (not liked)', 'shopglut' ) . '<textarea name="sg_rs_points" rows="4" style="width:100%">' . esc_textarea( $points ) . '</textarea></label></p>';
-		echo '<p><label><input type="checkbox" name="sg_rs_locked" value="1" ' . checked( ! empty( $saved['locked'] ), true, false ) . '> ' . esc_html__( 'Keep my text (do not rewrite it after new reviews)', 'shopglut' ) . '</label></p><p><label><input type="checkbox" name="sg_rs_again" value="1"> ' . esc_html__( 'Write it again now (in the background)', 'shopglut' ) . '</label></p>';
-	}
-
-	public function save_box( $post_id ) {
-		if ( ! isset( $_POST['sg_rs_nonce'] ) || ! wp_verify_nonce( sanitize_key( $_POST['sg_rs_nonce'] ), 'sg_rs_save' ) || ! current_user_can( 'edit_post', $post_id ) ) {
-			return;
-		}
-		$text    = isset( $_POST['sg_rs_text'] ) ? sanitize_textarea_field( wp_unslash( $_POST['sg_rs_text'] ) ) : '';
-		$was     = isset( $_POST['sg_rs_was'] ) ? sanitize_key( $_POST['sg_rs_was'] ) : '';
-		$again   = ! empty( $_POST['sg_rs_again'] );
-		$points  = self::read_takeaways( isset( $_POST['sg_rs_points'] ) ? sanitize_textarea_field( wp_unslash( $_POST['sg_rs_points'] ) ) : '' );
-		$this->edit( $post_id, $text, ! empty( $_POST['sg_rs_locked'] ) && ! $again, md5( $text . '|' . self::takeaway_lines( $points ) ) !== $was, $points );
-		if ( $again ) {
-			delete_post_meta( $post_id, self::META );
-			$this->queue( $post_id );
-		}
-	}
-
-	/** Store the owner's edit. An edited text is marked as the shop's, not the AI's. */
-	public function edit( $post_id, $text, $locked, $changed, $takeaways = null ) {
-		$saved = get_post_meta( $post_id, self::META, true );
-		$saved = is_array( $saved ) ? $saved : array( 'text' => '', 'count' => 0, 'at' => time() );
-		if ( null !== $takeaways ) {
-			$saved['takeaways'] = $takeaways;
-		}
-		if ( '' === $text && empty( $saved['takeaways'] ) ) {
-			delete_post_meta( $post_id, self::META );
-			return;
-		}
-		$saved['text']   = $text;
-		$saved['locked'] = $locked ? 1 : 0;
-		if ( $changed ) {
-			$saved['edited'] = 1;
-		}
-		update_post_meta( $post_id, self::META, $saved );
 	}
 
 	public function boot() {
@@ -137,8 +89,6 @@ class ShopGlut_Module_Review_Summary extends ShopGlut_Module {
 		$this->more = new ShopGlut_Review_Summary_More( $this );
 		$this->more->boot();
 		add_action( self::HOOK, array( $this, 'generate' ) );
-		add_action( 'add_meta_boxes_product', array( $this, 'meta_box' ) );
-		add_action( 'save_post_product', array( $this, 'save_box' ) );
 		require_once __DIR__ . '/class-extras.php';
 		( new ShopGlut_Review_Summary_Extras() )->boot();
 	}
@@ -266,16 +216,6 @@ class ShopGlut_Module_Review_Summary extends ShopGlut_Module {
 			}
 		}
 		return array_slice( $out, 0, 10 );
-	}
-
-	/** Takeaways back to editable lines. */
-	public static function takeaway_lines( $takeaways ) {
-		$marks = array( 'positive' => '+', 'neutral' => '~', 'negative' => '-' );
-		$out   = array();
-		foreach ( (array) $takeaways as $point ) {
-			$out[] = ( $marks[ $point['s'] ] ?? '+' ) . ' ' . $point['t'];
-		}
-		return implode( "\n", $out );
 	}
 
 	/** Rough size of one request, so the owner can judge the cost before running. About 4 characters a token. */

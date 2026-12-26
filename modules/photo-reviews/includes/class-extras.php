@@ -24,7 +24,6 @@ class ShopGlut_Review_Extras {
 		add_action( 'woocommerce_review_after_comment_text', array( $this, 'show' ), 4 );
 		add_filter( 'shopglut_review_summary_extra', array( $this, 'summary' ), 5, 2 );
 		add_action( 'elementor/widgets/register', array( $this, 'elementor' ) );
-		add_action( 'shopglut_review_order_box', array( $this, 'qr' ) );
 		add_action( 'shopglut_review_before_send', array( $this, 'language' ) );
 		add_action( 'shopglut_review_after_send', array( $this, 'language_back' ) );
 		add_action( 'init', array( $this, 'strings' ), 20 );
@@ -91,17 +90,6 @@ class ShopGlut_Review_Extras {
 		foreach ( array_keys( self::elements() ) as $tag ) {
 			$manager->register( new ShopGlut_Reviews_Elementor( array(), array( 'sg_tag' => $tag ) ) );
 		}
-	}
-
-	/** QR code of the order's review page, drawn in the browser (for packing slips and counters). */
-	public function qr( $order ) {
-		$lib = SHOPGLUT_PATH . 'modules/wishlist/frontend/assets/qrcode-generator.js';
-		if ( ! is_readable( $lib ) ) {
-			return;
-		}
-		wp_enqueue_script( 'sg-review-qr-lib', plugins_url( 'modules/wishlist/frontend/assets/qrcode-generator.js', SHOPGLUT_PATH . 'shopglut.php' ), array(), SHOPGLUT_VERSION, true );
-		wp_enqueue_script( 'sg-review-qr', $this->module->url . 'assets/qr.js', array( 'sg-review-qr-lib' ), SHOPGLUT_VERSION, true );
-		echo '<div class="sg-review-qr" data-url="' . esc_attr( ShopGlut_Review_Order_Form::url( $order ) ) . '"></div>';
 	}
 
 	/** Polylang: let the shop's own texts be translated. */

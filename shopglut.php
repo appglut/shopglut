@@ -52,7 +52,6 @@ require_once SHOPGLUT_PATH . 'includes/class-shopglut-panels.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-settings.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-frontend.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-admin.php';
-require_once SHOPGLUT_PATH . 'includes/class-shopglut-item-screens.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-ajax.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-library.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-presentation.php';
@@ -97,7 +96,6 @@ function shopglut_init() {
 
 	if ( is_admin() ) {
 		ShopGlut_Admin::instance();
-		ShopGlut_Item_Screens::init();
 		ShopGlut_Setup::init();
 		ShopGlut_Ajax::instance();
 	}

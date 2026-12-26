@@ -1,4 +1,4 @@
-/* Product Q&A admin: own FAQ rows, AI helpers, drag to order the FAQ list. */
+/* Product Q&A admin: AI helper, drag to order the FAQ list. */
 ( function ( $ ) {
 	'use strict';
 	var cfg = window.sgQaAdmin;
@@ -11,50 +11,6 @@
 			return r.data;
 		} );
 	}
-	var next = Date.now();
-	function addRow( q, a ) {
-		var row = $( $( '#sg-own-tpl' ).html().replace( /__i__/g, next++ ) ).appendTo( '#sg-own-list' );
-		row.find( 'input' ).val( q || '' );
-		row.find( 'textarea' ).val( a || '' );
-	}
-	$( '#sg-own-add' ).on( 'click', function () {
-		addRow();
-	} );
-	$( '#sg-own-list' ).sortable( { handle: '.dashicons-menu' } ).on( 'click', '.sg-own-remove', function () {
-		$( this ).closest( '.sg-own-row' ).remove();
-	} );
-	$( '#sg-own-ai' ).on( 'click', function () {
-		var button = $( this ).prop( 'disabled', true );
-		var note = $( '#sg-own-ai-note' ).text( cfg.working );
-		ai( { task: 'faqs', product: button.data( 'product' ), count: $( '#sg-own-ai-count' ).val() } ).then( function ( rows ) {
-			rows.forEach( function ( row ) {
-				addRow( row.q, row.a );
-			} );
-			note.text( '' );
-		}, function ( message ) {
-			note.text( typeof message === 'string' ? message : cfg.failed );
-		} ).always( function () {
-			button.prop( 'disabled', false );
-		} );
-	} );
-	$( '#sg-own-fill' ).on( 'click', function () {
-		var button = $( this ).prop( 'disabled', true );
-		ai( { task: 'template', product: button.data( 'product' ) } ).then( function ( rows ) {
-			rows.forEach( function ( row ) {
-				addRow( row.q, row.a );
-			} );
-		}, function ( message ) {
-			$( '#sg-own-ai-note' ).text( typeof message === 'string' ? message : cfg.failed );
-		} ).always( function () {
-			button.prop( 'disabled', false );
-		} );
-	} );
-	$( '#sg-q-list' ).sortable( {
-		handle: '.dashicons-menu',
-		update: function () {
-			$( '#sg-q-sorted' ).val( '1' );
-		}
-	} );
 	$( '#sg-qa-build' ).on( 'click', function () {
 		var atts = {};
 		$( '#sg-qa-builder [data-attr]' ).each( function () {

@@ -31,14 +31,14 @@ class ShopGlut_Module_Order_Tracking extends ShopGlut_Module {
 			'layout_label' => __( 'Layout', 'shopglut' ),
 			'pro_features' => array(
 				__( 'Pro tracking page designs', 'shopglut' ),
-				__( 'Parcel status (out for delivery, delivered), estimated delivery and items per parcel', 'shopglut' ),
-				__( 'Bulk upload, tracking email, cancellation requests and product suggestions', 'shopglut' ),
+				__( 'Estimated delivery date', 'shopglut' ),
+				__( 'Bulk upload, cancellation requests and product suggestions', 'shopglut' ),
 			),
 			'features'     => array(
 				__( 'Ready tracking page designs with Customize and Preview', 'shopglut' ),
 				__( 'No login needed: order number + email or phone', 'shopglut' ),
 				__( 'Status, items and order updates', 'shopglut' ),
-				__( 'Tracking numbers on orders with 15 carriers and your own, shown in emails and My Account', 'shopglut' ),
+				__( 'Tracking numbers sent through the REST API, with 15 carriers and your own, shown in emails and My Account', 'shopglut' ),
 				__( 'Progress steps, optional "Shipped" status, limit on wrong lookups', 'shopglut' ),
 				__( 'Works with custom order numbers', 'shopglut' ),
 			),

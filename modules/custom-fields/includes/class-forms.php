@@ -16,8 +16,6 @@ class ShopGlut_Field_Forms {
 
 	/** Hooks of the admin screens. */
 	public function __construct() {
-		add_action( 'add_meta_boxes', array( $this, 'boxes' ), 30, 2 );
-		add_action( 'save_post', array( $this, 'save_post' ), 30, 2 );
 		add_action( 'admin_init', array( $this, 'screens' ) );
 		add_action( 'admin_notices', array( $this, 'notices' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
@@ -41,7 +39,7 @@ class ShopGlut_Field_Forms {
 			return;
 		}
 		foreach ( ShopGlut_Field_Groups::all() as $group ) {
-			if ( ( 'post' === $screen->base && ( 'product' === $group['on'] ? 'product' === $screen->post_type : in_array( $screen->post_type, $group['on_types'], true ) ) ) || ( in_array( $screen->base, array( 'term', 'edit-tags' ), true ) && in_array( $screen->taxonomy, $group['on_types'], true ) ) ) {
+			if ( in_array( $screen->base, array( 'term', 'edit-tags' ), true ) && in_array( $screen->taxonomy, $group['on_types'], true ) ) {
 				self::enqueue();
 				return;
 			}
@@ -124,26 +122,6 @@ class ShopGlut_Field_Forms {
 			$out[] = $rules;
 		}
 		return $out ? $out : null;
-	}
-
-	/** Meta boxes of a product, post or page. */
-	public function boxes( $post_type, $post = null ) {
-		if ( ! $post instanceof WP_Post ) {
-			return;
-		}
-		$kind = 'product' === $post_type ? 'product' : 'post';
-		foreach ( self::possible( $kind, $post->ID, $post_type ) as $group ) {
-			add_meta_box(
-				'sgcf-' . $group['id'],
-				esc_html( $group['name'] ),
-				static function ( $post ) use ( $group, $kind ) {
-					self::render( $group, $kind, $post->ID );
-				},
-				$post_type,
-				$group['box'],
-				'default'
-			);
-		}
 	}
 
 	/**
@@ -522,19 +500,6 @@ class ShopGlut_Field_Forms {
 	private static function keep_date_form( $field, $value, $kind, $id ) {
 		$old = 'date' === $field['type'] && is_string( $value ) && 8 === strlen( $value ) ? ShopGlut_Fields::raw( $kind, $id, $field['name'] ) : null;
 		return is_string( $old ) && preg_match( '/^\d{4}-\d\d-\d\d$/', $old ) ? substr( $value, 0, 4 ) . '-' . substr( $value, 4, 2 ) . '-' . substr( $value, 6 ) : $value;
-	}
-
-	/** Save the boxes of a post. */
-	public function save_post( $post_id, $post ) {
-		$posted = self::posted();
-		if ( ! $posted || wp_is_post_autosave( $post_id ) || wp_is_post_revision( $post_id ) || ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) || ! current_user_can( 'edit_post', $post_id ) ) {
-			return;
-		}
-		// The form belongs to one post; others saved during the request are not its business.
-		if ( ! isset( $_POST['post_ID'] ) || absint( $_POST['post_ID'] ) !== (int) $post_id ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in posted().
-			return;
-		}
-		self::remember( self::save( $posted, 'product' === $post->post_type ? 'product' : 'post', $post_id, $post->post_type ) );
 	}
 
 	/** Keep problems for the next screen. */

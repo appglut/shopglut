@@ -42,9 +42,6 @@ class ShopGlut_Swatches_Admin {
 
 
 		add_action( 'woocommerce_product_option_terms', array( $this, 'term_picker' ), 10, 3 );
-		add_filter( 'woocommerce_product_data_tabs', array( $this, 'product_tab' ) );
-		add_action( 'woocommerce_product_data_panels', array( $this, 'product_panel' ) );
-		add_action( 'woocommerce_admin_process_product_object', array( $this, 'save_product' ) );
 
 		add_action( 'admin_post_shopglut_swatch_tool', array( $this, 'run_tool' ) );
 		add_action( 'admin_notices', array( $this, 'tool_notice' ) );
@@ -111,7 +108,6 @@ class ShopGlut_Swatches_Admin {
 			'.shopglut-swatch-field{margin:0 0 16px}.shopglut-swatch-field>label{display:block;margin:0 0 6px;font-weight:600;float:none;width:auto}.shopglut-swatch-image{display:flex;align-items:center;gap:10px}'
 			. '.sgs-dotview{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;border:1px solid #c3c4c7;object-fit:cover;background:#fff;overflow:hidden;font-size:11px;vertical-align:middle}'
 			. '.sgs-quick{background:none;border:0;padding:0;cursor:pointer}.sgs-pop{position:absolute;z-index:100050;width:290px;padding:14px;background:#fff;border:1px solid #c3c4c7;border-radius:8px;box-shadow:0 12px 30px rgba(0,0,0,.18)}'
-			. '#sgs_product_data .sgs-term-row{display:inline-flex;align-items:center;gap:6px;margin:0 12px 8px 0}#sgs_product_data .sgs-attr{padding:0 12px 6px}#sgs_product_data h4{margin:10px 0}'
 		);
 		wp_enqueue_media();
 		wp_enqueue_script( 'shopglut-swatch-terms', $this->url . 'frontend/assets/swatch-terms.js', array( 'jquery', 'wp-color-picker' ), SHOPGLUT_VERSION . '.' . filemtime( dirname( __DIR__ ) . '/frontend/assets/swatch-terms.js' ), true );
@@ -457,89 +453,6 @@ class ShopGlut_Swatches_Admin {
 		<button class="button minus select_no_attributes"><?php esc_html_e( 'Select none', 'shopglut' ); ?></button>
 		<button class="button fr plus add_new_attribute"><?php esc_html_e( 'Create value', 'shopglut' ); ?></button>
 		<?php
-	}
-
-	/**
-	 * "Swatches" tab of the product data box.
-	 *
-	 * @param array $tabs Tabs.
-	 * @return array
-	 */
-	public function product_tab( $tabs ) {
-		$tabs['shopglut_swatches'] = array(
-			'label'    => __( 'Swatches', 'shopglut' ),
-			'target'   => 'sgs_product_data',
-			'class'    => array(),
-			'priority' => 65,
-		);
-		return $tabs;
-	}
-
-	/**
-	 * The tab: switch swatches off for this product, and edit the swatches of its values.
-	 *
-	 * @return void
-	 */
-	public function product_panel() {
-		global $product_object;
-		if ( ! $product_object ) {
-			return;
-		}
-		echo '<div id="sgs_product_data" class="panel woocommerce_options_panel hidden">';
-		wp_nonce_field( 'shopglut_swatch_product', 'sgs_product_nonce', false );
-		woocommerce_wp_checkbox(
-			array(
-				'id'          => '_shopglut_swatches_off',
-				'label'       => __( 'Plain dropdowns', 'shopglut' ),
-				'description' => __( 'No swatches on this product.', 'shopglut' ),
-				'value'       => $product_object->get_meta( '_shopglut_swatches_off' ),
-			)
-		);
-		$any = false;
-		foreach ( $product_object->get_attributes() as $attribute ) {
-			if ( ! $attribute instanceof WC_Product_Attribute || ! $attribute->is_taxonomy() ) {
-				continue;
-			}
-			$any = true;
-			echo '<div class="sgs-attr"><h4>' . esc_html( wc_attribute_label( $attribute->get_name() ) ) . '</h4>';
-			foreach ( (array) $attribute->get_terms() as $term ) {
-				if ( $term ) {
-					echo '<span class="sgs-term-row">' . self::quick_button( $term ) . esc_html( $term->name ) . '</span>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in preview().
-				}
-			}
-			echo '</div>';
-		}
-		echo '<p>' . esc_html( $any ? __( 'Click a circle to change that value’s swatch. It changes for every product.', 'shopglut' ) : __( 'Add attributes and save the product to edit their swatches here.', 'shopglut' ) ) . '</p>';
-		/**
-		 * More settings of the product's "Swatches" tab.
-		 *
-		 * @param WC_Product $product_object Product.
-		 */
-		do_action( 'shopglut_swatch_product_panel', $product_object );
-		echo '</div>';
-	}
-
-	/**
-	 * Save the tab.
-	 *
-	 * @param WC_Product $product Product.
-	 * @return void
-	 */
-	public function save_product( $product ) {
-		if ( ! isset( $_POST['sgs_product_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['sgs_product_nonce'] ) ), 'shopglut_swatch_product' ) ) {
-			return;
-		}
-		if ( isset( $_POST['_shopglut_swatches_off'] ) ) {
-			$product->update_meta_data( '_shopglut_swatches_off', 'yes' );
-		} else {
-			$product->delete_meta_data( '_shopglut_swatches_off' );
-		}
-		/**
-		 * The product's swatch tab is being saved; the request is already checked.
-		 *
-		 * @param WC_Product $product Product.
-		 */
-		do_action( 'shopglut_swatch_product_save', $product );
 	}
 
 	/* ---------------------------------------------------------------------

@@ -151,7 +151,7 @@ class ShopGlut_Product_Video_Stats {
 			}
 			// A variation is edited from its parent.
 			$edit = 'product_variation' === $post->post_type ? $post->post_parent : $post->ID;
-			$url  = ShopGlut_Item_Screens::url( 'product-video', 'product' === get_post_type( $edit ) ? 'product' : 'content', $edit );
+			$url  = (string) get_edit_post_link( $edit, 'raw' );
 			echo '<tr><td><a href="' . esc_url( $url ) . '">' . esc_html( get_the_title( $post ) ) . '</a></td><td>' . implode( '<br>', array_map( 'esc_html', array_filter( $urls ) ) ) . '</td></tr>';
 		}
 		if ( ! $query->posts ) {

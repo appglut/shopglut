@@ -33,8 +33,6 @@ class ShopGlut_Product_Video_Extras {
 		add_action( 'shopglut_videos_shown', array( $this, 'collect' ), 10, 2 );
 		add_action( 'wp_footer', array( $this, 'footer' ), 5 );
 		add_action( 'wp_enqueue_scripts', array( $this, 'sticky_assets' ), 20 );
-		add_action( 'add_meta_boxes', array( $this, 'meta_box' ) );
-		add_action( 'save_post', array( $this, 'save_post' ) );
 		add_filter( 'post_thumbnail_html', array( $this, 'featured' ), 20, 2 );
 		add_filter( 'the_excerpt', array( $this, 'excerpt' ), 20 );
 		add_filter( 'render_block_woocommerce/product-gallery', array( $this, 'block_gallery' ), 20, 3 );
@@ -170,29 +168,6 @@ class ShopGlut_Product_Video_Extras {
 	private function post_types() {
 		$types = array_filter( array_map( 'sanitize_key', explode( ',', (string) $this->module->opt( 'post_types', '' ) ) ) );
 		return array_diff( $types, array( 'product', 'attachment' ) );
-	}
-
-	public function meta_box() {
-		foreach ( $this->post_types() as $type ) {
-			add_meta_box( 'sg-featured-video', __( 'Featured video', 'shopglut' ), array( $this, 'box' ), $type, 'side' );
-		}
-	}
-
-	public function box( $post ) {
-		wp_nonce_field( 'sg_featured_video', 'sg_featured_video_nonce' );
-		echo '<p><input type="url" class="widefat" name="sg_featured_video" value="' . esc_attr( get_post_meta( $post->ID, self::POST_META, true ) ) . '" placeholder="' . esc_attr__( 'Video address', 'shopglut' ) . '"></p><p class="description">' . esc_html__( 'Shown in place of the featured image on this entry\'s page.', 'shopglut' ) . '</p>';
-	}
-
-	public function save_post( $post_id ) {
-		if ( ! isset( $_POST['sg_featured_video_nonce'] ) || ! wp_verify_nonce( sanitize_key( $_POST['sg_featured_video_nonce'] ), 'sg_featured_video' ) || ! current_user_can( 'edit_post', $post_id ) ) {
-			return;
-		}
-		$url = isset( $_POST['sg_featured_video'] ) ? esc_url_raw( wp_unslash( $_POST['sg_featured_video'] ), array( 'http', 'https' ) ) : '';
-		if ( $url ) {
-			update_post_meta( $post_id, self::POST_META, $url );
-		} else {
-			delete_post_meta( $post_id, self::POST_META );
-		}
 	}
 
 	public function featured( $html, $post_id ) {

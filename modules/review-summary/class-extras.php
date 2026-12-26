@@ -27,8 +27,6 @@ class ShopGlut_Review_Summary_Extras {
 		if ( $this->opt( 'feeds' ) ) {
 			add_action( 'template_redirect', array( $this, 'feed' ) );
 		}
-		add_action( 'woocommerce_product_options_sku', array( $this, 'mpn_field' ) );
-		add_action( 'woocommerce_admin_process_product_object', array( $this, 'save_mpn' ) );
 		add_filter( 'woocommerce_structured_data_product', array( $this, 'schema' ), 20, 2 );
 		add_filter( 'shopglut_review_summary_system', array( $this, 'language' ), 5, 2 );
 	}
@@ -141,17 +139,6 @@ class ShopGlut_Review_Summary_Extras {
 	}
 
 	/* Product identifiers. WooCommerce already has the GTIN field and puts it in the structured data. */
-
-	public function mpn_field() {
-		woocommerce_wp_text_input( array( 'id' => '_sg_mpn', 'label' => __( 'MPN', 'shopglut' ), 'desc_tip' => true, 'description' => __( 'Manufacturer part number, for search engines and product feeds.', 'shopglut' ) ) );
-	}
-
-	public function save_mpn( $product ) {
-		// WooCommerce has checked its own nonce before this hook.
-		if ( isset( $_POST['_sg_mpn'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing
-			$product->update_meta_data( '_sg_mpn', sanitize_text_field( wp_unslash( $_POST['_sg_mpn'] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
-		}
-	}
 
 	private static function brand( $product_id ) {
 		$terms = taxonomy_exists( 'product_brand' ) ? get_the_terms( $product_id, 'product_brand' ) : false;

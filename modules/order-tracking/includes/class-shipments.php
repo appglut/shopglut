@@ -20,8 +20,6 @@ class ShopGlut_Shipments {
 
 	public function __construct( $module ) {
 		$this->module = $module;
-		add_action( 'add_meta_boxes', array( $this, 'meta_box' ) );
-		add_action( 'woocommerce_process_shop_order_meta', array( $this, 'save_box' ), 45 );
 		add_action( 'woocommerce_email_order_meta', array( $this, 'email' ), 20, 3 );
 		add_action( 'woocommerce_order_details_after_order_table', array( $this, 'account' ) );
 		add_filter( 'woocommerce_my_account_my_orders_actions', array( $this, 'track_action' ), 10, 2 );
@@ -131,55 +129,6 @@ class ShopGlut_Shipments {
 			$items  .= '<li>' . esc_html( $carrier[0] ? $carrier[0] . ': ' : '' ) . $number . ' <small>(' . esc_html( wp_date( get_option( 'date_format' ), strtotime( $entry['date'] . ' 12:00' ) ) ) . ')</small>' . apply_filters( 'shopglut_tracking_line_more', '', $entry, $order ) . '</li>';
 		}
 		return $items ? '<div class="sg-shipments"><p><strong>' . esc_html__( 'Tracking', 'shopglut' ) . '</strong></p><ul>' . $items . '</ul></div>' : '';
-	}
-
-	public function meta_box() {
-		$screen = function_exists( 'wc_get_page_screen_id' ) ? wc_get_page_screen_id( 'shop-order' ) : 'shop_order';
-		add_meta_box( 'sg-shipments', __( 'Tracking numbers', 'shopglut' ), array( $this, 'box' ), $screen, 'side', 'high' );
-	}
-
-	public function box( $post_or_order ) {
-		$order = $post_or_order instanceof WC_Order ? $post_or_order : wc_get_order( $post_or_order->ID );
-		if ( ! $order ) {
-			return;
-		}
-		wp_nonce_field( 'sg_shipments', 'sg_shipments_nonce' );
-		$carriers = $this->carriers();
-		foreach ( self::of( $order ) as $i => $entry ) {
-			echo '<p><label><input type="checkbox" name="sg_ship_remove[]" value="' . (int) $i . '"> ' . esc_html__( 'Remove', 'shopglut' ) . '</label> ' . esc_html( ( $carriers[ $entry['carrier'] ][0] ?? '' ) . ' ' . $entry['number'] . ' (' . $entry['date'] . ')' ) . '</p>';
-		}
-		echo '<p><label>' . esc_html__( 'Carrier', 'shopglut' ) . '<br><select name="sg_ship[carrier]" style="width:100%"><option value="">—</option>';
-		$last = (string) get_user_meta( get_current_user_id(), 'sg_last_carrier', true );
-		foreach ( $carriers as $key => $carrier ) {
-			echo '<option value="' . esc_attr( $key ) . '" ' . selected( $last, $key, false ) . '>' . esc_html( $carrier[0] ) . '</option>';
-		}
-		echo '</select></label></p><p><label>' . esc_html__( 'Tracking number', 'shopglut' ) . '<br><input type="text" name="sg_ship[number]" style="width:100%"></label></p><p><label>' . esc_html__( 'Date shipped', 'shopglut' ) . '<br><input type="date" name="sg_ship[date]" value="' . esc_attr( current_time( 'Y-m-d' ) ) . '"></label></p>';
-		/** More fields of a new tracking number. */
-		do_action( 'shopglut_tracking_fields', $order );
-		echo '<p><label><input type="checkbox" name="sg_ship_status" value="1"> ' . esc_html( $this->opt( 'shipped_status', 0 ) ? __( 'Mark as Shipped', 'shopglut' ) : __( 'Mark as Completed', 'shopglut' ) ) . '</label></p><p class="description">' . esc_html__( 'Marking the order sends WooCommerce\'s email for that status when it has one.', 'shopglut' ) . '</p>';
-	}
-
-	public function save_box( $order_id ) {
-		if ( ! isset( $_POST['sg_shipments_nonce'] ) || ! wp_verify_nonce( sanitize_key( $_POST['sg_shipments_nonce'] ), 'sg_shipments' ) || ! current_user_can( 'edit_shop_orders' ) ) {
-			return;
-		}
-		$order = wc_get_order( $order_id );
-		if ( ! $order ) {
-			return;
-		}
-		$remove = array_map( 'absint', isset( $_POST['sg_ship_remove'] ) ? (array) wp_unslash( $_POST['sg_ship_remove'] ) : array() );
-		if ( $remove ) {
-			$order->update_meta_data( self::META, array_values( array_diff_key( self::of( $order ), array_flip( $remove ) ) ) );
-		}
-		$raw   = isset( $_POST['sg_ship'] ) ? array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['sg_ship'] ) ) : array();
-		$added = $this->add( $order, $raw );
-		if ( $added && ! empty( $raw['carrier'] ) ) {
-			update_user_meta( get_current_user_id(), 'sg_last_carrier', sanitize_key( $raw['carrier'] ) );
-		}
-		$order->save();
-		if ( $added && ! empty( $_POST['sg_ship_status'] ) ) {
-			$order->update_status( $this->opt( 'shipped_status', 0 ) ? 'sg-shipped' : 'completed' );
-		}
 	}
 
 	public function email( $order, $sent_to_admin, $plain ) {

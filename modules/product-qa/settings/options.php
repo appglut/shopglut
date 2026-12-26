@@ -33,7 +33,7 @@ $sg_section(
 		$sg_f( 'text', 'verified_label', __( 'Label of a buyer\'s answer', 'shopglut' ), 'Verified buyer' ),
 		$sg_f( 'switcher', 'votes', __( '"Helpful" votes on answers', 'shopglut' ), 1 ),
 		$sg_f( 'switcher', 'question_votes', __( '"I have this question too" votes on questions', 'shopglut' ), 1 ),
-		$sg_f( 'select', 'order', __( 'Order', 'shopglut' ), 'newest', array( 'options' => array( 'newest' => __( 'Newest first', 'shopglut' ), 'unanswered_last' => __( 'Answered questions first', 'shopglut' ), 'votes' => __( 'Most voted first', 'shopglut' ), 'manual' => __( 'My own order (drag under Single products)', 'shopglut' ) ) ) ),
+		$sg_f( 'select', 'order', __( 'Order', 'shopglut' ), 'newest', array( 'options' => array( 'newest' => __( 'Newest first', 'shopglut' ), 'unanswered_last' => __( 'Answered questions first', 'shopglut' ), 'votes' => __( 'Most voted first', 'shopglut' ), 'manual' => __( 'My own saved order', 'shopglut' ) ) ) ),
 		$sg_f( 'switcher', 'question_down', __( '"Not useful" votes on questions', 'shopglut' ), 0 ),
 		$sg_f( 'text', 'awaiting_text', __( 'Text under unanswered questions (empty: none)', 'shopglut' ) ),
 	)
@@ -89,7 +89,7 @@ $sg_section(
 		$sg_f( 'textarea', 'mail_body', __( 'Message ({name} {product} {question} {answer} {link} {site})', 'shopglut' ), "Hello {name},\n\nYou asked about {product}:\n{question}\n\nAnswer:\n{answer}\n\n{link}" ),
 		$sg_f( 'text', 'mail_bcc', __( 'Send a hidden copy of answer emails to', 'shopglut' ) ),
 		$sg_f( 'color', 'mail_color', __( 'Email heading colour', 'shopglut' ), '#2271b1' ),
-		$sg_f( 'textarea', 'help', __( 'Help', 'shopglut' ), '', array( 'desc' => __( 'Answer a question in the Questions tab above or under "Single products". Your own FAQs are in the FAQs tab; import, export and starter FAQs in the Q&A tools tab.', 'shopglut' ) ) ),
+		$sg_f( 'textarea', 'help', __( 'Help', 'shopglut' ), '', array( 'desc' => __( 'Answer a question in the Questions tab above. Your own FAQs are in the FAQs tab; import, export and starter FAQs in the Q&A tools tab.', 'shopglut' ) ) ),
 	)
 );
 $sg_section(

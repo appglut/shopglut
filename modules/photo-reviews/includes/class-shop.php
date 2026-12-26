@@ -28,8 +28,6 @@ class ShopGlut_Review_Shop {
 		add_action( 'comment_post', array( $this, 'save_rating' ), 19 );
 		add_filter( 'comment_text', array( $this, 'show_on_post' ), 20, 2 );
 		// Identifiers.
-		add_action( 'woocommerce_product_options_sku', array( $this, 'identifier_fields' ) );
-		add_action( 'woocommerce_admin_process_product_object', array( $this, 'identifier_save' ) );
 		add_filter( 'woocommerce_structured_data_product', array( $this, 'identifier_data' ), 10, 2 );
 		add_action( 'template_redirect', array( $this, 'feed' ) );
 		// Referrals.
@@ -177,21 +175,6 @@ class ShopGlut_Review_Shop {
 			'mpn'   => (string) $product->get_meta( '_sg_mpn' ),
 			'brand' => (string) $product->get_meta( '_sg_brand' ),
 		);
-	}
-
-	public function identifier_fields() {
-		if ( self::opt( 'identifiers', 0 ) ) {
-			woocommerce_wp_text_input( array( 'id' => '_sg_mpn', 'label' => __( 'MPN', 'shopglut' ), 'description' => __( 'Manufacturer part number. For GTIN use WooCommerce\'s own field.', 'shopglut' ), 'desc_tip' => true ) );
-			woocommerce_wp_text_input( array( 'id' => '_sg_brand', 'label' => __( 'Brand', 'shopglut' ) ) );
-		}
-	}
-
-	public function identifier_save( $product ) {
-		foreach ( array( '_sg_mpn', '_sg_brand' ) as $key ) {
-			if ( self::opt( 'identifiers', 0 ) && isset( $_POST[ $key ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce checked.
-				$product->update_meta_data( $key, sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
-			}
-		}
 	}
 
 	public function identifier_data( $data, $product ) {

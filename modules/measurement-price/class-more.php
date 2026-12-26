@@ -1,6 +1,6 @@
 <?php
 /**
- * Measurement Price: templates, price per pack and stock fields, list filter, quick edit, stock counted by
+ * Measurement Price: price per pack, list filter, stock counted by
  * amount, the cart's link back to the size, block and page builder widgets.
  *
  * @package ShopGlut
@@ -13,18 +13,12 @@ defined( 'ABSPATH' ) || exit;
  */
 class ShopGlut_Measure_More {
 
-	const TEMPLATES = 'shopglut_measure_templates';
-
 	private $module;
 
 	public function __construct( $module ) {
 		$this->module = $module;
-		add_action( 'woocommerce_product_options_pricing', array( $this, 'fields' ), 15 );
-		add_action( 'shopglut_measure_saved', array( $this, 'templates_save' ) );
 		add_action( 'restrict_manage_posts', array( $this, 'filter_box' ) );
 		add_action( 'pre_get_posts', array( $this, 'filter_query' ) );
-		add_action( 'woocommerce_product_quick_edit_end', array( $module, 'bulk_fields' ) );
-		add_action( 'woocommerce_product_quick_edit_save', array( $module, 'bulk_save' ) );
 		add_filter( 'woocommerce_order_item_quantity', array( $this, 'stock_taken' ), 20, 3 );
 		add_filter( 'woocommerce_add_to_cart_validation', array( $this, 'stock_add' ), 25, 2 );
 		add_action( 'woocommerce_check_cart_items', array( $this, 'stock_cart' ) );
@@ -36,64 +30,6 @@ class ShopGlut_Measure_More {
 		}
 		add_action( 'elementor/widgets/register', array( $this, 'elementor' ) );
 		add_action( 'vc_before_init', array( $this, 'wpbakery' ) );
-	}
-
-	/** Ready calculators: only the settings each one needs. The price stays the product's own. */
-	public static function presets() {
-		return array(
-			'flooring'  => array( __( 'Flooring boxes', 'shopglut' ), array( '_sg_measure' => 'amount', '_sg_measure_unit' => 'm', '_sg_measure_pack' => '2.2', '_sg_measure_pack_name' => __( 'box', 'shopglut' ), '_sg_measure_waste' => '5', '_sg_measure_waste_ask' => 'yes' ) ),
-			'fabric'    => array( __( 'Fabric by length', 'shopglut' ), array( '_sg_measure' => 'length', '_sg_measure_unit' => 'm', '_sg_measure_step' => '0.1', '_sg_measure_dim_min' => '0.5', '_sg_measure_dim_max' => '50' ) ),
-			'wallpaper' => array( __( 'Wallpaper rolls for a room', 'shopglut' ), array( '_sg_measure' => 'walls', '_sg_measure_unit' => 'm', '_sg_measure_pack' => '5.3', '_sg_measure_pack_name' => __( 'roll', 'shopglut' ), '_sg_measure_per_pack' => 'yes', '_sg_measure_waste' => '10' ) ),
-			'glass'     => array( __( 'Glass or boards cut to size', 'shopglut' ), array( '_sg_measure' => 'area', '_sg_measure_unit' => 'cm', '_sg_measure_price_unit' => 'm', '_sg_measure_dim_min' => '10', '_sg_measure_dim_max' => '300', '_sg_measure_min' => '0.25' ) ),
-			'paint'     => array( __( 'Paint tins by coverage', 'shopglut' ), array( '_sg_measure' => 'walls', '_sg_measure_unit' => 'm', '_sg_measure_pack' => '12', '_sg_measure_pack_name' => __( 'tin', 'shopglut' ), '_sg_measure_per_pack' => 'yes' ) ),
-		);
-	}
-
-	public function fields() {
-		woocommerce_wp_checkbox( array( 'id' => '_sg_measure_per_pack', 'label' => __( 'Price is per pack', 'shopglut' ), 'description' => __( 'The regular price is for one pack (box, roll, tin). Needs "Sold in packs covering".', 'shopglut' ) ) );
-		woocommerce_wp_checkbox( array( 'id' => '_sg_measure_stock_units', 'label' => __( 'Stock is in price units', 'shopglut' ), 'description' => __( 'With stock management on, an order takes its measured amount (rounded up) from stock, not its quantity.', 'shopglut' ) ) );
-		woocommerce_wp_textarea_input( array( 'id' => '_sg_measure_note', 'label' => __( 'Note above the calculator', 'shopglut' ), 'description' => __( 'How to measure. Simple HTML is allowed.', 'shopglut' ), 'desc_tip' => true ) );
-		$options = array( '' => __( 'Do not apply', 'shopglut' ) );
-		foreach ( self::presets() as $key => $preset ) {
-			$options[ $key ] = $preset[0];
-		}
-		foreach ( (array) get_option( self::TEMPLATES, array() ) as $key => $saved ) {
-			/* translators: %s: template name. */
-			$options[ $key ] = sprintf( __( 'My template: %s', 'shopglut' ), $saved[0] );
-		}
-		woocommerce_wp_select( array( 'id' => '_sg_measure_template', 'label' => __( 'Start from a template', 'shopglut' ), 'options' => $options, 'value' => '', 'description' => __( 'On saving, the template replaces the calculator settings above. Prices are not changed.', 'shopglut' ), 'desc_tip' => true ) );
-		woocommerce_wp_text_input( array( 'id' => '_sg_measure_template_name', 'label' => __( 'Save as my template', 'shopglut' ), 'value' => '', 'placeholder' => __( 'Name for these settings', 'shopglut' ) ) );
-		woocommerce_wp_checkbox( array( 'id' => '_sg_measure_template_delete', 'label' => __( 'Delete the chosen template', 'shopglut' ), 'value' => '' ) );
-	}
-
-	/** Apply, delete or add a template while the product is saved. */
-	public function templates_save( $product ) {
-		// phpcs:disable WordPress.Security.NonceVerification.Missing -- WooCommerce checks the product save nonce.
-		$pick  = isset( $_POST['_sg_measure_template'] ) ? sanitize_key( wp_unslash( $_POST['_sg_measure_template'] ) ) : '';
-		$name  = isset( $_POST['_sg_measure_template_name'] ) ? sanitize_text_field( wp_unslash( $_POST['_sg_measure_template_name'] ) ) : '';
-		$drop  = ! empty( $_POST['_sg_measure_template_delete'] );
-		// phpcs:enable
-		$saved = (array) get_option( self::TEMPLATES, array() );
-		$all   = $saved + self::presets();
-		if ( $drop && isset( $saved[ $pick ] ) ) {
-			unset( $saved[ $pick ] );
-			update_option( self::TEMPLATES, $saved, false );
-		} elseif ( ! $drop && isset( $all[ $pick ] ) ) {
-			foreach ( $this->module->keys() as $key ) {
-				$product->update_meta_data( $key, $all[ $pick ][1][ $key ] ?? '' );
-			}
-		}
-		if ( '' !== $name && count( $saved ) < 50 ) {
-			$values = array();
-			foreach ( $this->module->keys() as $key ) {
-				$value = (string) $product->get_meta( $key );
-				if ( '' !== $value ) {
-					$values[ $key ] = $value;
-				}
-			}
-			$saved[ 'my_' . substr( md5( $name ), 0, 10 ) ] = array( $name, $values );
-			update_option( self::TEMPLATES, $saved, false );
-		}
 	}
 
 	public function filter_box( $type ) {

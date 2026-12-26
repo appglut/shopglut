@@ -163,7 +163,7 @@ class ShopGlut_Review_Summary_More {
 			}
 			/* translators: 1: average, 2: ratings. */
 			$rating = sprintf( __( '%1$s out of 5 from %2$d ratings', 'shopglut' ), number_format_i18n( (float) $row->average_rating, 1 ), (int) $row->rating_count );
-			echo '<li><a href="' . esc_url( ShopGlut_Item_Screens::url( 'review-summary', 'product', $row->product_id ) ) . '">' . esc_html( get_the_title( $row->product_id ) ) . '</a>: ' . esc_html( $rating ) . ( $complaints ? '<br><small>' . esc_html( implode( '; ', $complaints ) ) . '</small>' : '' ) . '</li>';
+			echo '<li><a href="' . esc_url( (string) get_edit_post_link( $row->product_id, 'raw' ) ) . '">' . esc_html( get_the_title( $row->product_id ) ) . '</a>: ' . esc_html( $rating ) . ( $complaints ? '<br><small>' . esc_html( implode( '; ', $complaints ) ) . '</small>' : '' ) . '</li>';
 		}
 		echo '</ul>';
 	}

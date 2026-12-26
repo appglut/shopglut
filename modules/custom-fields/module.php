@@ -46,7 +46,7 @@ class ShopGlut_Module_Custom_Fields extends ShopGlut_Module {
 				__( 'Fields on each variation that change when a shopper picks one', 'shopglut' ),
 				__( 'Fields on orders, customers and options pages', 'shopglut' ),
 				__( 'Rules by attribute, stock and price, and role limits for each field', 'shopglut' ),
-				__( 'Four more looks, product schema, quick edit and bulk edit', 'shopglut' ),
+				__( 'Four more looks and product schema', 'shopglut' ),
 				__( 'Fields in Comparison, Shop Filters and Ajax Search', 'shopglut' ),
 			),
 		);

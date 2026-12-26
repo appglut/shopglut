@@ -21,7 +21,7 @@ ShopGlut_Schema::createSection( $SHOPGLUT_URGENCY_OPTIONS, array(
 		array( 'id' => 'low_stock_at', 'type' => 'number', 'title' => __( 'Show it when stock is at or below', 'shopglut' ), 'default' => 5 ),
 		array( 'id' => 'low_stock_text', 'type' => 'text', 'title' => __( 'Low stock text', 'shopglut' ), 'default' => 'Only {stock} left in stock, order soon!' ),
 		array( 'id' => 'stock_bar', 'type' => 'switcher', 'title' => __( 'Stock bar (sold against left, for products that track stock)', 'shopglut' ), 'default' => 0 ),
-		array( 'id' => 'bar_text', 'type' => 'text', 'title' => __( 'Stock bar text: {sold} {left} {percent} {goal}', 'shopglut' ), 'default' => 'Sold: {sold} · Left: {left}', 'desc' => __( 'A product with a sales goal (under "Single products") is measured against it.', 'shopglut' ) ),
+		array( 'id' => 'bar_text', 'type' => 'text', 'title' => __( 'Stock bar text: {sold} {left} {percent} {goal}', 'shopglut' ), 'default' => 'Sold: {sold} · Left: {left}' ),
 		array( 'id' => 'bar_levels', 'type' => 'switcher', 'title' => __( 'Stock bar changes color as it fills', 'shopglut' ), 'default' => 1 ),
 		array( 'id' => 'loop_stock', 'type' => 'switcher', 'title' => __( 'Low stock message on shop cards', 'shopglut' ), 'default' => 0 ),
 		array( 'id' => 'loop_countdown', 'type' => 'switcher', 'title' => __( 'Countdown on shop cards too', 'shopglut' ), 'desc' => __( 'For campaigns with their own deadline, add them in the Countdowns tab above.', 'shopglut' ), 'default' => 0 ),

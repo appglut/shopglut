@@ -33,7 +33,7 @@ class ShopGlut_Module_Urgency extends ShopGlut_Module {
 				__( 'Countdown to the sale start or end, also for the chosen variation', 'shopglut' ),
 				__( 'Campaign countdowns for all or chosen products, with what happens at the end', 'shopglut' ),
 				__( 'Four countdown looks, your colors, many places', 'shopglut' ),
-				__( 'Low stock message and stock bar from real stock and sales, with a sales goal', 'shopglut' ),
+				__( 'Low stock message and stock bar from real stock and sales', 'shopglut' ),
 			__( 'Count down to a campaign\'s start and add a button to it', 'shopglut' ),
 			),
 		);
@@ -75,19 +75,6 @@ class ShopGlut_Module_Urgency extends ShopGlut_Module {
 		}
 		add_filter( 'woocommerce_available_variation', array( $this, 'variation_data' ), 10, 3 );
 		add_filter( 'woocommerce_is_purchasable', array( $this, 'purchasable' ), 20, 2 );
-		add_action( 'woocommerce_product_options_inventory_product_data', array( $this, 'goal_field' ) );
-		add_action( 'woocommerce_admin_process_product_object', array( $this, 'save_goal' ) );
-	}
-
-	/** A sales goal for the stock bar. */
-	public function goal_field() {
-		woocommerce_wp_text_input( array( 'id' => '_sg_sales_goal', 'label' => __( 'Sales goal', 'shopglut' ), 'type' => 'number', 'custom_attributes' => array( 'min' => 0, 'step' => 1 ), 'desc_tip' => true, 'description' => __( 'The stock bar then shows sales against this number. Counted from this product\'s total sales.', 'shopglut' ) ) );
-	}
-
-	public function save_goal( $product ) {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- WooCommerce checks the product nonce.
-		$goal = isset( $_POST['_sg_sales_goal'] ) ? absint( $_POST['_sg_sales_goal'] ) : 0;
-		$product->update_meta_data( '_sg_sales_goal', $goal ? $goal : '' );
 	}
 
 	public function register_type() {

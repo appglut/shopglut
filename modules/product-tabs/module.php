@@ -23,7 +23,7 @@ class ShopGlut_Module_Product_Tabs extends ShopGlut_Module {
 	public function info() {
 		return array(
 			'title'        => __( 'Product Tabs', 'shopglut' ),
-			'description'  => __( 'Extra tabs on product pages (shipping, warranty, FAQ), a tab per product, and rename or hide the default tabs.', 'shopglut' ),
+			'description'  => __( 'Extra tabs on product pages (shipping, warranty, FAQ), and rename or hide the default tabs.', 'shopglut' ),
 			'icon'         => 'faListCheck',
 			'category'     => 'product',
 			'post_type'   => self::POST_TYPE,
@@ -36,7 +36,6 @@ class ShopGlut_Module_Product_Tabs extends ShopGlut_Module {
 			'layouts_label' => __( 'Tab designs', 'shopglut' ),
 			'features'     => array(
 				__( 'Unlimited saved tabs, shown on all products or by category, tag, brand or attribute', 'shopglut' ),
-				__( 'Any number of tabs on one product, and hide any tab there', 'shopglut' ),
 				__( 'Rename, reorder or hide the standard tabs; accordion on phones', 'shopglut' ),
 				__( '10 ready tab designs; colors, corners, spacing, alignment and layout work on every one', 'shopglut' ),
 			),
