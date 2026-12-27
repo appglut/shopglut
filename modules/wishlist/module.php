@@ -116,6 +116,9 @@ class ShopGlut_Module_Wishlist extends ShopGlut_Module {
 		 *
 		 * @param array $sections AppGlut sections.
 		 */
+		if ( class_exists( 'AppGlut' ) && ! AppGlut::icon_set( 'shopglut-wishlist' ) ) {
+			AppGlut::registerIconSet( 'shopglut-wishlist', require $this->dir . 'settings/icons.php' );
+		}
 		return (array) apply_filters( 'shopglut_wishlist_settings_sections', $this->schema( $this->dir . 'settings/options.php', 'options' ) );
 	}
 
@@ -178,11 +181,6 @@ class ShopGlut_Module_Wishlist extends ShopGlut_Module {
 		return $product ? $wishlist->render( $product, $settings, $settings['position'] ) : '';
 	}
 
-	/**
-	 * Front end: buttons, wishlist page, counter, sharing.
-	 *
-	 * @return void
-	 */
 	/** Elementor widgets: the wishlist, button, counter and most wishlisted shortcodes. */
 	public function elementor( $widgets ) {
 		require_once $this->dir . 'frontend/class-shopglut-wishlist-elementor.php';
@@ -191,10 +189,38 @@ class ShopGlut_Module_Wishlist extends ShopGlut_Module {
 		}
 	}
 
+	/**
+	 * Once: clean saved settings of versions up to 2.8.0. Many Appearance options had no effect then, but were
+	 * saved with their defaults. Now that they work, those defaults must not change the look of the store, so
+	 * they are taken out; a value somebody chose stays. Also saves icons and the menu text the new way.
+	 *
+	 * @return void
+	 */
+	private function upgrade() {
+		if ( get_option( 'shopglut_wishlist_styles' ) ) {
+			return;
+		}
+		update_option( 'shopglut_wishlist_styles', 1 );
+		delete_option( 'shopglut_wishlist_setup_done' ); // Of the setup screen, which is gone.
+		$name  = ShopGlut_Panels::module_option( 'wishlist' );
+		$saved = get_option( $name );
+		if ( ! is_array( $saved ) ) {
+			return;
+		}
+		require_once $this->dir . 'settings/upgrade.php';
+		update_option( $name, shopglut_wishlist_upgrade_settings( $saved, require $this->dir . 'settings/icons.php' ) );
+	}
+
+	/**
+	 * Front end: buttons, wishlist page, counter, sharing.
+	 *
+	 * @return void
+	 */
 	public function boot() {
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			return;
 		}
+		$this->upgrade();
 		require_once $this->dir . 'frontend/class-shopglut-wishlist.php';
 		require_once $this->dir . 'frontend/class-shopglut-wishlist-rest.php';
 		require_once $this->dir . 'frontend/class-shopglut-wishlist-blocks.php';
@@ -203,8 +229,8 @@ class ShopGlut_Module_Wishlist extends ShopGlut_Module {
 		new ShopGlut_Wishlist_Blocks( $GLOBALS['shopglut_wishlist'], $this->url );
 		add_action( 'elementor/widgets/register', array( $this, 'elementor' ) );
 		if ( is_admin() ) {
-			require_once $this->dir . 'admin/class-shopglut-wishlist-setup.php';
-			new ShopGlut_Wishlist_Setup();
+			require_once $this->dir . 'admin/class-shopglut-wishlist-import.php';
+			new ShopGlut_Wishlist_Import();
 		}
 	}
 }

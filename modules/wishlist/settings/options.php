@@ -44,12 +44,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 		array(
 			'type' => 'notice',
 			'style' => 'info',
-			'content' => sprintf(
-				/* translators: 1: setup link, 2: blocks and REST note */
-				__( 'New here? %1$s (also imports YITH, TI, MoreConvert and WPC wishlists). %2$s', 'shopglut' ),
-				'<a href="' . esc_url( ShopGlut_Admin::tab_url( 'wishlist', 'setup' ) ) . '">' . esc_html__( 'Run the one-step setup', 'shopglut' ) . '</a>',
-				esc_html__( 'Blocks: Wishlist, Wishlist Counter, Add to Wishlist Button, Most Wishlisted Products. REST API: /wp-json/shopglut/v1/wishlist.', 'shopglut' )
-			),
+			'content' => esc_html__( 'Blocks: Wishlist, Wishlist Counter, Add to Wishlist Button, Most Wishlisted Products. REST API: /wp-json/shopglut/v1/wishlist.', 'shopglut' ),
 		),
 
 		array(
@@ -65,17 +60,19 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 		array(
 			'id' => 'wishlist-require-login-btn-text',
 			'type' => 'text',
-			'title' => __( 'Require Login Button Text', 'shopglut' ),
-			'default' => 'Wishlist Require Login',
+			'title' => __( 'Log In Button Text', 'shopglut' ),
+			'default' => __( 'Log in', 'shopglut' ),
 			'dependency' => array( 'wishlist-require-login', '==', 'true' ),
+			'desc' => __( 'Guests see this button on the wishlist page.', 'shopglut' ),
 		),
 
 		array(
 			'id' => 'wishlist-require-login-btn-icon',
 			'type' => 'icon',
-			'title' => __( 'Require Login Button Icon', 'shopglut' ),
-			'default' => 'fa-solid fa-lock',
+			'title' => __( 'Log In Button Icon', 'shopglut' ),
+			'default' => 'lock',
 			'dependency' => array( 'wishlist-require-login', '==', 'true' ),
+			'icons' => 'shopglut-wishlist',
 		),
 
 	
@@ -113,7 +110,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 		array(
 			'id' => 'wishlist-enable-share-qr',
 			'type' => 'switcher',
-			'title' => __( 'Enable Share Via QR', 'shopglut' ),
+			'title' => __( 'Enable Share by QR Code', 'shopglut' ),
 			'text_on' => __( 'Yes', 'shopglut' ),
 			'text_off' => __( 'No', 'shopglut' ),
 			'default' => 1,
@@ -122,7 +119,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 		array(
 			'id' => 'wishlist-enable-print-wish',
 			'type' => 'switcher',
-			'title' => __( 'Enable Print WIshlist', 'shopglut' ),
+			'title' => __( 'Enable Print Wishlist', 'shopglut' ),
 			'text_on' => __( 'Yes', 'shopglut' ),
 			'text_off' => __( 'No', 'shopglut' ),
 			'default' => 1,
@@ -131,10 +128,11 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			array(
 			'id' => 'wishlist-enable-other-wishlist',
 			'type' => 'switcher',
-			'title' => __( 'Display Others Wishlist', 'shopglut' ),
+			'title' => __( 'Customers Can Share Their Wishlist', 'shopglut' ),
 			'text_on' => __( 'Yes', 'shopglut' ),
 			'text_off' => __( 'No', 'shopglut' ),
 			'default' => 1,
+			'desc' => __( 'Off: a shared link shows "This wishlist is private", and the share buttons are hidden.', 'shopglut' ),
 		),
 
 	   	// The menu counter needs a WordPress menu; say so when the theme has none.
@@ -148,28 +146,53 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
             'id' => 'wishlist-enable-menu-btn',
             'type' => 'switcher',
             'title' => __( 'Enable Menu Button', 'shopglut' ),
-            'desc' => __( 'Wishlist Counter will show on Primary Menu', 'shopglut' ),
+            'desc' => __( 'Adds the wishlist counter to the main menu. The icon, text and number below also apply to the counter shortcode and block. A theme that draws its own heart in the header keeps its own look.', 'shopglut' ),
             'text_on' => __( 'Yes', 'shopglut' ),
             'text_off' => __( 'No', 'shopglut' ),
             'default' => 1,
         ),
 
         	array(
+            'id' => 'wishlist-menu-btn-icon',
+            'type' => 'icon',
+            'title' => __( 'Menu Button Icon', 'shopglut' ),
+            'default' => 'heart',
+			'icons' => 'shopglut-wishlist',
+		),
+        
+		array(
+			'id' => 'wishlist-page-menu-button-show-text',
+			'type' => 'switcher',
+			'title' => __( 'Show Menu Button Text', 'shopglut' ),
+			'desc' => __( 'Display text alongside the wishlist icon', 'shopglut' ),
+			'default' => false,
+		),
+
+		array(
             'id' => 'wishlist-menu-btn-text',
             'type' => 'text',
             'title' => __( 'Menu Button Text', 'shopglut' ),
             'default' => __( 'Wishlist', 'shopglut' ),
-            'dependency' => array( 'wishlist-enable-menu-btn', '==', 'true' ),
+            'dependency' => array( 'wishlist-page-menu-button-show-text', '==', 'true' ),
        ),
 
-        	array(
-            'id' => 'wishlist-menu-btn-icon',
-            'type' => 'icon',
-            'title' => __( 'Menu Button Icon', 'shopglut' ),
-            'default' => 'fa-solid fa-heart',
-            'dependency' => array( 'wishlist-enable-menu-btn', '==', 'true' ),
-       ),
-        
+		array(
+			'id' => 'wishlist-page-menu-button-show-counter',
+			'type' => 'switcher',
+			'title' => __( 'Show Counter Bubble', 'shopglut' ),
+			'desc' => __( 'Display counter bubble with wishlist item count', 'shopglut' ),
+			'default' => true,
+		),
+
+		array(
+			'id' => 'wishlist-page-menu-button-hide-empty-counter',
+			'type' => 'switcher',
+			'title' => __( 'Hide Counter When Empty', 'shopglut' ),
+			'desc' => __( 'Hide counter bubble when wishlist is empty', 'shopglut' ),
+			'default' => false,
+			'dependency' => array( 'wishlist-page-menu-button-show-counter', '==', 'true' ),
+		),
+
         	array(
             'id' => 'wishlist-page-account-page',
             'type' => 'switcher',
@@ -199,30 +222,30 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 		array(
 			'id' => 'wishlist-general-notification',
 			'type' => 'select',
-			'title' => __( 'Wishlist after Added Notification', 'shopglut' ),
+			'title' => __( 'Notification After Adding or Removing', 'shopglut' ),
 			'options' => array(
 				'notification-off' => __( 'Notification Off', 'shopglut' ),
 				'side-notification' => __( 'Browser Side Notification', 'shopglut' ),
 				'popup-notification' => __( 'Popup Notification', 'shopglut' ),
 			),
-			'default' => 'notification-off',
+			'default' => 'side-notification',
 		),
 
 		array(
 			'id' => 'wishlist-side-notification-appear',
 			'type' => 'select',
-			'title' => __( 'Side Notification Appear', 'shopglut' ),
+			'title' => __( 'Side Notification Position', 'shopglut' ),
 			'options' => array(
-				'top-left' => __( 'From Top Left', 'shopglut' ),
-				'top-middle' => __( 'From Top Middle', 'shopglut' ),
-				'top-right' => __( 'From Top Right', 'shopglut' ),
-				'middle-left' => __( 'From Middle Left', 'shopglut' ),
-				'middle-right' => __( 'From Middle Right', 'shopglut' ),
-				'bottom-left' => __( 'From Bottom Left', 'shopglut' ),
-				'bottom-middle' => __( 'From Bottom Middle', 'shopglut' ),
-				'bottom-right' => __( 'From Bottom Right', 'shopglut' ),
+				'top-left' => __( 'Top Left', 'shopglut' ),
+				'top-middle' => __( 'Top Middle', 'shopglut' ),
+				'top-right' => __( 'Top Right', 'shopglut' ),
+				'middle-left' => __( 'Middle Left', 'shopglut' ),
+				'middle-right' => __( 'Middle Right', 'shopglut' ),
+				'bottom-left' => __( 'Bottom Left', 'shopglut' ),
+				'bottom-middle' => __( 'Bottom Middle', 'shopglut' ),
+				'bottom-right' => __( 'Bottom Right', 'shopglut' ),
 			),
-			'default' => 'bottom-right',
+			'default' => 'bottom-left',
 			'dependency' => array( 'wishlist-general-notification', '==', 'side-notification' ),
 		),
 
@@ -259,7 +282,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 				'id' => 'wishlist-product-added-notification-text',
 				'type' => 'text',
 				'title' => __( 'Wishlist Added Text', 'shopglut' ),
-				'default' => __( 'Product Added to Wishlist', 'shopglut' ),
+				'default' => __( 'Product added to your wishlist.', 'shopglut' ),
 				'desc'  => __( ' You can use <strong>{product_name}</strong> to show the product title and <strong>{product_sku}</strong> to show the product SKU. Example: "{product_name} added to your wishlist" or "Added {product_name} {product_sku} to wishlist"', 'shopglut' ),
 				'dependency' => array( 'wishlist-general-notification', 'any', 'side-notification,popup-notification' ),
 			),
@@ -267,7 +290,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 				'id' => 'wishlist-product-removed-notification-text',
 				'type' => 'text',
 				'title' => __( 'Wishlist Removed Text', 'shopglut' ),
-				'default' => __( 'Product Removed from Wishlist', 'shopglut' ),
+				'default' => __( 'Product removed from your wishlist.', 'shopglut' ),
 				'desc'  => __( 'You can use <strong>{product_name}</strong> to show the product title and <strong>{product_sku}</strong> to show the product SKU. Example: "{product_name} removed from wishlist" or "Removed {product_name} {product_sku} from wishlist"', 'shopglut' ),
 				'dependency' => array( 'wishlist-general-notification', 'any', 'side-notification,popup-notification' ),
 			),
@@ -481,10 +504,10 @@ $wishlist_page_options = array(
 	'product-review',
 	'product-short-description',
 	'product-sku',
-	'product-add-to-cart',
-	'product-checkout',
 	'product-date-added',
 	'product-urgency',
+	'product-add-to-cart',
+	'product-checkout',
 	
 );
 
@@ -662,7 +685,7 @@ $wishlist_page_fields[] = array(
 $wishlist_page_fields[] = array(
 	'id' => 'wishlist-remove-if-add-to-cart',
 	'type' => 'switcher',
-	'title' => __( 'Remove Wishlist if added to Cart', 'shopglut' ),
+	'title' => __( 'Remove from the Wishlist When Added to the Cart', 'shopglut' ),
 	'text_on' => __( 'Yes', 'shopglut' ),
 	'text_off' => __( 'No', 'shopglut' ),
 	'default' => 0,
@@ -688,7 +711,7 @@ $wishlist_account_page_fields[] = array(
 $wishlist_account_page_fields[] = array(
 	'id' => 'wishlist-account-remove-if-add-to-cart',
 	'type' => 'switcher',
-	'title' => __( 'Remove Wishlist if added to Cart', 'shopglut' ),
+	'title' => __( 'Remove from the Wishlist When Added to the Cart', 'shopglut' ),
 	'text_on' => __( 'Yes', 'shopglut' ),
 	'text_off' => __( 'No', 'shopglut' ),
 	'default' => '1',
@@ -744,6 +767,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 				'after-price' => __( 'After the Price', 'shopglut' ),
 				'after-excerpt' => __( 'After the Short Description', 'shopglut' ),
 				'after-product-meta' => __( 'After Product Meta', 'shopglut' ),
+				'on-image' => __( 'Heart Icon on the Product Image', 'shopglut' ),
 				'shortcode' => __( 'Only Where I Put the Shortcode', 'shopglut' ),
 			),
 			'default' => 'after-cart',
@@ -754,7 +778,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 		array(
 			'id' => 'wishlist-product-option',
 			'type' => 'button_set',
-			'title' => __( 'Wishlist Option', 'shopglut' ),
+			'title' => __( 'Button Style', 'shopglut' ),
 			'options' => array(
 				'button-with-icon' => __( 'Button Text With Icon', 'shopglut' ),
 				'only-button' => __( 'Button Text Only', 'shopglut' ),
@@ -768,7 +792,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-product-button-text',
 			'type' => 'text',
 			'title' => __( 'Button Text', 'shopglut' ),
-			'default' => __( 'Add To Wishlist', 'shopglut' ),
+			'default' => __( 'Add to wishlist', 'shopglut' ),
 			'dependency' => array( 'wishlist-enable-product-page|wishlist-product-option', '==|any', 'true|button-with-icon,only-button' ),
 		),
 
@@ -776,7 +800,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-product-button-text-after-added',
 			'type' => 'text',
 			'title' => __( 'Button Text After Added', 'shopglut' ),
-			'default' => __( 'Added To Wishlist', 'shopglut' ),
+			'default' => __( 'In your wishlist', 'shopglut' ),
 			'dependency' => array( 'wishlist-enable-product-page|wishlist-product-option', '==|any', 'true|button-with-icon,only-button' ),
 		),
 
@@ -784,18 +808,20 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-product-icon',
 			'type' => 'icon',
 			'title' => __( 'Wishlist Icon', 'shopglut' ),
-			'default' => 'fa-regular fa-heart',
+			'default' => 'heart',
 			'dependency' => array(
 				array( 'wishlist-enable-product-page', '==', 'true' ),
 				array( 'wishlist-product-option', 'any', 'button-with-icon,only-icon' ),
 			),
+			'icons' => 'shopglut-wishlist',
 		),
 		array(
 			'id' => 'wishlist-product-added-icon',
 			'type' => 'icon',
 			'title' => __( 'Wishlist Added Icon', 'shopglut' ),
-			'default' => 'fa fa-heart',
+			'default' => 'heart-solid',
 			'dependency' => array( 'wishlist-enable-product-page|wishlist-product-option', '==|any', 'true|button-with-icon,only-icon' ),
+			'icons' => 'shopglut-wishlist',
 		),
 
 		array(
@@ -803,10 +829,10 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'button_set',
 			'title' => __( 'Icon Position', 'shopglut' ),
 			'options' => array(
-				'text-left' => __( 'Text Left', 'shopglut' ),
-				'text-right' => __( 'Text Right', 'shopglut' ),
+				'text-left' => __( 'Before the Text', 'shopglut' ),
+				'text-right' => __( 'After the Text', 'shopglut' ),
 			),
-			'default' => 'text-right',
+			'default' => 'text-left',
 			'dependency' => array( 'wishlist-enable-product-page|wishlist-product-option', '==|==', 'true|button-with-icon' ),
 		),
 
@@ -861,7 +887,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 		array(
 			'id' => 'wishlist-shop-option',
 			'type' => 'button_set',
-			'title' => __( 'Wishlist Option', 'shopglut' ),
+			'title' => __( 'Button Style', 'shopglut' ),
 			'options' => array(
 				'button-with-icon' => __( 'Button Text With Icon', 'shopglut' ),
 				'only-button' => __( 'Button Text Only', 'shopglut' ),
@@ -875,7 +901,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-shop-button-text',
 			'type' => 'text',
 			'title' => __( 'Button Text', 'shopglut' ),
-			'default' => __( 'Add To Wishlist', 'shopglut' ),
+			'default' => __( 'Add to wishlist', 'shopglut' ),
 			'dependency' => array( 'wishlist-enable-shop-page|wishlist-shop-option', '==|any', 'true|button-with-icon,only-button' ),
 		),
 
@@ -883,7 +909,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-shop-button-text-after-added',
 			'type' => 'text',
 			'title' => __( 'Button Text After Added', 'shopglut' ),
-			'default' => __( 'Added To Wishlist', 'shopglut' ),
+			'default' => __( 'In your wishlist', 'shopglut' ),
 			'dependency' => array( 'wishlist-enable-shop-page|wishlist-shop-option', '==|any', 'true|button-with-icon,only-button' ),
 		),
 
@@ -891,22 +917,24 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-shop-icon',
 			'type' => 'icon',
 			'title' => __( 'Wishlist Icon', 'shopglut' ),
-			'default' => 'fa-regular fa-heart',
+			'default' => 'heart',
 			'dependency' => array(
 				array( 'wishlist-enable-shop-page', '==', 'true' ),
 				array( 'wishlist-shop-option', 'any', 'button-with-icon,only-icon' ),
 			),
+			'icons' => 'shopglut-wishlist',
 		),
 
 		array(
 			'id' => 'wishlist-shop-added-icon',
 			'type' => 'icon',
 			'title' => __( 'Wishlist Added Icon', 'shopglut' ),
-			'default' => 'fa fa-heart',
+			'default' => 'heart-solid',
 			'dependency' => array(
 				array( 'wishlist-enable-shop-page', '==', 'true' ),
 				array( 'wishlist-shop-option', 'any', 'button-with-icon,only-icon' ),
 			),
+			'icons' => 'shopglut-wishlist',
 		),
 
 		array(
@@ -914,10 +942,10 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'button_set',
 			'title' => __( 'Icon Position', 'shopglut' ),
 			'options' => array(
-				'text-left' => __( 'Text Left', 'shopglut' ),
-				'text-right' => __( 'Text Right', 'shopglut' ),
+				'text-left' => __( 'Before the Text', 'shopglut' ),
+				'text-right' => __( 'After the Text', 'shopglut' ),
 			),
-			'default' => 'text-right',
+			'default' => 'text-left',
 			'dependency' => array( 'wishlist-enable-shop-page|wishlist-shop-option', '==|==', 'true|button-with-icon' ),
 		),
 
@@ -967,16 +995,6 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'dependency' => array( 'wishlist-enable-archive-page', '==', 'true' ),
 		),
 
-		// array(
-		// 	'id' => 'wishlist-archive-enable-movelist',
-		// 	'type' => 'switcher',
-		// 	'pro' => 'https://www.appglut.com/plugin/wishglut',
-		// 	'title' => __( 'Enable MoveList Button', 'shopglut' ),
-		// 	'text_on' => __( 'Yes', 'shopglut' ),
-		// 	'text_off' => __( 'No', 'shopglut' ),
-		// 	'default' => 1,
-		// 	'dependency' => array( 'wishlist-enable-archive-page', '==', 'true' ),
-		// ),
 
 		array(
 			'id' => 'wishlist-archive-select-cat-option',
@@ -1030,7 +1048,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 		array(
 			'id' => 'wishlist-archive-option',
 			'type' => 'button_set',
-			'title' => __( 'Wishlist Option', 'shopglut' ),
+			'title' => __( 'Button Style', 'shopglut' ),
 			'options' => array(
 				'button-with-icon' => __( 'Button Text With Icon', 'shopglut' ),
 				'only-button' => __( 'Button Text Only', 'shopglut' ),
@@ -1044,7 +1062,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-archive-button-text',
 			'type' => 'text',
 			'title' => __( 'Button Text', 'shopglut' ),
-			'default' => __( 'Add To Wishlist', 'shopglut' ),
+			'default' => __( 'Add to wishlist', 'shopglut' ),
 			'dependency' => array( 'wishlist-enable-archive-page|wishlist-archive-option', '==|any', 'true|button-with-icon,only-button' ),
 		),
 
@@ -1052,7 +1070,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-archive-button-text-after-added',
 			'type' => 'text',
 			'title' => __( 'Button Text After Added', 'shopglut' ),
-			'default' => __( 'Added To Wishlist', 'shopglut' ),
+			'default' => __( 'In your wishlist', 'shopglut' ),
 			'dependency' => array( 'wishlist-enable-archive-page|wishlist-archive-option', '==|any', 'true|button-with-icon,only-button' ),
 		),
 
@@ -1060,22 +1078,24 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-archive-icon',
 			'type' => 'icon',
 			'title' => __( 'Wishlist Icon', 'shopglut' ),
-			'default' => 'fa-regular fa-heart',
+			'default' => 'heart',
 			'dependency' => array(
 				array( 'wishlist-enable-archive-page', '==', 'true' ),
 				array( 'wishlist-archive-option', 'any', 'button-with-icon,only-icon' ),
 			),
+			'icons' => 'shopglut-wishlist',
 		),
 
 		array(
 			'id' => 'wishlist-archive-added-icon',
 			'type' => 'icon',
 			'title' => __( 'Wishlist Added Icon', 'shopglut' ),
-			'default' => 'fa fa-heart',
+			'default' => 'heart-solid',
 			'dependency' => array(
 				array( 'wishlist-enable-archive-page', '==', 'true' ),
 				array( 'wishlist-archive-option', 'any', 'button-with-icon,only-icon' ),
 			),
+			'icons' => 'shopglut-wishlist',
 		),
 
 		array(
@@ -1083,10 +1103,10 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'button_set',
 			'title' => __( 'Icon Position', 'shopglut' ),
 			'options' => array(
-				'text-left' => __( 'Text Left', 'shopglut' ),
-				'text-right' => __( 'Text Right', 'shopglut' ),
+				'text-left' => __( 'Before the Text', 'shopglut' ),
+				'text-right' => __( 'After the Text', 'shopglut' ),
 			),
-			'default' => 'text-right',
+			'default' => 'text-left',
 			'dependency' => array( 'wishlist-enable-archive-page|wishlist-archive-option', '==|==', 'true|button-with-icon' ),
 		),
 
@@ -1114,7 +1134,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
             'type' => 'text',
             'title' => __( 'Share Section Title', 'shopglut' ),
             'subtitle' => __( 'Heading of share buttons', 'shopglut' ),
-            'default' => 'Share Wishlist:',
+            'default' => __( 'Share your wishlist', 'shopglut' ),
             'dependency' => array( 'enable-social-share', '==', 'true' ),
         ),
 
@@ -1131,7 +1151,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
         array(
             'id' => 'enable-twitter-share',
             'type' => 'switcher',
-            'title' => __( 'Enable Twitter Share', 'shopglut' ),
+            'title' => __( 'Enable X (Twitter) Share', 'shopglut' ),
             'text_on' => __( 'Yes', 'shopglut' ),
             'text_off' => __( 'No', 'shopglut' ),
             'default' => 1,
@@ -1141,14 +1161,15 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
         array(
             'id' => 'twitter-share-text',
             'type' => 'text',
-            'title' => __( 'Twitter Share Text', 'shopglut' ),
+            'title' => __( 'X (Twitter) Share Text', 'shopglut' ),
             'subtitle' => __( 'Default text for Twitter shares', 'shopglut' ),
-            'default' => 'Check out my wishlist!',
+            'default' => '',
             'dependency' => array( 
                 array( 'enable-social-share', '==', 'true' ),
                 array( 'enable-twitter-share', '==', 'true' )
             ),
-        ),
+			'desc' => __( 'Empty: your store name and "My wishlist".', 'shopglut' ),
+		),
 
         array(
             'id' => 'enable-whatsapp-share',
@@ -1165,12 +1186,13 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
             'type' => 'textarea',
             'title' => __( 'WhatsApp Share Text', 'shopglut' ),
             'subtitle' => __( 'Default text for WhatsApp shares', 'shopglut' ),
-            'default' => 'Check out my wishlist:',
+            'default' => '',
             'dependency' => array( 
                 array( 'enable-social-share', '==', 'true' ),
                 array( 'enable-whatsapp-share', '==', 'true' )
             ),
-        ),
+			'desc' => __( 'Empty: your store name and "My wishlist".', 'shopglut' ),
+		),
 
         array(
             'id' => 'enable-pinterest-share',
@@ -1178,7 +1200,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
             'title' => __( 'Enable Pinterest Share', 'shopglut' ),
             'text_on' => __( 'Yes', 'shopglut' ),
             'text_off' => __( 'No', 'shopglut' ),
-            'default' => 1,
+            'default' => 0,
             'dependency' => array( 'enable-social-share', '==', 'true' ),
         ),
 
@@ -1188,20 +1210,8 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
             'title' => __( 'Enable LinkedIn Share', 'shopglut' ),
             'text_on' => __( 'Yes', 'shopglut' ),
             'text_off' => __( 'No', 'shopglut' ),
-            'default' => 1,
+            'default' => 0,
             'dependency' => array( 'enable-social-share', '==', 'true' ),
-        ),
-
-        array(
-            'id' => 'linkedin-share-title',
-            'type' => 'text',
-            'title' => __( 'LinkedIn Share Title', 'shopglut' ),
-            'subtitle' => __( 'Title for LinkedIn shares', 'shopglut' ),
-            'default' => 'My Wishlist',
-            'dependency' => array( 
-                array( 'enable-social-share', '==', 'true' ),
-                array( 'enable-linkedin-share', '==', 'true' )
-            ),
         ),
 
         array(
@@ -1210,7 +1220,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
             'title' => __( 'Enable Telegram Share', 'shopglut' ),
             'text_on' => __( 'Yes', 'shopglut' ),
             'text_off' => __( 'No', 'shopglut' ),
-            'default' => 1,
+            'default' => 0,
             'dependency' => array( 'enable-social-share', '==', 'true' ),
         ),
 
@@ -1219,12 +1229,13 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
             'type' => 'text',
             'title' => __( 'Telegram Share Text', 'shopglut' ),
             'subtitle' => __( 'Default text for Telegram shares', 'shopglut' ),
-            'default' => 'Check out my wishlist!',
+            'default' => '',
             'dependency' => array( 
                 array( 'enable-social-share', '==', 'true' ),
                 array( 'enable-telegram-share', '==', 'true' )
             ),
-        ),
+			'desc' => __( 'Empty: your store name and "My wishlist".', 'shopglut' ),
+		),
 
 		array(
 			'id' => 'wishlist-enable-pdf',
@@ -1239,7 +1250,6 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'switcher',
 			'title' => __( 'Enable "Copy Link" Button', 'shopglut' ),
 			'default' => 1,
-			'dependency' => array( 'enable-social-share', '==', 'true' ),
 		),
 
 		array(
@@ -1273,19 +1283,20 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
             'type' => 'text',
             'title' => __( 'Email Share Subject', 'shopglut' ),
             'subtitle' => __( 'Subject line for email shares', 'shopglut' ),
-            'default' => 'My Wishlist',
+            'default' => '',
             'dependency' => array( 
                 array( 'enable-social-share', '==', 'true' ),
                 array( 'enable-email-share', '==', 'true' )
             ),
-        ),
+			'desc' => __( 'Empty: your store name and "My wishlist".', 'shopglut' ),
+		),
 
         array(
             'id' => 'email-share-body',
             'type' => 'textarea',
             'title' => __( 'Email Share Body', 'shopglut' ),
             'subtitle' => __( 'Default email body text', 'shopglut' ),
-            'default' => 'Check out my wishlist:',
+            'default' => __( 'Have a look at my wishlist:', 'shopglut' ),
             'dependency' => array( 
                 array( 'enable-social-share', '==', 'true' ),
                 array( 'enable-email-share', '==', 'true' )
@@ -1311,44 +1322,45 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 		array(
 			'id' => 'wishlist-locked-background',
 			'type' => 'color',
-			'title' => __( 'Wishlist Locked Background', 'shopglut' ),
-			'default' => '#dd3333',
+			'title' => __( 'Log In Button Background', 'shopglut' ),
+			'default' => '',
+			'desc' => __( 'The button guests see on the wishlist page when "Require Login" is on. Empty: the theme\'s button color.', 'shopglut' ),
 		),
 
 		array(
 			'id' => 'wishlist-locked-font-color',
 			'type' => 'color',
-			'title' => __( 'Wishlist Locked Font Color', 'shopglut' ),
-			'default' => '#fff',
+			'title' => __( 'Log In Button Text Color', 'shopglut' ),
+			'default' => '',
 		),
 
 		array(
 			'id' => 'wishlist-locked-icon-color',
 			'type' => 'color',
-			'title' => __( 'Wishlist Locked Icon Color', 'shopglut' ),
-			'default' => '#fff',
+			'title' => __( 'Log In Button Icon Color', 'shopglut' ),
+			'default' => '',
 		),
 
 
 		array(
 			'id' => 'wishlist-notification-added-bg-color',
 			'type' => 'color',
-			'title' => __( 'Notification Button Color(Added)', 'shopglut' ),
-			'default' => 'rgba(45,206,24,0.68)',
+			'title' => __( 'Notification Background (Added)', 'shopglut' ),
+			'default' => '#16a34a',
 		),
 
 		array(
 			'id' => 'wishlist-notification-removed-bg-color',
 			'type' => 'color',
-			'title' => __( 'Notification Button Color(Removed)', 'shopglut' ),
-			'default' => 'rgba(221,8,8,0.68)',
+			'title' => __( 'Notification Background (Removed)', 'shopglut' ),
+			'default' => '#475569',
 		),
 
 		array(
 			'id' => 'wishlist-notification-font-color',
 			'type' => 'color',
 			'title' => __( 'Notification Font Color', 'shopglut' ),
-			'default' => '#fff',
+			'default' => '#ffffff',
 		),
 
 	),
@@ -1364,37 +1376,23 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-page-table-header-color',
 			'type' => 'color',
 			'title' => __( 'Table Head Background Color', 'shopglut' ),
-			'default' => '#a3a3a3',
+			'default' => '#f3f4f6',
 		),
 
 		array(
 			'id' => 'wishlist-page-table-head-font-color',
 			'type' => 'color',
 			'title' => __( 'Table Head Font Color', 'shopglut' ),
-			'default' => '#fff',
-		),
-
-		array(
-			'id' => 'wishlist-page-subscription-btn-color',
-			'type' => 'color',
-			'title' => __( 'Subscribe Button Color', 'shopglut' ),
-			'default' => '#0073aa',
-		),
-
-		array(
-			'id' => 'wishlist-page-subscription-btn-font-color',
-			'type' => 'color',
-			'title' => __( 'Subscribe Button Font Color', 'shopglut' ),
-			'default' => '#fff',
+			'default' => '#111827',
 		),
 
 		array(
 			'id' => 'wishlist-page-body-color-choice',
 			'type' => 'select',
-			'title' => __( 'Body Color Option', 'shopglut' ),
+			'title' => __( 'Row Colors', 'shopglut' ),
 			'options' => array(
-				'body-same-color' => __( 'Body Same Color', 'shopglut' ),
-				'body-oddeven-color' => __( 'Body Odd Even Color', 'shopglut' ),
+				'body-same-color' => __( 'Every row the same', 'shopglut' ),
+				'body-oddeven-color' => __( 'Two colors in turn', 'shopglut' ),
 			),
 			'default' => 'body-same-color',
 		),
@@ -1403,7 +1401,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-page-body-color',
 			'type' => 'color',
 			'title' => __( 'Table Body Color', 'shopglut' ),
-			'default' => '#fff',
+			'default' => '',
 			'dependency' => array( 'wishlist-page-body-color-choice', '==', 'body-same-color' ),
 		),
 
@@ -1411,13 +1409,13 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-page-body-hover-color',
 			'type' => 'color',
 			'title' => __( 'Table Body Hover Color', 'shopglut' ),
-			'default' => '#f1f1f1',
+			'default' => '',
 		),
 		array(
 			'id' => 'wishlist-page-body-odd-color',
 			'type' => 'color',
 			'title' => __( 'Body Odd Row Color', 'shopglut' ),
-			'default' => '#fff',
+			'default' => '',
 			'dependency' => array( 'wishlist-page-body-color-choice', '==', 'body-oddeven-color' ),
 		),
 
@@ -1425,47 +1423,40 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-page-body-even-color',
 			'type' => 'color',
 			'title' => __( 'Body Even Row Color', 'shopglut' ),
-			'default' => '#fff',
+			'default' => '',
 			'dependency' => array( 'wishlist-page-body-color-choice', '==', 'body-oddeven-color' ),
-		),
-
-		array(
-			'id' => 'wishlist-page-table-head-font-color',
-			'type' => 'color',
-			'title' => __( 'Table Head Font Color', 'shopglut' ),
-			'default' => '#fff',
 		),
 
 		array(
 			'id' => 'wishlist-page-table-body-font-color',
 			'type' => 'color',
 			'title' => __( 'Table Body Font Color', 'shopglut' ),
-			'default' => '#000',
+			'default' => '',
 		),
 
 		array(
 			'id' => 'wishlist-page-addtocart-button-color',
 			'type' => 'color',
 			'title' => __( 'Add to Cart Button Color', 'shopglut' ),
-			'default' => '#0073aa',
+			'default' => '#111827',
 		),
 		array(
 			'id' => 'wishlist-page-addtocart-button-font-color',
 			'type' => 'color',
 			'title' => __( 'Add to Cart Button Font Color', 'shopglut' ),
-			'default' => '#fff',
+			'default' => '#ffffff',
 		),
 		array(
 			'id' => 'wishlist-page-checkout-button-color',
 			'type' => 'color',
-			'title' => __( 'Button Checkout Color', 'shopglut' ),
-			'default' => '#0073aa',
+			'title' => __( '"Buy Now" Button Color', 'shopglut' ),
+			'default' => '#e11d48',
 		),
 		array(
 			'id' => 'wishlist-page-checkout-button-font-color',
 			'type' => 'color',
-			'title' => __( 'Button Checkout Font Color', 'shopglut' ),
-			'default' => '#fff',
+			'title' => __( '"Buy Now" Button Font Color', 'shopglut' ),
+			'default' => '#ffffff',
 		),
 
 	),
@@ -1480,13 +1471,13 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-product-button-color',
 			'type' => 'color',
 			'title' => __( "Wishlist Button Color", 'shopglut' ),
-			'default' => '#0073aa',
+			'default' => '#ffffff',
 		),
 		array(
 			'id' => 'wishlist-product-button-font-color',
 			'type' => 'color',
 			'title' => __( "Wishlist Button Font Color", 'shopglut' ),
-			'default' => '#fff',
+			'default' => '#1f2937',
 		),
 
 		array(
@@ -1494,85 +1485,36 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'dimensions',
 			'title' => __( 'Wishlist Button Width', 'shopglut' ),
 			'height' => false,
-			'default' => array(
-				'width' => '175',
-				'unit' => 'px',
-			),
+			'default' => array( 'unit' => 'px' ),
+			'desc' => __( 'Empty: as wide as its text. Not for the icon-only style.', 'shopglut' ),
 		),
 
 		array(
 			'id' => 'wishlist-product-button-padding',
 			'type' => 'spacing',
 			'title' => __( "Wishlist Button Padding", 'shopglut' ),
-			'default' => array(
-				'top' => '15',
-				'right' => '20',
-				'bottom' => '15',
-				'left' => '20',
-				'unit' => 'px',
-			),
+			'default' => array( 'unit' => 'px' ),
+			'desc' => __( 'Empty: the normal spacing. Not for the icon-only style.', 'shopglut' ),
 		),
 
 		array(
 			'id' => 'wishlist-product-button-margin',
 			'type' => 'spacing',
 			'title' => __( "Wishlist Button Margin", 'shopglut' ),
-			'default' => array(
-				'top' => '0',
-				'right' => '0',
-				'bottom' => '0',
-				'left' => '0',
-				'unit' => 'px',
-			),
+			'default' => array( 'unit' => 'px' ),
+			'desc' => __( 'Empty: the normal spacing.', 'shopglut' ),
 		),
 
 		array(
 			'id' => 'wishlist-product-icon-color',
 			'type' => 'color',
 			'title' => __( "Wishlist Icon Color", 'shopglut' ),
-			'default' => '#fff',
+			'default' => '#e11d48',
 		),
 
 		
-		// array(
-		// 	'id' => 'wishlist-product-movelist-button-width',
-		// 	'type' => 'dimensions',
-		// 	'pro' => 'https://www.appglut.com/plugin/wishglut',
-		// 	'title' => __( 'Movelist Button Width', 'shopglut' ),
-		// 	'height' => false,
-		// 	'default' => array(
-		// 		'width' => '125',
-		// 		'unit' => 'px',
-		// 	),
-		// ),
 
-		// array(
-		// 	'id' => 'wishlist-product-move-button-padding',
-		// 	'type' => 'spacing',
-		// 	'pro' => 'https://www.appglut.com/plugin/wishglut',
-		// 	'title' => __( "Move List Button Padding", 'shopglut' ),
-		// 	'default' => array(
-		// 		'top' => '15',
-		// 		'right' => '20',
-		// 		'bottom' => '15',
-		// 		'left' => '20',
-		// 		'unit' => 'px',
-		// 	),
-		// ),
 
-		// array(
-		// 	'id' => 'wishlist-product-move-button-margin',
-		// 	'type' => 'spacing',
-		// 	'pro' => 'https://www.appglut.com/plugin/wishglut',
-		// 	'title' => __( "Move List Button Margin", 'shopglut' ),
-		// 	'default' => array(
-		// 		'top' => '0',
-		// 		'right' => '0',
-		// 		'bottom' => '0',
-		// 		'left' => '0',
-		// 		'unit' => '0',
-		// 	),
-		// ),
 
 	),
 ) );
@@ -1586,13 +1528,13 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-shop-button-color',
 			'type' => 'color',
 			'title' => __( "Wishlist Button Color", 'shopglut' ),
-			'default' => '#0073aa',
+			'default' => '#ffffff',
 		),
 		array(
 			'id' => 'wishlist-shop-button-text-color',
 			'type' => 'color',
 			'title' => __( "Wishlist Button Font Color", 'shopglut' ),
-			'default' => '#fff',
+			'default' => '#1f2937',
 		),
 
 		array(
@@ -1600,41 +1542,29 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'dimensions',
 			'title' => __( 'Wishlist Button Width', 'shopglut' ),
 			'height' => false,
-			'default' => array(
-				'width' => '175',
-				'unit' => 'px',
-			),
+			'default' => array( 'unit' => 'px' ),
+			'desc' => __( 'Empty: as wide as its text. Not for the icon-only style.', 'shopglut' ),
 		),
 
 		array(
 			'id' => 'wishlist-shop-button-padding',
 			'type' => 'spacing',
 			'title' => __( "Wishlist Button Padding", 'shopglut' ),
-			'default' => array(
-				'top' => '15',
-				'right' => '20',
-				'bottom' => '15',
-				'left' => '20',
-				'unit' => 'px',
-			),
+			'default' => array( 'unit' => 'px' ),
+			'desc' => __( 'Empty: the normal spacing. Not for the icon-only style.', 'shopglut' ),
 		),
 		array(
 			'id' => 'wishlist-shop-button-margin',
 			'type' => 'spacing',
 			'title' => __( "Wishlist Button Margin", 'shopglut' ),
-			'default' => array(
-				'top' => '0',
-				'right' => '0',
-				'bottom' => '0',
-				'left' => '0',
-				'unit' => 'px',
-			),
+			'default' => array( 'unit' => 'px' ),
+			'desc' => __( 'Empty: the normal spacing.', 'shopglut' ),
 		),
 		array(
 			'id' => 'wishlist-shop-icon-color',
 			'type' => 'color',
 			'title' => __( "Wishlist Icon Color", 'shopglut' ),
-			'default' => '#fff',
+			'default' => '#e11d48',
 		),
 		
 		
@@ -1651,13 +1581,13 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-archive-button-color',
 			'type' => 'color',
 			'title' => __( "Wishlist Button Color", 'shopglut' ),
-			'default' => '#0073aa',
+			'default' => '#ffffff',
 		),
 		array(
 			'id' => 'wishlist-archive-button-text-color',
 			'type' => 'color',
 			'title' => __( "Wishlist Button Font Color", 'shopglut' ),
-			'default' => '#fff',
+			'default' => '#1f2937',
 		),
 
 		array(
@@ -1665,10 +1595,8 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'dimensions',
 			'title' => __( 'Wishlist Button Width', 'shopglut' ),
 			'height' => false,
-			'default' => array(
-				'width' => '175',
-				'unit' => 'px',
-			),
+			'default' => array( 'unit' => 'px' ),
+			'desc' => __( 'Empty: as wide as its text. Not for the icon-only style.', 'shopglut' ),
 		),
 
 
@@ -1676,31 +1604,21 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-archive-button-padding',
 			'type' => 'spacing',
 			'title' => __( "Wishlist Button Padding", 'shopglut' ),
-			'default' => array(
-				'top' => '15',
-				'right' => '20',
-				'bottom' => '15',
-				'left' => '20',
-				'unit' => 'px',
-			),
+			'default' => array( 'unit' => 'px' ),
+			'desc' => __( 'Empty: the normal spacing. Not for the icon-only style.', 'shopglut' ),
 		),
 		array(
 			'id' => 'wishlist-archive-button-margin',
 			'type' => 'spacing',
 			'title' => __( "Wishlist Button Margin", 'shopglut' ),
-			'default' => array(
-				'top' => '0',
-				'right' => '0',
-				'bottom' => '0',
-				'left' => '0',
-				'unit' => 'px',
-			),
+			'default' => array( 'unit' => 'px' ),
+			'desc' => __( 'Empty: the normal spacing.', 'shopglut' ),
 		),
 		array(
 			'id' => 'wishlist-archive-icon-color',
 			'type' => 'color',
 			'title' => __( "Wishlist Icon Color", 'shopglut' ),
-			'default' => '#fff',
+			'default' => '#e11d48',
 		),
 		
 	),
@@ -1713,17 +1631,17 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 	'fields' => array(
 
 		array(
+			'type' => 'notice',
+			'style' => 'info',
+			'content' => esc_html__( 'Leave a field empty to keep the normal look.', 'shopglut' ),
+		),
+
+		array(
 			'id' => 'social-share-container-margin',
 			'type' => 'spacing',
 			'title' => __( 'Share Container Margin', 'shopglut' ),
 			'subtitle' => __( 'Margin around the entire share buttons container', 'shopglut' ),
-			'default' => array(
-				'top' => '20',
-				'right' => '0',
-				'bottom' => '20',
-				'left' => '0',
-				'unit' => 'px',
-			),
+			'default' => array( 'unit' => 'px' ),
 		),
 
 		array(
@@ -1731,13 +1649,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'spacing',
 			'title' => __( 'Share Container Padding', 'shopglut' ),
 			'subtitle' => __( 'Padding inside the share buttons container', 'shopglut' ),
-			'default' => array(
-				'top' => '15',
-				'right' => '15',
-				'bottom' => '15',
-				'left' => '15',
-				'unit' => 'px',
-			),
+			'default' => array( 'unit' => 'px' ),
 		),
 
 		array(
@@ -1745,7 +1657,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'color',
 			'title' => __( 'Share Title Color', 'shopglut' ),
 			'subtitle' => __( 'Color of the "Share Wishlist:" text', 'shopglut' ),
-			'default' => '#333333',
+			'default' => '',
 		),
 
 		array(
@@ -1754,22 +1666,15 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'title' => __( 'Share Title Font Size', 'shopglut' ),
 			'height' => false,
 			'width_icon' => 'T',
-			'default' => array(
-				'width' => '16',
-				'unit' => 'px',
-			),
+			'default' => array( 'unit' => 'px' ),
 		),
 
 		array(
 			'id' => 'social-share-button-size',
 			'type' => 'dimensions',
-			'title' => __( 'Share Button Size', 'shopglut' ),
-			'subtitle' => __( 'Width and height of each share button', 'shopglut' ),
-			'default' => array(
-				'width' => '40',
-				'height' => '40',
-				'unit' => 'px',
-			),
+			'title' => __( 'Smallest Button Size', 'shopglut' ),
+			'subtitle' => __( 'Least width and height of each share button', 'shopglut' ),
+			'default' => array( 'unit' => 'px' ),
 		),
 
 		array(
@@ -1778,10 +1683,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'title' => __( 'Button Spacing', 'shopglut' ),
 			'subtitle' => __( 'Space between share buttons', 'shopglut' ),
 			'height' => false,
-			'default' => array(
-				'width' => '8',
-				'unit' => 'px',
-			),
+			'default' => array( 'unit' => 'px' ),
 		),
 
 		array(
@@ -1790,67 +1692,64 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'title' => __( 'Button Border Radius', 'shopglut' ),
 			'subtitle' => __( 'Rounded corners for share buttons', 'shopglut' ),
 			'height' => false,
-			'default' => array(
-				'width' => '5',
-				'unit' => 'px',
-			),
+			'default' => array( 'unit' => 'px' ),
 		),
 
 		array(
 			'id' => 'social-share-facebook-color',
 			'type' => 'color',
 			'title' => __( 'Facebook Button Color', 'shopglut' ),
-			'default' => '#1877f2',
+			'default' => '',
 		),
 
 		array(
 			'id' => 'social-share-twitter-color',
 			'type' => 'color',
-			'title' => __( 'Twitter Button Color', 'shopglut' ),
-			'default' => '#1da1f2',
+			'title' => __( 'X (Twitter) Button Color', 'shopglut' ),
+			'default' => '',
 		),
 
 		array(
 			'id' => 'social-share-whatsapp-color',
 			'type' => 'color',
 			'title' => __( 'WhatsApp Button Color', 'shopglut' ),
-			'default' => '#25d366',
+			'default' => '',
 		),
 
 		array(
 			'id' => 'social-share-pinterest-color',
 			'type' => 'color',
 			'title' => __( 'Pinterest Button Color', 'shopglut' ),
-			'default' => '#bd081c',
+			'default' => '',
 		),
 
 		array(
 			'id' => 'social-share-linkedin-color',
 			'type' => 'color',
 			'title' => __( 'LinkedIn Button Color', 'shopglut' ),
-			'default' => '#0077b5',
+			'default' => '',
 		),
 
 		array(
 			'id' => 'social-share-telegram-color',
 			'type' => 'color',
 			'title' => __( 'Telegram Button Color', 'shopglut' ),
-			'default' => '#0088cc',
+			'default' => '',
 		),
 
 		array(
 			'id' => 'social-share-email-color',
 			'type' => 'color',
 			'title' => __( 'Email Button Color', 'shopglut' ),
-			'default' => '#666666',
+			'default' => '',
 		),
 
 		array(
 			'id' => 'social-share-icon-color',
 			'type' => 'color',
-			'title' => __( 'Icon Color', 'shopglut' ),
-			'subtitle' => __( 'Color of the icons inside share buttons', 'shopglut' ),
-			'default' => '#ffffff',
+			'title' => __( 'Button Text Color', 'shopglut' ),
+			'subtitle' => __( 'Text color of the social network buttons', 'shopglut' ),
+			'default' => '',
 		),
 
 		array(
@@ -1861,7 +1760,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'min' => 0,
 			'max' => 100,
 			'step' => 5,
-			'default' => 80,
+			'default' => '',
 		),
 
 	),
@@ -1872,26 +1771,32 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 	'title' => __( 'Menu Counter Styling', 'shopglut' ),
 	'fields' => array(
 
+		array(
+			'type' => 'notice',
+			'style' => 'info',
+			'content' => esc_html__( 'Leave a field empty to keep the look of your theme. These styles apply to the counter in the menu and to the counter shortcode and block.', 'shopglut' ),
+		),
+
 		// Basic Colors
 		array(
 			'id' => 'wishlist-page-menu-button-text-color',
 			'type' => 'color',
 			'title' => __( 'Menu Button Text Color', 'shopglut' ),
-			'default' => '#000000',
+			'default' => '',
 		),
 
 		array(
 			'id' => 'wishlist-page-menu-button-icon-color',
 			'type' => 'color',
 			'title' => __( 'Menu Button Icon Color', 'shopglut' ),
-			'default' => '#000000',
+			'default' => '',
 		),
 
 		array(
 			'id' => 'wishlist-page-menu-button-background-color',
 			'type' => 'color',
 			'title' => __( 'Menu Button Background Color', 'shopglut' ),
-			'default' => '#ffffff',
+			'default' => '',
 		),
 
 		// Counter Bubble Colors
@@ -1899,7 +1804,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-page-menu-counter-bubble-bg-color',
 			'type' => 'color',
 			'title' => __( 'Counter Bubble Background Color', 'shopglut' ),
-			'default' => '#ff4444',
+			'default' => '#e11d48',
 		),
 
 		array(
@@ -1914,12 +1819,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-page-menu-button-text-margin',
 			'type' => 'spacing',
 			'title' => __( 'Menu Button Margin', 'shopglut' ),
-			'default' => array(
-				'top' => '5',
-				'right' => '5',
-				'bottom' => '5',
-				'left' => '5',
-			),
+			'default' => array( 'unit' => 'px' ),
 			'units' => array( 'px', 'em', 'rem', '%' ),
 		),
 
@@ -1927,12 +1827,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-page-menu-button-padding',
 			'type' => 'spacing',
 			'title' => __( 'Menu Button Padding', 'shopglut' ),
-			'default' => array(
-				'top' => '8',
-				'right' => '12',
-				'bottom' => '8',
-				'left' => '12',
-			),
+			'default' => array( 'unit' => 'px' ),
 			'units' => array( 'px', 'em', 'rem' ),
 		),
 
@@ -1942,7 +1837,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'slider',
 			'title' => __( 'Menu Button Font Size', 'shopglut' ),
 			'desc' => __( 'Font size for the wishlist menu button text', 'shopglut' ),
-			'default' => 14,
+			'default' => '',
 			'min' => 10,
 			'max' => 24,
 			'step' => 1,
@@ -1955,13 +1850,14 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'title' => __( 'Menu Button Font Weight', 'shopglut' ),
 			'desc' => __( 'Font weight for the wishlist menu button text', 'shopglut' ),
 			'options' => array(
+				'' => __( 'As in the theme', 'shopglut' ),
 				'300' => __( 'Light (300)', 'shopglut' ),
 				'400' => __( 'Normal (400)', 'shopglut' ),
 				'500' => __( 'Medium (500)', 'shopglut' ),
 				'600' => __( 'Semi Bold (600)', 'shopglut' ),
 				'700' => __( 'Bold (700)', 'shopglut' ),
 			),
-			'default' => '500',
+			'default' => '',
 		),
 
 		array(
@@ -1969,7 +1865,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'slider',
 			'title' => __( 'Menu Icon Size', 'shopglut' ),
 			'desc' => __( 'Size for the wishlist menu icon', 'shopglut' ),
-			'default' => 16,
+			'default' => '',
 			'min' => 12,
 			'max' => 32,
 			'step' => 1,
@@ -1982,7 +1878,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'slider',
 			'title' => __( 'Menu Button Border Radius', 'shopglut' ),
 			'desc' => __( 'Border radius for the wishlist menu button', 'shopglut' ),
-			'default' => 4,
+			'default' => '',
 			'min' => 0,
 			'max' => 50,
 			'step' => 1,
@@ -1994,7 +1890,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'slider',
 			'title' => __( 'Menu Button Border Width', 'shopglut' ),
 			'desc' => __( 'Border width for the wishlist menu button', 'shopglut' ),
-			'default' => 0,
+			'default' => '',
 			'min' => 0,
 			'max' => 5,
 			'step' => 1,
@@ -2006,8 +1902,8 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'color',
 			'title' => __( 'Menu Button Border Color', 'shopglut' ),
 			'desc' => __( 'Border color for the wishlist menu button', 'shopglut' ),
-			'default' => '#cccccc',
-			'dependency' => array( 'wishlist-page-menu-button-border-width', '!=', '0' ),
+			'default' => '',
+			'dependency' => array( 'wishlist-page-menu-button-border-width', 'any', '1,2,3,4,5' ),
 		),
 
 		// Gap between elements
@@ -2016,7 +1912,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'slider',
 			'title' => __( 'Elements Gap', 'shopglut' ),
 			'desc' => __( 'Gap between icon, text and counter bubble', 'shopglut' ),
-			'default' => 8,
+			'default' => '',
 			'min' => 0,
 			'max' => 20,
 			'step' => 1,
@@ -2028,21 +1924,21 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'id' => 'wishlist-page-menu-button-hover-bg-color',
 			'type' => 'color',
 			'title' => __( 'Menu Button Hover Background', 'shopglut' ),
-			'default' => '#f5f5f5',
+			'default' => '',
 		),
 
 		array(
 			'id' => 'wishlist-page-menu-button-hover-text-color',
 			'type' => 'color',
 			'title' => __( 'Menu Button Hover Text Color', 'shopglut' ),
-			'default' => '#000000',
+			'default' => '',
 		),
 
 		array(
 			'id' => 'wishlist-page-menu-button-hover-icon-color',
 			'type' => 'color',
 			'title' => __( 'Menu Button Hover Icon Color', 'shopglut' ),
-			'default' => '#000000',
+			'default' => '',
 		),
 
 		// Animation Settings
@@ -2051,7 +1947,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'slider',
 			'title' => __( 'Hover Transition Duration', 'shopglut' ),
 			'desc' => __( 'Duration of hover transition effect in milliseconds', 'shopglut' ),
-			'default' => 300,
+			'default' => '',
 			'min' => 100,
 			'max' => 1000,
 			'step' => 50,
@@ -2063,7 +1959,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'switcher',
 			'title' => __( 'Enable Hover Transform', 'shopglut' ),
 			'desc' => __( 'Enable slight upward movement on hover', 'shopglut' ),
-			'default' => true,
+			'default' => false,
 		),
 
 		// Counter Bubble Advanced Settings
@@ -2072,7 +1968,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'slider',
 			'title' => __( 'Counter Bubble Font Size', 'shopglut' ),
 			'desc' => __( 'Font size for the counter bubble text', 'shopglut' ),
-			'default' => 12,
+			'default' => '',
 			'min' => 8,
 			'max' => 18,
 			'step' => 1,
@@ -2084,7 +1980,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'type' => 'slider',
 			'title' => __( 'Counter Bubble Min Width', 'shopglut' ),
 			'desc' => __( 'Minimum width for the counter bubble', 'shopglut' ),
-			'default' => 18,
+			'default' => '',
 			'min' => 16,
 			'max' => 30,
 			'step' => 1,
@@ -2092,40 +1988,6 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 		),
 
 		// Visibility Settings
-		array(
-			'id' => 'wishlist-page-menu-button-show-text',
-			'type' => 'switcher',
-			'title' => __( 'Show Menu Button Text', 'shopglut' ),
-			'desc' => __( 'Display text alongside the wishlist icon', 'shopglut' ),
-			'default' => false,
-		),
-
-		array(
-			'id' => 'wishlist-page-menu-button-text',
-			'type' => 'text',
-			'title' => __( 'Menu Button Text', 'shopglut' ),
-			'desc' => __( 'Custom text for the wishlist menu button', 'shopglut' ),
-			'default' => __( 'Wishlist', 'shopglut' ),
-			'dependency' => array( 'wishlist-page-menu-button-show-text', '==', 'true' ),
-		),
-
-		array(
-			'id' => 'wishlist-page-menu-button-show-counter',
-			'type' => 'switcher',
-			'title' => __( 'Show Counter Bubble', 'shopglut' ),
-			'desc' => __( 'Display counter bubble with wishlist item count', 'shopglut' ),
-			'default' => true,
-		),
-
-		array(
-			'id' => 'wishlist-page-menu-button-hide-empty-counter',
-			'type' => 'switcher',
-			'title' => __( 'Hide Counter When Empty', 'shopglut' ),
-			'desc' => __( 'Hide counter bubble when wishlist is empty', 'shopglut' ),
-			'default' => true,
-			'dependency' => array( 'wishlist-page-menu-button-show-counter', '==', 'true' ),
-		),
-
 	),
 ) );
 
@@ -2210,3 +2072,14 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 // Allow pro plugin to add settings
 
 do_action( 'wishglut_wishlist_pro_settings', $AGWISHGLUT_WISHLIST_OPTIONS );  // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+
+// Copy wishlists of other plugins: text and links only, nothing here is saved.
+ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
+	'id' => 'import_tab',
+	'title' => __( 'Import', 'shopglut' ),
+	'icon' => 'fa fa-download',
+	'fields' => array(
+		array( 'type' => 'subheading', 'content' => esc_html__( 'Import from another wishlist plugin', 'shopglut' ) ),
+		array( 'type' => 'content', 'content' => class_exists( 'ShopGlut_Wishlist_Import' ) ? ShopGlut_Wishlist_Import::html() : '' ),
+	),
+) );

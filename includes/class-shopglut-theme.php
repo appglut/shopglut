@@ -637,12 +637,12 @@ class ShopGlut_Theme {
 	/**
 	 * Saved products of the visitor, for a theme's header or menu link.
 	 *
-	 * @return int|null Null when the Wishlist module is off, so the theme leaves its link out.
+	 * @return int|null Null when the Wishlist module or its header counter is off, so the theme leaves its link out.
 	 */
 	public static function wishlist_count() {
 		if ( ! shopglut_module_enabled( 'wishlist' ) || empty( $GLOBALS['shopglut_wishlist'] ) ) {
 			return null;
 		}
-		return count( $GLOBALS['shopglut_wishlist']->items() );
+		return $GLOBALS['shopglut_wishlist']->in_header() ? count( $GLOBALS['shopglut_wishlist']->all_ids() ) : null;
 	}
 }

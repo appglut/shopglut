@@ -83,6 +83,7 @@ class ShopGlut_Wishlist {
 			add_action( 'wp_ajax_nopriv_shopglut_wishlist_' . $action, array( $this, 'ajax_' . $action ) );
 		}
 		add_action( 'wp_login', array( $this, 'merge_on_login' ), 10, 2 );
+		add_action( 'woocommerce_created_customer', array( $this, 'merge_on_register' ) );
 		add_action( 'admin_init', array( $this, 'ensure_page' ) );
 
 		add_shortcode( 'shopglut_wishlist', array( $this, 'page_shortcode' ) );
@@ -107,6 +108,7 @@ class ShopGlut_Wishlist {
 		if ( $this->theme_switch( 'account_tab', $this->on( 'wishlist-page-account-page', true ) ) ) {
 			add_action( 'init', array( $this, 'account_endpoint' ) );
 			add_filter( 'woocommerce_get_query_vars', array( $this, 'account_query_var' ) );
+			add_action( 'parse_request', array( $this, 'share_link_request' ), 5 );
 			add_filter( 'woocommerce_account_menu_items', array( $this, 'account_menu_item' ) );
 			add_filter( 'woocommerce_endpoint_' . $this->endpoint() . '_title', array( $this, 'account_title' ) );
 			add_action( 'woocommerce_account_' . $this->endpoint() . '_endpoint', array( $this, 'account_content' ) );
@@ -190,13 +192,23 @@ class ShopGlut_Wishlist {
 	}
 
 	/**
+	 * Whether the current visitor can save products now: allowed, and logged in when that is required.
+	 *
+	 * @return bool
+	 */
+	public function can_save() {
+		return $this->can_use() && ( is_user_logged_in() || ! $this->on( 'wishlist-require-login', false ) );
+	}
+
+	/**
 	 * Wishlist page ID (the chosen page, or the one ShopGlut created).
 	 *
 	 * @return int
 	 */
 	private function page_id() {
 		$id = (int) $this->opt( 'wishlist-general-page', 0 );
-		return $id ? $id : (int) get_option( self::PAGE, 0 );
+		// A chosen page that was deleted or unpublished: use the page ShopGlut created.
+		return $id && 'publish' === get_post_status( $id ) ? $id : (int) get_option( self::PAGE, 0 );
 	}
 
 	/**
@@ -416,8 +428,14 @@ class ShopGlut_Wishlist {
 				}
 			);
 		}
+		// Browsers drop a cookie over 4 KB: leave out the oldest products instead of losing the whole list.
+		$value = wp_json_encode( $small );
+		while ( count( $small ) > 1 && strlen( rawurlencode( $value ) ) > 3900 ) {
+			unset( $small[ array_key_first( $small ) ] );
+			$value = wp_json_encode( $small );
+		}
 		$days = max( 1, (int) $this->opt( 'wishlist-guestlist-deletetime', 15 ) );
-		$this->set_cookie( wp_json_encode( $small ), time() + $days * DAY_IN_SECONDS );
+		$this->set_cookie( $value, time() + $days * DAY_IN_SECONDS );
 	}
 
 	/**
@@ -490,15 +508,16 @@ class ShopGlut_Wishlist {
 	 *
 	 * @param int    $id   Product or variation.
 	 * @param string $list List.
+	 * @param array  $item Optional: the item to put back (undo).
 	 * @return bool Whether it was added.
 	 */
-	public function add( $id, $list = '' ) {
+	public function add( $id, $list = '', $item = array() ) {
 		$items = $this->items( $list );
 		if ( isset( $items[ $id ] ) ) {
 			return false;
 		}
 		$was          = $this->has( $id );
-		$items[ $id ] = self::new_item( wc_get_product( $id ) );
+		$items[ $id ] = $item ? $item : self::new_item( wc_get_product( $id ) );
 		$this->store( $items, $list );
 		if ( ! $was ) {
 			self::bump( $id, 1 );
@@ -574,10 +593,25 @@ class ShopGlut_Wishlist {
 		foreach ( $guest as $id => $item ) {
 			if ( ! isset( $items[ $id ] ) ) {
 				$items[ $id ] = $item;
+			} else {
+				self::bump( $id, -1 ); // Counted twice until now: once as a guest, once in the account.
 			}
 		}
 		self::save_user_items( $user->ID, $items );
 		$this->set_cookie( '', time() - HOUR_IN_SECONDS );
+	}
+
+	/**
+	 * Merge a guest list into an account the guest just created (WooCommerce logs them in without wp_login).
+	 *
+	 * @param int $user_id New customer.
+	 * @return void
+	 */
+	public function merge_on_register( $user_id ) {
+		$user = get_userdata( $user_id );
+		if ( $user && ! is_user_logged_in() ) {
+			$this->merge_on_login( $user->user_login, $user );
+		}
 	}
 
 	/**
@@ -620,30 +654,38 @@ class ShopGlut_Wishlist {
 				continue;
 			}
 			$ids = array_filter( array( (int) $line->get_variation_id(), (int) $line->get_product_id() ) );
+			$found = false;
+			$gone  = array();
 			foreach ( $lists as $list ) {
 				$items = self::user_items( $user_id, $list );
 				$hit   = array_intersect( $ids, array_keys( $items ) );
 				if ( ! $hit ) {
 					continue;
 				}
-				update_post_meta( (int) $line->get_product_id(), self::SOLD, (int) get_post_meta( (int) $line->get_product_id(), self::SOLD, true ) + (int) $line->get_quantity() );
-				/**
-				 * A wishlisted item was bought.
-				 *
-				 * @param int      $product_id Product or variation.
-				 * @param int      $user_id    Buyer.
-				 * @param WC_Order $order      Order.
-				 * @param string   $list       List.
-				 */
-				do_action( 'shopglut_wishlist_item_bought', (int) reset( $hit ), $user_id, $order, $list );
-				if ( $remove ) {
-					foreach ( $hit as $id ) {
-						unset( $items[ $id ] );
-						self::bump( $id, -1 );
-					}
-					self::save_user_items( $user_id, $items, $list );
+				if ( ! $found ) { // One sale, however many lists the product is in.
+					$found = true;
+					update_post_meta( (int) $line->get_product_id(), self::SOLD, (int) get_post_meta( (int) $line->get_product_id(), self::SOLD, true ) + (int) $line->get_quantity() );
+					/**
+					 * A wishlisted item was bought.
+					 *
+					 * @param int      $product_id Product or variation.
+					 * @param int      $user_id    Buyer.
+					 * @param WC_Order $order      Order.
+					 * @param string   $list       List.
+					 */
+					do_action( 'shopglut_wishlist_item_bought', (int) reset( $hit ), $user_id, $order, $list );
 				}
-				break;
+				if ( ! $remove ) {
+					break;
+				}
+				foreach ( $hit as $id ) {
+					unset( $items[ $id ] );
+					$gone[ $id ] = $id;
+				}
+				self::save_user_items( $user_id, $items, $list );
+			}
+			foreach ( $gone as $id ) {
+				self::bump( $id, -1 );
 			}
 		}
 	}
@@ -691,6 +733,23 @@ class ShopGlut_Wishlist {
 	}
 
 	/**
+	 * The item "Undo" puts back, with its date, price, quantity and note.
+	 *
+	 * @return array Item, or an empty array.
+	 */
+	private function undo_item() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- checked in check_request(); decoded and cleaned in normalize().
+		$item = isset( $_POST['item'] ) ? json_decode( wp_unslash( $_POST['item'] ), true ) : null;
+		if ( ! is_array( $item ) || empty( $item['t'] ) ) {
+			return array();
+		}
+		$item      = self::normalize( array( 1 => $item ) )[1];
+		$item['t'] = min( time(), $item['t'] );
+		$item['n'] = mb_substr( $item['n'], 0, 300 );
+		return $item;
+	}
+
+	/**
 	 * AJAX: add, remove or toggle a product.
 	 *
 	 * @return void
@@ -725,8 +784,9 @@ class ShopGlut_Wishlist {
 		if ( 'toggle' === $mode && ! $in && $this->has( $product_id ) ) {
 			$added = false; // In another list: a button press means "remove".
 		}
+		$before = $in ? $items[ $product_id ] : array();
 		if ( $added ) {
-			$this->add( $product_id, $list );
+			$this->add( $product_id, $list, $this->undo_item() );
 		} elseif ( 'toggle' === $mode ) {
 			$this->remove_everywhere( $product_id ); // A button press removes it from every list.
 		} else {
@@ -741,6 +801,7 @@ class ShopGlut_Wishlist {
 				'id'      => $product_id,
 				'in_any'  => $this->has( $product_id ),
 				'count'   => count( $this->all_ids() ),
+				'item'    => $added ? null : $before,
 				'message' => self::placeholders( $text, $product ),
 			)
 		);
@@ -822,6 +883,7 @@ class ShopGlut_Wishlist {
 		$added  = array();
 		$failed = array();
 		$remove = 'account' === $context ? $this->on( 'wishlist-account-remove-if-add-to-cart', true ) : false;
+		$gone   = $remove || $this->on( 'wishlist-remove-if-add-to-cart', false ); // The second is done by remove_after_add_to_cart().
 		$stored = $this->items( $list );
 		foreach ( array_values( $ids ) as $i => $id ) {
 			$product = wc_get_product( $id );
@@ -872,7 +934,7 @@ class ShopGlut_Wishlist {
 			array(
 				'added'    => $added,
 				'failed'   => $failed,
-				'removed'  => $remove ? $added : array(),
+				'removed'  => $gone ? $added : array(),
 				'count'    => count( $this->all_ids() ),
 				'message'  => $message,
 				'redirect' => $redirect,
@@ -945,6 +1007,17 @@ class ShopGlut_Wishlist {
 					$this->single_button( $position );
 				},
 				$hook[1]
+			);
+		}
+		// WooCommerce prints no cart form for a product that is sold out or has no price: the button goes in its place.
+		foreach ( array( 'simple', 'external', 'grouped', 'variable' ) as $type ) {
+			add_action(
+				'woocommerce_' . $type . '_add_to_cart',
+				function () {
+					$this->single_button( 'before-cart' );
+					$this->single_button( 'after-cart' );
+				},
+				40
 			);
 		}
 		// Block themes: the summary hooks do not run, so the title, price, meta and gallery blocks carry the button.
@@ -1320,8 +1393,8 @@ class ShopGlut_Wishlist {
 		$style    = $on_image ? 'only-icon' : ( $set['style'] ?? $this->opt( $p . 'option', 'button-with-icon' ) );
 		$text     = (string) ( $set['button_text'] ?? $this->opt( $p . 'button-text', __( 'Add to wishlist', 'shopglut' ) ) );
 		$text_in  = (string) ( $set['added_text'] ?? $this->opt( $p . 'button-text-after-added', __( 'In your wishlist', 'shopglut' ) ) );
-		$icon     = $this->icon_html( (string) $this->opt( $p . 'icon', 'fa-regular fa-heart' ), 'wishlist-custom-icon', 'off' );
-		$icon_in  = $this->icon_html( (string) $this->opt( $p . 'added-icon', 'fa-solid fa-heart' ), 'wishlist-custom-icon-added', 'on' );
+		$icon     = $this->icon_html( (string) $this->opt( $p . 'icon', 'heart' ), 'wishlist-custom-icon', 'off' );
+		$icon_in  = $this->icon_html( (string) $this->opt( $p . 'added-icon', 'heart-solid' ), 'wishlist-custom-icon-added', 'on' );
 		$icon_pos = $set['icon_position'] ?? $this->opt( $p . 'icon-position', 'text-left' );
 		$second   = $this->opt( $p . 'second-click', 'remove-wishlist' );
 		$product  = wc_get_product( $product_id );
@@ -1412,11 +1485,49 @@ class ShopGlut_Wishlist {
 		if ( '' !== $url ) {
 			return '<span class="shopglut-ic shopglut-wl-ic shopglut-wl-ic--' . esc_attr( $state ) . ' shopglut-wl-ic--img"><img src="' . esc_url( $url ) . '" alt="" width="18" height="18"></span>';
 		}
-		// A saved icon that is not Font Awesome (old Dashicons values) would draw a check mark: use the heart.
-		if ( false === strpos( $classes, 'fa-' ) ) {
-			$classes = 'fa-solid fa-heart';
+		return self::icon( $classes, 'shopglut-wl-ic shopglut-wl-ic--' . $state, 'on' === $state ? 'heart-solid' : 'heart' );
+	}
+
+	/**
+	 * An icon of the settings picker.
+	 *
+	 * @param string $value    Saved value.
+	 * @param string $class    Extra classes.
+	 * @param string $fallback Icon for an empty or unknown value.
+	 * @return string
+	 */
+	private static function icon( $value, $class = '', $fallback = 'heart' ) {
+		static $icons = null;
+		if ( null === $icons ) {
+			$icons = require dirname( __DIR__ ) . '/settings/icons.php';
 		}
-		return shopglut_fa_icon( $classes, 'shopglut-wl-ic shopglut-wl-ic--' . $state );
+		$key = self::icon_key( $value, $fallback, $icons );
+		return '<span class="shopglut-ic shopglut-ic-' . esc_attr( $key ) . ( $class ? ' ' . esc_attr( $class ) : '' ) . '" aria-hidden="true">' . $icons[ $key ]['svg'] . '</span>';
+	}
+
+	/**
+	 * Key of an icon. Older versions saved Font Awesome classes ("fa-regular fa-heart") or Dashicons.
+	 *
+	 * @param string $value    Saved value.
+	 * @param string $fallback Icon for an empty or unknown value.
+	 * @param array  $icons    Icons.
+	 * @return string
+	 */
+	public static function icon_key( $value, $fallback, $icons ) {
+		$value = (string) $value;
+		if ( isset( $icons[ $value ] ) ) {
+			return $value;
+		}
+		if ( preg_match( '/\bfa-(?!solid\b|regular\b|brands\b)([a-z0-9-]+)/', $value, $m ) ) {
+			$solid = false === strpos( $value, 'fa-regular' ) && 'heart' !== $fallback;
+			if ( $solid && isset( $icons[ $m[1] . '-solid' ] ) ) {
+				return $m[1] . '-solid';
+			}
+			if ( isset( $icons[ $m[1] ] ) ) {
+				return $m[1];
+			}
+		}
+		return $fallback;
 	}
 
 	/**
@@ -1442,18 +1553,44 @@ class ShopGlut_Wishlist {
 	 * @return string
 	 */
 	private function counter( $class = '' ) {
+		if ( ! $this->can_use() ) {
+			return '';
+		}
 		$count     = count( $this->all_ids() );
 		$show_text = $this->on( 'wishlist-page-menu-button-show-text', false );
-		$text      = (string) $this->opt( 'wishlist-page-menu-button-text', $this->opt( 'wishlist-menu-btn-text', __( 'Wishlist', 'shopglut' ) ) );
+		$text      = (string) $this->opt( 'wishlist-menu-btn-text', __( 'Wishlist', 'shopglut' ) );
 		$hide      = $this->on( 'wishlist-page-menu-button-hide-empty-counter', false ) && ! $count;
 		$bubble    = $this->on( 'wishlist-page-menu-button-show-counter', true )
 			? '<span class="shopglut-wl-count"' . ( $this->on( 'wishlist-page-menu-button-hide-empty-counter', false ) ? ' data-hide-empty' : '' ) . ( $hide ? ' hidden' : '' ) . '>' . (int) $count . '</span>'
 			: '';
 		$mini = $this->opt( 'wishlist-mini', 'off' );
 		return '<a class="shopglut-wl-counter ' . esc_attr( $class ) . '" href="' . esc_url( $this->page_url() ) . '"' . ( 'off' !== $mini ? ' data-mini="' . esc_attr( $mini ) . '"' : '' ) . '>'
-			. shopglut_fa_icon( (string) $this->opt( 'wishlist-menu-btn-icon', 'fa-solid fa-heart' ) )
+			. self::icon( (string) $this->opt( 'wishlist-menu-btn-icon', 'heart' ) )
 			. ( $show_text ? '<span class="shopglut-wl-counter-text">' . esc_html( $text ) . '</span>' : '<span class="screen-reader-text">' . esc_html( $text ) . '</span>' )
 			. $bubble . '</a>';
+	}
+
+	/**
+	 * What the script changes in the wishlist link a theme draws in its own header: only what the store chose.
+	 *
+	 * @return array
+	 */
+	private function theme_counter() {
+		$icon = (string) $this->opt( 'wishlist-menu-btn-icon', 'heart' );
+		return array(
+			'icon'      => 'heart' === $icon ? '' : self::icon( $icon ),
+			'text'      => $this->on( 'wishlist-page-menu-button-show-text', false ) ? (string) $this->opt( 'wishlist-menu-btn-text', __( 'Wishlist', 'shopglut' ) ) : '',
+			'hideEmpty' => $this->on( 'wishlist-page-menu-button-hide-empty-counter', false ),
+		);
+	}
+
+	/**
+	 * Whether a theme may draw the wishlist link in its header: allowed for this visitor, and not switched off.
+	 *
+	 * @return bool
+	 */
+	public function in_header() {
+		return $this->can_use() && $this->on( 'wishlist-enable-menu-btn', true );
 	}
 
 	/**
@@ -1477,7 +1614,8 @@ class ShopGlut_Wishlist {
 		if ( empty( $args->theme_location ) || ! $locations || $args->theme_location !== $locations[0] ) {
 			return $items;
 		}
-		return $items . '<li class="menu-item shopglut-wl-menu-item">' . $this->counter() . '</li>';
+		$counter = $this->counter();
+		return '' !== $counter ? $items . '<li class="menu-item shopglut-wl-menu-item">' . $counter . '</li>' : $items;
 	}
 
 	/**
@@ -1488,7 +1626,7 @@ class ShopGlut_Wishlist {
 	 */
 	public function block_menu_item( $html ) {
 		static $done = false;
-		if ( $done || false === strpos( $html, 'wp-block-navigation__container' ) ) {
+		if ( $done || ! $this->can_use() || false === strpos( $html, 'wp-block-navigation__container' ) ) {
 			return $html;
 		}
 		$pos = strrpos( $html, '</ul>' );
@@ -1843,7 +1981,7 @@ class ShopGlut_Wishlist {
 		$atts    = shortcode_atts( array( 'context' => 'page' ), $atts );
 		$context = 'account' === $atts['context'] ? 'account' : 'page';
 		if ( ! is_user_logged_in() && $this->on( 'wishlist-require-login', false ) ) {
-			return '<div class="shopglut-wl-locked">' . shopglut_icon( 'lock' ) . '<p>' . esc_html__( 'Please log in to see your wishlist.', 'shopglut' ) . '</p><a class="button" href="' . esc_url( wc_get_page_permalink( 'myaccount' ) ) . '">' . esc_html( (string) $this->opt( 'wishlist-require-login-btn-text', __( 'Log in', 'shopglut' ) ) ) . '</a></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG.
+			return '<div class="shopglut-wl-locked"><p>' . esc_html__( 'Please log in to see your wishlist.', 'shopglut' ) . '</p><a class="button shopglut-wl-login" href="' . esc_url( wc_get_page_permalink( 'myaccount' ) ) . '">' . self::icon( (string) $this->opt( 'wishlist-require-login-btn-icon', 'lock' ), '', 'lock' ) . ' ' . esc_html( (string) $this->opt( 'wishlist-require-login-btn-text', __( 'Log in', 'shopglut' ) ) ) . '</a></div>';
 		}
 		if ( ! $this->can_use() ) {
 			return '<div class="shopglut-wl-locked"><p>' . esc_html__( 'The wishlist is not available for your account.', 'shopglut' ) . '</p></div>';
@@ -2042,18 +2180,20 @@ class ShopGlut_Wishlist {
 	 */
 	private function share_bar( $list = '' ) {
 		/**
-		 * Whether the share bar shows for a list (Pro: private lists have none).
+		 * Whether a list can be shared (Pro: not a private list). PDF and print stay: they are for the customer.
 		 *
 		 * @param bool   $show Show.
 		 * @param string $list List.
 		 */
-		if ( ! apply_filters( 'shopglut_wishlist_show_share', true, $list ) ) {
-			return;
-		}
+		$share = (bool) apply_filters( 'shopglut_wishlist_show_share', '' !== $list || $this->on( 'wishlist-enable-other-wishlist', true ), $list );
+		$copy  = $share && $this->on( 'wishlist-enable-copy-link', true );
+		$qr    = $share && $this->on( 'wishlist-enable-share-qr', true );
+		$pdf   = $this->on( 'wishlist-enable-pdf', true );
+		$print = $this->on( 'wishlist-enable-print-wish', true );
 		$url    = $this->share_url( $list );
 		$title  = get_bloginfo( 'name' ) . ' – ' . __( 'My wishlist', 'shopglut' );
 		$social = array();
-		if ( $this->on( 'enable-social-share', true ) ) {
+		if ( $share && $this->on( 'enable-social-share', true ) ) {
 			$nets = array(
 				'facebook'  => array( 'Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' . rawurlencode( $url ) ),
 				'twitter'   => array( 'X', 'https://twitter.com/intent/tweet?url=' . rawurlencode( $url ) . '&text=' . rawurlencode( (string) $this->opt( 'twitter-share-text', $title ) ) ),
@@ -2071,23 +2211,31 @@ class ShopGlut_Wishlist {
 				}
 			}
 		}
+		if ( ! $social && ! $copy && ! $qr && ! $pdf && ! $print ) {
+			return;
+		}
+		if ( $qr ) {
+			wp_enqueue_script( 'shopglut-qrcode' ); // On any page that shows the wishlist, My Account included.
+		}
 		?>
 		<div class="shopglut-wl-share">
-			<span class="shopglut-wl-share-title"><?php echo esc_html( (string) $this->opt( 'social-share-title', __( 'Share your wishlist', 'shopglut' ) ) ); ?></span>
+			<?php if ( $social || $copy || $qr ) : ?>
+				<span class="shopglut-wl-share-title"><?php echo esc_html( (string) $this->opt( 'social-share-title', __( 'Share your wishlist', 'shopglut' ) ) ); ?></span>
+			<?php endif; ?>
 			<div class="shopglut-wl-share-links">
 				<?php foreach ( $social as $key => $net ) : ?>
 					<a class="shopglut-wl-share-<?php echo esc_attr( $key ); ?>" href="<?php echo esc_url( $net[1] ); ?>" target="_blank" rel="noopener nofollow"><?php echo esc_html( $net[0] ); ?></a>
 				<?php endforeach; ?>
-				<?php if ( $this->on( 'wishlist-enable-copy-link', true ) ) : ?>
+				<?php if ( $copy ) : ?>
 					<button type="button" class="shopglut-wl-copy" data-url="<?php echo esc_url( $url ); ?>"><?php echo shopglut_icon( 'link' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php esc_html_e( 'Copy link', 'shopglut' ); ?></button>
 				<?php endif; ?>
-				<?php if ( $this->on( 'wishlist-enable-share-qr', true ) ) : ?>
+				<?php if ( $qr ) : ?>
 					<button type="button" class="shopglut-wl-qr-btn" data-url="<?php echo esc_url( $url ); ?>"><?php esc_html_e( 'QR code', 'shopglut' ); ?></button>
 				<?php endif; ?>
-				<?php if ( $this->on( 'wishlist-enable-pdf', true ) ) : ?>
+				<?php if ( $pdf ) : ?>
 					<a class="shopglut-wl-pdf" href="<?php echo esc_url( $this->pdf_url( $list ) ); ?>" rel="nofollow"><?php echo shopglut_icon( 'receipt' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php esc_html_e( 'PDF', 'shopglut' ); ?></a>
 				<?php endif; ?>
-				<?php if ( $this->on( 'wishlist-enable-print-wish', true ) ) : ?>
+				<?php if ( $print ) : ?>
 					<button type="button" class="shopglut-wl-print"><?php echo shopglut_icon( 'print' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php esc_html_e( 'Print', 'shopglut' ); ?></button>
 				<?php endif; ?>
 			</div>
@@ -2137,12 +2285,28 @@ class ShopGlut_Wishlist {
 	}
 
 	/**
+	 * A share link (?wishlist=key) is not the My Account tab, which has the same name by default.
+	 * WooCommerce would take it for the tab and send the visitor to the home page.
+	 *
+	 * @param WP $wp Request.
+	 * @return void
+	 */
+	public function share_link_request( $wp ) {
+		if ( ! empty( $_GET[ $this->endpoint() ] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only its presence.
+			unset( $wp->query_vars[ $this->endpoint() ] );
+		}
+	}
+
+	/**
 	 * Add the tab before Logout.
 	 *
 	 * @param array $items Menu items.
 	 * @return array
 	 */
 	public function account_menu_item( $items ) {
+		if ( ! $this->can_use() ) {
+			return $items;
+		}
 		$label = (string) $this->opt( 'wishlist-page-account-page-name', __( 'My Wishlist', 'shopglut' ) );
 		$out   = array();
 		foreach ( $items as $key => $text ) {
@@ -2187,7 +2351,7 @@ class ShopGlut_Wishlist {
 	 * @return void
 	 */
 	public function save_for_later_link( $cart_item, $key ) {
-		if ( ! is_cart() ) {
+		if ( ! is_cart() || ! $this->can_save() ) {
 			return;
 		}
 		$url = wp_nonce_url( add_query_arg( 'shopglut_save_later', rawurlencode( $key ), wc_get_cart_url() ), 'shopglut_save_later' );
@@ -2200,7 +2364,7 @@ class ShopGlut_Wishlist {
 	 * @return void
 	 */
 	public function save_for_later() {
-		if ( empty( $_GET['shopglut_save_later'] ) || ! function_exists( 'WC' ) || ! WC()->cart ) {
+		if ( empty( $_GET['shopglut_save_later'] ) || ! function_exists( 'WC' ) || ! WC()->cart || ! $this->can_save() ) {
 			return;
 		}
 		if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_key( wp_unslash( $_GET['_wpnonce'] ) ), 'shopglut_save_later' ) ) {
@@ -2571,12 +2735,8 @@ class ShopGlut_Wishlist {
 	public function enqueue() {
 		wp_enqueue_style( 'shopglut-wishlist', $this->url . 'frontend/assets/wishlist.css', array(), SHOPGLUT_VERSION );
 		wp_add_inline_style( 'shopglut-wishlist', $this->css() );
-		$deps = array();
-		if ( is_page( $this->page_id() ) && $this->on( 'wishlist-enable-share-qr', true ) ) {
-			wp_register_script( 'shopglut-qrcode', $this->url . 'frontend/assets/qrcode-generator.js', array(), '1.4.4', true );
-			$deps[] = 'shopglut-qrcode';
-		}
-		wp_enqueue_script( 'shopglut-wishlist', $this->url . 'frontend/assets/wishlist.js', $deps, SHOPGLUT_VERSION, true );
+		wp_register_script( 'shopglut-qrcode', $this->url . 'frontend/assets/qrcode-generator.js', array(), '1.4.4', true );
+		wp_enqueue_script( 'shopglut-wishlist', $this->url . 'frontend/assets/wishlist.js', array(), SHOPGLUT_VERSION, true );
 		wp_localize_script(
 			'shopglut-wishlist',
 			'shopglutWishlist',
@@ -2587,6 +2747,10 @@ class ShopGlut_Wishlist {
 				'checkout'     => wc_get_checkout_url(),
 				'notification' => $this->opt( 'wishlist-general-notification', 'side-notification' ),
 				'position'     => $this->opt( 'wishlist-side-notification-appear', 'bottom-left' ),
+				'counter'      => $this->theme_counter(),
+				'effect'       => 'popup-notification' === $this->opt( 'wishlist-general-notification', 'side-notification' )
+					? $this->opt( 'wishlist-popup-notification-effect', 'fade-in-out' )
+					: $this->opt( 'wishlist-side-notification-effect', 'fade-in-out' ),
 				'afterAdd'     => $this->opt( 'wishlist-after-add', 'notify' ),
 				'ajaxState'    => $this->on( 'wishlist-ajax-state', false ),
 				'undo'         => $this->on( 'wishlist-undo-remove', true ),
@@ -2646,6 +2810,138 @@ class ShopGlut_Wishlist {
 			. '--sgwl-menu-bubble-text:' . $c( 'wishlist-page-menu-counter-bubble-text-color', '#ffffff' ) . ';'
 			. '}';
 		$custom = trim( wp_strip_all_tags( (string) $this->opt( 'wishlist-custom-css', '' ) ) );
-		return $css . $custom;
+		return $css . $this->style_css() . $custom;
+	}
+
+	/**
+	 * Styles that are only printed when the store set them (empty = the look of the theme or design).
+	 *
+	 * @return string
+	 */
+	private function style_css() {
+		$color = function ( $key ) {
+			$v = trim( (string) $this->opt( $key, '' ) );
+			return preg_match( '/^(#[0-9a-fA-F]{3,8}|rgba?\([0-9.,\s%]+\)|transparent)$/', $v ) ? $v : '';
+		};
+		$num   = function ( $key, $unit = 'px' ) {
+			$v = $this->opt( $key, '' );
+			return is_numeric( $v ) ? ( $v + 0 ) . $unit : '';
+		};
+		$size  = function ( $key, $side = 'width' ) {
+			$v = (array) $this->opt( $key, array() );
+			return isset( $v[ $side ] ) && is_numeric( $v[ $side ] ) ? ( $v[ $side ] + 0 ) . self::unit( $v ) : '';
+		};
+		$css   = '';
+		$rule  = static function ( $selector, $props ) use ( &$css ) {
+			$body = '';
+			foreach ( $props as $name => $value ) {
+				if ( '' !== $value ) {
+					$body .= $name . ':' . $value . ';';
+				}
+			}
+			if ( '' !== $body ) {
+				$css .= $selector . '{' . $body . '}';
+			}
+		};
+		$sides = function ( $key, $name ) {
+			$v   = (array) $this->opt( $key, array() );
+			$out = array();
+			foreach ( array( 'top', 'right', 'bottom', 'left' ) as $side ) {
+				$out[ $name . '-' . $side ] = isset( $v[ $side ] ) && is_numeric( $v[ $side ] ) ? ( $v[ $side ] + 0 ) . self::unit( $v ) : '';
+			}
+			return $out;
+		};
+
+		// Buttons. The heart on a photo keeps its round shape; the icon-only style has no text to pad.
+		foreach ( array( 'product', 'shop', 'archive' ) as $context ) {
+			$button = '.shopglut-wl-btn.shopglut-wl-btn.shopglut-wl-btn.shopglut-wl-btn--' . $context . ':not(.shopglut-wl-btn--on-image)';
+			$width  = $size( 'wishlist-' . $context . '-wishlist-button-width' );
+			$rule( $button . ':not(.shopglut-wl-btn--only-icon)', array( 'width' => $width, 'max-width' => '' !== $width ? '100%' : '', 'justify-content' => '' !== $width ? 'center' : '' ) + $sides( 'wishlist-' . $context . '-button-padding', 'padding' ) );
+			$rule( $button, $sides( 'wishlist-' . $context . '-button-margin', 'margin' ) );
+		}
+
+		// Log in button of the wishlist page.
+		$login = '.shopglut-wl-locked a.button.shopglut-wl-login.shopglut-wl-login.shopglut-wl-login';
+		$rule( $login, array( 'background' => $color( 'wishlist-locked-background' ), 'border-color' => $color( 'wishlist-locked-background' ), 'color' => $color( 'wishlist-locked-font-color' ) ) );
+		$rule( $login . ' .shopglut-ic', array( 'color' => $color( 'wishlist-locked-icon-color' ) ) );
+
+		// Rows of the wishlist page.
+		$row  = '.shopglut-wl-page.shopglut-wl-page .shopglut-wl-table.shopglut-wl-table tbody tr';
+		$two  = 'body-oddeven-color' === $this->opt( 'wishlist-page-body-color-choice', 'body-same-color' );
+		$rows = $two
+			? array( ':nth-child(odd)' => $color( 'wishlist-page-body-odd-color' ), ':nth-child(even)' => $color( 'wishlist-page-body-even-color' ) )
+			: array( '' => $color( 'wishlist-page-body-color' ) );
+		$rows[':nth-child(n):hover'] = $color( 'wishlist-page-body-hover-color' );
+		foreach ( $rows as $which => $value ) {
+			$rule( $row . $which, array( 'background' => $value ) );
+			$rule( $row . $which . '>td', array( 'background' => '' !== $value ? 'transparent' : '' ) );
+		}
+		$rule( $row . '>td,' . $row . '>td .shopglut-wl-name', array( 'color' => $color( 'wishlist-page-table-body-font-color' ) ) );
+
+		// Share buttons.
+		$share = '.shopglut-wl-page .shopglut-wl-share.shopglut-wl-share';
+		$rule( $share, $sides( 'social-share-container-margin', 'margin' ) + $sides( 'social-share-container-padding', 'padding' ) );
+		$rule( $share . ' .shopglut-wl-share-title', array( 'color' => $color( 'social-share-title-color' ), 'font-size' => $size( 'social-share-title-font-size' ) ) );
+		$rule( $share . ' .shopglut-wl-share-links', array( 'gap' => $size( 'social-share-button-spacing' ) ) );
+		$least = array( 'min-width' => $size( 'social-share-button-size' ), 'min-height' => $size( 'social-share-button-size', 'height' ) );
+		$rule( $share . ' .shopglut-wl-share-links>*', $least + array( 'justify-content' => implode( '', $least ) ? 'center' : '', 'border-radius' => $size( 'social-share-button-border-radius' ) ) );
+		$text = $color( 'social-share-icon-color' );
+		foreach ( array( 'facebook', 'twitter', 'whatsapp', 'pinterest', 'linkedin', 'telegram', 'email' ) as $net ) {
+			$bg = $color( 'social-share-' . $net . '-color' );
+			$rule( $share . ' .shopglut-wl-share-' . $net, array( 'background' => $bg ? $bg . ' !important' : '', 'border-color' => $bg ? $bg . ' !important' : '', 'color' => 'email' === $net && $bg && ! $text ? '#fff' : '' ) );
+		}
+		$rule( $share . ' .shopglut-wl-share-links [class*="shopglut-wl-share-"]', array( 'color' => $text ? $text . ' !important' : '' ) );
+		$fade = $this->opt( 'social-share-button-hover-opacity', '' );
+		$rule( $share . ' .shopglut-wl-share-links>*:hover', array( 'opacity' => is_numeric( $fade ) ? (string) round( max( 0, min( 100, $fade ) ) / 100, 2 ) : '' ) );
+
+		// Counter link, and the wishlist link a theme draws in its own header (the link with the live number).
+		$m      = 'wishlist-page-menu-';
+		$border = $num( $m . 'button-border-width' );
+		$time   = $num( $m . 'button-transition-duration', 'ms' );
+		$ease   = $time ? $time : '300ms';
+		$hover  = array( 'background' => $color( $m . 'button-hover-bg-color' ), 'color' => $color( $m . 'button-hover-text-color' ), 'transform' => $this->on( $m . 'button-hover-transform', false ) ? 'translateY(-2px)' : '' );
+		$h_icon = $color( $m . 'button-hover-icon-color' );
+		$link   = array(
+			'color'         => $color( $m . 'button-text-color' ),
+			'background'    => $color( $m . 'button-background-color' ),
+			'font-size'     => $num( $m . 'button-font-size' ),
+			'font-weight'   => $num( $m . 'button-font-weight', '' ),
+			'border-radius' => $num( $m . 'button-border-radius' ),
+			'border'        => '' !== $border ? $border . ' solid ' . ( $color( $m . 'button-border-color' ) ? $color( $m . 'button-border-color' ) : 'currentColor' ) : '',
+			'gap'           => $num( $m . 'elements-gap' ),
+			'transition'    => '' === $time && ! array_filter( $hover ) ? '' : 'background ' . $ease . ',color ' . $ease . ',transform ' . $ease,
+		) + $sides( $m . 'button-text-margin', 'margin' ) + $sides( $m . 'button-padding', 'padding' );
+		$icon   = array( 'color' => $color( $m . 'button-icon-color' ), 'font-size' => $num( $m . 'icon-size' ), 'transition' => $h_icon ? 'color ' . $ease : '' );
+		$bubble = array( 'font-size' => $num( $m . 'counter-bubble-font-size' ), 'min-width' => $num( $m . 'counter-bubble-min-width' ) );
+
+		$menu = 'a.shopglut-wl-counter.shopglut-wl-counter.shopglut-wl-counter:not(.shopglut-wl-floating)';
+		$rule( $menu, $link );
+		$rule( $menu . ' .shopglut-ic', $icon );
+		$rule( $menu . ':hover', $hover );
+		$rule( $menu . ':hover .shopglut-ic', array( 'color' => $h_icon ) );
+		$rule( '.shopglut-wl-counter .shopglut-wl-count.shopglut-wl-count', $bubble );
+
+		$theme  = 'a:has(.shopglut-wl-count.shopglut-wl-count.shopglut-wl-count):not(.shopglut-wl-counter)';
+		$number = $theme . ' :has(>.shopglut-wl-count)';
+		$bg     = strtolower( $color( $m . 'counter-bubble-bg-color' ) );
+		$text   = strtolower( $color( $m . 'counter-bubble-text-color' ) );
+		$rule( $theme, $link + ( '' !== $link['gap'] ? array( 'display' => 'inline-flex', 'align-items' => 'center' ) : array() ) );
+		$rule( $theme . ' :is(i,.shopglut-ic)', $icon );
+		$rule( $theme . ':hover', $hover );
+		$rule( $theme . ':hover :is(i,.shopglut-ic)', array( 'color' => $h_icon ) );
+		$rule( $number, $bubble + array( 'background' => '#e11d48' === $bg ? '' : $bg, 'color' => in_array( $text, array( '#fff', '#ffffff' ), true ) ? '' : $text ) );
+		$rule( $number, array( 'display' => $this->on( $m . 'button-show-counter', true ) ? '' : 'none' ) );
+		return $css;
+	}
+
+	/**
+	 * Unit of a size field.
+	 *
+	 * @param array $value Field value.
+	 * @return string
+	 */
+	private static function unit( $value ) {
+		$unit = isset( $value['unit'] ) ? (string) $value['unit'] : 'px';
+		return in_array( $unit, array( 'px', '%', 'em', 'rem', 'vw', 'vh' ), true ) ? $unit : 'px';
 	}
 }

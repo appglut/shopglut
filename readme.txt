@@ -43,7 +43,7 @@ Let shoppers **save products** for later.
 * Wishlist page and My Account tab: table or grid, bulk actions, quantities, **add all to cart** and price-drop notes.
 * Share by link, social networks or **QR code**, print, or download a **PDF**.
 * Save for later on the cart, a header counter with mini wishlist or drawer, blocks, shortcodes and a REST API.
-* Setup wizard, an importer for YITH, TI, MoreConvert and WPC wishlists, and privacy export and erase.
+* An importer for YITH, TI, MoreConvert and WPC wishlists, and privacy export and erase.
 * ⭐ **Pro:** several named lists, price-drop, on-sale and back-in-stock emails, promotional emails, analytics, notes and estimate requests.
 
 = 🔎 Shop Filters =

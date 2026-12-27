@@ -49,7 +49,7 @@
 			document.body.appendChild( box );
 		}
 		var popup = 'popup-notification' === cfg.notification;
-		box.className = 'shopglut-wl-note ' + ( popup ? 'is-popup' : 'is-side pos-' + ( cfg.position || 'bottom-right' ) ) + ( added ? ' is-added' : ' is-removed' );
+		box.className = 'shopglut-wl-note ' + ( popup ? 'is-popup' : 'is-side pos-' + ( cfg.position || 'bottom-right' ) ) + ( added ? ' is-added' : ' is-removed' ) + ' fx-' + ( cfg.effect || 'fade-in-out' );
 		box.innerHTML = '';
 		var text = document.createElement( 'span' );
 		text.textContent = message;
@@ -69,6 +69,7 @@
 			link.textContent = i18n.view;
 			box.appendChild( link );
 		}
+		void box.offsetWidth; // Start from the hidden state, so the effect plays every time.
 		box.classList.add( 'is-visible' );
 		clearTimeout( box._t );
 		box._t = setTimeout( function () {
@@ -114,7 +115,7 @@
 		buttons.forEach( function ( b ) {
 			b.classList.add( 'is-loading' );
 		} );
-		return post( { action: 'shopglut_wishlist_toggle', product_id: id, mode: opts.mode || 'toggle', list: opts.list || '' } ).then( function ( r ) {
+		return post( { action: 'shopglut_wishlist_toggle', product_id: id, mode: opts.mode || 'toggle', list: opts.list || '', item: opts.item ? JSON.stringify( opts.item ) : undefined } ).then( function ( r ) {
 			buttons.forEach( function ( b ) {
 				b.classList.remove( 'is-loading' );
 			} );
@@ -204,7 +205,21 @@
 		} ).filter( Boolean );
 	}
 
+	/* Leave removed products out of "Add all to cart", and put them back on undo. */
+	function listed( page, ids, on ) {
+		var all = page && page.querySelector( '.shopglut-wl-all' );
+		if ( ! all ) {
+			return;
+		}
+		ids = ids.map( String );
+		var left = allIds( page ).filter( function ( id ) {
+			return ids.indexOf( id ) < 0;
+		} );
+		all.setAttribute( 'data-ids', ( on ? left.concat( ids ) : left ).join( ',' ) );
+	}
+
 	function dropRows( page, ids ) {
+		listed( page, ids, false );
 		rowsFor( page, ids ).forEach( function ( row ) {
 			row.remove();
 		} );
@@ -221,8 +236,8 @@
 
 	function allIds( page ) {
 		var all = page.querySelector( '.shopglut-wl-all' );
-		if ( all && all.getAttribute( 'data-ids' ) ) {
-			return all.getAttribute( 'data-ids' ).split( ',' );
+		if ( all ) {
+			return all.getAttribute( 'data-ids' ).split( ',' ).filter( Boolean );
 		}
 		return Array.prototype.map.call( page.querySelectorAll( 'tbody tr[data-product]' ), function ( r ) {
 			return r.getAttribute( 'data-product' );
@@ -280,8 +295,33 @@
 
 	/* Mini wishlist: a dropdown under the counter, or a side drawer. */
 	var mini = null;
+	var miniTimer = 0;
+
+	/* The counter of the module, or the heart a theme draws in its own header (a link with the live number). */
+	function counterOf( target ) {
+		var counter = target.closest && target.closest( '.shopglut-wl-counter[data-mini]' );
+		if ( counter || ! target.closest || ! cfg.mini || 'off' === cfg.mini ) {
+			return counter;
+		}
+		var link = target.closest( 'a[href]' );
+		return link && ! link.classList.contains( 'shopglut-wl-counter' ) && link.querySelector( '.shopglut-wl-count' ) ? link : null;
+	}
+
+	function fillMini() {
+		return post( { action: 'shopglut_wishlist_mini' } ).then( function ( r ) {
+			if ( ! mini || ! r.success ) {
+				return;
+			}
+			mini.querySelector( '.shopglut-wl-mini-head strong' ).textContent = r.data.title;
+			var body = mini.querySelector( '.shopglut-wl-mini-body' );
+			body.classList.remove( 'is-loading' );
+			body.innerHTML = r.data.html;
+			setCount( r.data.count );
+		} );
+	}
 
 	function closeMini() {
+		clearTimeout( miniTimer );
 		if ( mini ) {
 			mini.remove();
 			mini = null;
@@ -310,28 +350,26 @@
 				mini.classList.add( 'is-open' );
 			}
 		} );
-		post( { action: 'shopglut_wishlist_mini' } ).then( function ( r ) {
-			if ( ! mini || ! r.success ) {
-				return;
-			}
-			mini.querySelector( '.shopglut-wl-mini-head strong' ).textContent = r.data.title;
-			var body = mini.querySelector( '.shopglut-wl-mini-body' );
-			body.classList.remove( 'is-loading' );
-			body.innerHTML = r.data.html;
-			setCount( r.data.count );
-		} );
+		fillMini();
 	}
 
-	if ( 'hover' === cfg.miniOpen ) {
+	// Only with a mouse: a touch screen has no hover, a tap opens the list there.
+	var hoverOpens = 'hover' === cfg.miniOpen && 'dropdown' === cfg.mini && window.matchMedia( '(hover: hover)' ).matches;
+	if ( hoverOpens ) {
 		document.addEventListener( 'mouseover', function ( e ) {
-			var counter = e.target.closest && e.target.closest( '.shopglut-wl-counter[data-mini="dropdown"]' );
-			if ( counter && ! mini ) {
-				openMini( counter );
+			var counter = counterOf( e.target );
+			if ( counter && 'drawer' === counter.getAttribute( 'data-mini' ) ) {
+				return; // The floating button opens its drawer on click.
 			}
-		} );
-		document.addEventListener( 'mouseout', function ( e ) {
-			if ( mini && mini.classList.contains( 'is-dropdown' ) && ! ( e.relatedTarget && ( e.relatedTarget.closest( '.shopglut-wl-mini' ) || e.relatedTarget.closest( '.shopglut-wl-counter' ) ) ) ) {
-				closeMini();
+			if ( counter || ( mini && e.target.closest && e.target.closest( '.shopglut-wl-mini' ) ) ) {
+				clearTimeout( miniTimer );
+				if ( ! mini ) {
+					openMini( counter );
+				}
+			} else if ( mini && mini.classList.contains( 'is-dropdown' ) ) {
+				// Leave time to cross the gap between the counter and the list.
+				clearTimeout( miniTimer );
+				miniTimer = setTimeout( closeMini, 300 );
 			}
 		} );
 	}
@@ -343,7 +381,10 @@
 	} );
 
 	document.addEventListener( 'click', function ( e ) {
-		var counter = e.target.closest( '.shopglut-wl-counter[data-mini]' );
+		var counter = counterOf( e.target );
+		if ( counter && hoverOpens && 'drawer' !== counter.getAttribute( 'data-mini' ) ) {
+			return; // The list is open already: the click goes to the wishlist page.
+		}
 		if ( counter ) {
 			e.preventDefault();
 			if ( mini ) {
@@ -366,11 +407,19 @@
 			var item = miniRemove.closest( '.shopglut-wl-mini-item' );
 			item.style.opacity = '.4';
 			post( { action: 'shopglut_wishlist_toggle', product_id: mid, mode: 'remove' } ).then( function ( r ) {
-				if ( r.success ) {
-					item.remove();
-					setCount( r.data.count );
-					setState( mid, r.data.in_any );
+				if ( ! r.success ) {
+					item.style.opacity = '';
+					return;
 				}
+				item.remove();
+				setCount( r.data.count );
+				setState( mid, r.data.in_any );
+				if ( mini ) {
+					fillMini(); // The next product, the "more" number or the empty text.
+				}
+				document.querySelectorAll( '.shopglut-wl-page[data-list=""] tr[data-product="' + mid + '"]' ).forEach( function ( tr ) {
+					dropRows( pageOf( tr ), [ mid ] );
+				} );
 			} );
 			return;
 		}
@@ -391,7 +440,7 @@
 					return;
 				}
 				if ( 'show-already-exist' === second ) {
-					notify( i18n.already, true );
+					notify( i18n.already, true, null ); // Asked for, so it also shows when notifications are off.
 					return;
 				}
 			} else if ( emit( 'beforeadd', { id: id, button: btn }, true ).defaultPrevented ) {
@@ -427,6 +476,10 @@
 				}
 				if ( row ) {
 					row.hidden = true;
+					listed( page, [ rid ], false );
+					row.querySelectorAll( '.shopglut-wl-check' ).forEach( function ( c ) {
+						c.checked = false;
+					} );
 					// When Undo is gone, drop the row; the last one reloads into the empty message.
 					clearTimeout( row._drop );
 					row._drop = setTimeout( function () {
@@ -441,10 +494,11 @@
 						if ( row ) {
 							clearTimeout( row._drop );
 						}
-						toggle( rid, { mode: 'add', list: d.list, quiet: true } ).then( function () {
+						toggle( rid, { mode: 'add', list: d.list, quiet: true, item: r.data.item } ).then( function () {
 							if ( row ) {
 								row.hidden = false;
 								row.style.opacity = '';
+								listed( page, [ rid ], true );
 							}
 						} );
 					}
@@ -574,7 +628,35 @@
 		} );
 	}
 
+	/* A theme that draws its own wishlist link in the header: the icon, text and empty number of the settings. */
+	function themeCounters() {
+		var c = cfg.counter || {};
+		document.querySelectorAll( 'a[href] .shopglut-wl-count' ).forEach( function ( count ) {
+			var link = count.closest( 'a' );
+			if ( link.classList.contains( 'shopglut-wl-counter' ) ) {
+				return;
+			}
+			var icon = link.querySelector( 'i, svg' );
+			var number = count.parentNode === link ? count : count.parentNode;
+			if ( c.icon && icon ) {
+				icon.insertAdjacentHTML( 'beforebegin', c.icon );
+				icon.remove();
+			}
+			if ( c.text && link.textContent.indexOf( c.text ) < 0 ) {
+				var text = document.createElement( 'span' );
+				text.className = 'shopglut-wl-counter-text';
+				text.textContent = c.text;
+				link.insertBefore( text, number.parentNode === link ? number : null );
+			}
+			if ( c.hideEmpty ) {
+				count.setAttribute( 'data-hide-empty', '' );
+				count.hidden = ! parseInt( count.textContent, 10 );
+			}
+		} );
+	}
+
 	function ready() {
+		themeCounters();
 		placeGalleryButtons();
 		initVariations();
 		loadState();
