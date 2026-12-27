@@ -24,7 +24,7 @@ class ShopGlut_Product_Qa_Tools {
 	}
 
 	public function menu() {
-		ShopGlut_Admin::add_page( 'product-qa', __( 'Q&A tools', 'shopglut' ), 'manage_woocommerce', 'sg-qa-tools', array( $this, 'page' ) );
+		ShopGlut_Admin::add_page( 'product-qa', __( 'Q&A tools', 'shopglut' ), 'manage_woocommerce', 'sg-qa-tools', array( $this, 'page' ), 'tools' );
 	}
 
 	/**
@@ -297,7 +297,7 @@ class ShopGlut_Product_Qa_Tools {
 			$message = false === $added ? __( 'That is not a Q&A backup file.', 'shopglut' ) : sprintf( __( 'Settings restored and %d FAQs added.', 'shopglut' ), $added );
 		}
 		set_transient( 'sg_qa_notice_' . get_current_user_id(), $message, 60 );
-		wp_safe_redirect( admin_url( 'admin.php?page=sg-qa-tools' ) );
+		wp_safe_redirect( ShopGlut_Admin::tab_url( 'product-qa', 'tools' ) );
 		exit;
 	}
 
@@ -308,30 +308,35 @@ class ShopGlut_Product_Qa_Tools {
 	}
 
 	public function page() {
-		echo '<div class="wrap"><h1>' . esc_html__( 'Product Q&A tools', 'shopglut' ) . '</h1>';
+		ShopGlut_Screen::open( __( 'Product Q&A tools', 'shopglut' ), __( 'Ready-made questions, a help page, and your questions and answers as files.', 'shopglut' ) );
 		$notice = get_transient( 'sg_qa_notice_' . get_current_user_id() );
 		if ( $notice ) {
 			delete_transient( 'sg_qa_notice_' . get_current_user_id() );
-			echo '<div class="notice notice-success"><p>' . esc_html( $notice ) . '</p></div>';
+			ShopGlut_Screen::note( $notice );
 		}
-		echo '<h2>' . esc_html__( 'Starter FAQs', 'shopglut' ) . '</h2>';
+		ShopGlut_Screen::card( __( 'Starter FAQs', 'shopglut' ), __( 'Common questions with draft answers for you to edit.', 'shopglut' ), 'is-half' );
 		$this->form( 'starter' );
-		echo '<select name="set">';
+		echo '<div class="sg-ui-row"><select name="set" aria-label="' . esc_attr__( 'Starter FAQs', 'shopglut' ) . '">';
 		foreach ( self::starters() as $key => $set ) {
 			echo '<option value="' . esc_attr( $key ) . '">' . esc_html( $set[0] ) . '</option>';
 		}
-		echo '</select> <button class="button">' . esc_html__( 'Add as drafts', 'shopglut' ) . '</button></form>';
-		echo '<h2>' . esc_html__( 'Help page', 'shopglut' ) . '</h2>';
+		echo '</select> <button class="button">' . esc_html__( 'Add as drafts', 'shopglut' ) . '</button></div></form>';
+
+		ShopGlut_Screen::card( __( 'Backup of settings and FAQs', 'shopglut' ), __( 'Restore a backup in the FAQ studio, with a preview and undo.', 'shopglut' ), 'is-half' );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in button().
+		echo '<div class="sg-ui-row">' . ShopGlut_Screen::button( wp_nonce_url( admin_url( 'admin-post.php?action=sg_qa_backup' ), 'sg_qa_backup' ), __( 'Download', 'shopglut' ) ) . ShopGlut_Screen::button( ShopGlut_Admin::tab_url( 'product-qa', 'faq-studio' ), __( 'Open the FAQ studio', 'shopglut' ) ) . '</div>';
+
+		ShopGlut_Screen::card( __( 'Help page', 'shopglut' ), __( 'Makes a draft page with your FAQs. Or put one of these shortcodes on any page:', 'shopglut' ) );
+		echo '<p><code>[shopglut_faqs]</code> <code>[shopglut_faqs category="shipping" search="yes" per_page="5"]</code> <code>[shopglut_faqs orderby="views" limit="5"]</code> <code>[shopglut_product_qa id="1"]</code> <code>[shopglut_qa_form id="1"]</code> <code>[shopglut_qa_all]</code></p>';
 		$this->form( 'page' );
 		echo '<button class="button">' . esc_html__( 'Create a draft help page', 'shopglut' ) . '</button></form>';
-		echo '<p><code>[shopglut_faqs]</code> <code>[shopglut_faqs category="shipping" search="yes" per_page="5"]</code> <code>[shopglut_faqs orderby="views" limit="5"]</code> <code>[shopglut_product_qa id="1"]</code> <code>[shopglut_qa_form id="1"]</code> <code>[shopglut_qa_all]</code></p>';
-		echo '<h2>' . esc_html__( 'Questions and answers as CSV', 'shopglut' ) . '</h2><p><a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=sg_qa_export' ), 'sg_qa_export' ) ) . '">' . esc_html__( 'Export CSV', 'shopglut' ) . '</a></p>';
+
+		ShopGlut_Screen::card( __( 'Questions and answers as CSV', 'shopglut' ), __( 'An exported file, or one line each: SKU or product ID, question, answer. Imported entries show as written by your store; import only your own.', 'shopglut' ) );
+		echo '<p>' . ShopGlut_Screen::button( wp_nonce_url( admin_url( 'admin-post.php?action=sg_qa_export' ), 'sg_qa_export' ), __( 'Export CSV', 'shopglut' ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in button().
 		$this->form( 'import' );
-		echo '<p>' . esc_html__( 'An exported file, or one line each: SKU or product ID, question, answer. Imported entries show as written by your store; import only your own.', 'shopglut' ) . '</p><p><input type="file" name="csv" accept=".csv,text/csv"></p><textarea name="lines" rows="5" class="large-text code"></textarea><p><button class="button button-primary">' . esc_html__( 'Import', 'shopglut' ) . '</button></p></form>';
-		echo '<h2>' . esc_html__( 'Backup of settings and FAQs', 'shopglut' ) . '</h2><p><a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=sg_qa_backup' ), 'sg_qa_backup' ) ) . '">' . esc_html__( 'Download', 'shopglut' ) . '</a></p>';
-		echo '<p><a href="' . esc_url( admin_url( 'admin.php?page=sg-qa-studio' ) ) . '">' . esc_html__( 'Restore a backup in the FAQ studio, with a preview and undo.', 'shopglut' ) . '</a></p>';
+		echo '<label class="sg-ui-field"><span>' . esc_html__( 'CSV file', 'shopglut' ) . '</span><input type="file" name="csv" accept=".csv,text/csv"></label><label class="sg-ui-field"><span>' . esc_html__( 'Or paste lines', 'shopglut' ) . '</span><textarea name="lines" rows="5" class="large-text code"></textarea></label><button class="button button-primary">' . esc_html__( 'Import', 'shopglut' ) . '</button></form>';
 		do_action( 'shopglut_qa_tools_page' );
-		echo '</div>';
+		ShopGlut_Screen::close();
 	}
 
 	/**

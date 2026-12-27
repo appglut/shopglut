@@ -108,14 +108,14 @@ class ShopGlut_Design_Flow extends ShopGlut_Design_View {
 
 	/** Saved products under the cart, on designs with a wishlist place there (Wishlist module). @return string */
 	private function saved_for_later() {
-		if ( ! $this->has_slot( 'wishlist' ) || ! shopglut_module_enabled( 'wishlist' ) || ! shortcode_exists( 'shopglut_wishlist' ) ) {
+		if ( ! $this->show( 'saved' ) || ! $this->has_slot( 'wishlist' ) || ! shopglut_module_enabled( 'wishlist' ) || ! shortcode_exists( 'shopglut_wishlist' ) ) {
 			return '';
 		}
 		// A design that names the block in its recipe always shows it; every other cart shows it once something is saved.
 		if ( ! in_array( 'wishlist', (array) $this->r( 'below', array() ), true ) && ! self::has_saved() ) {
 			return '';
 		}
-		return $this->section( __( 'Saved products', 'shopglut' ), do_shortcode( '[shopglut_wishlist]' ), 'sgd-saved' );
+		return $this->section( $this->heading( 'saved', __( 'Saved products', 'shopglut' ) ), do_shortcode( '[shopglut_wishlist]' ), 'sgd-saved' );
 	}
 
 	/** Whether the visitor has saved a product (Wishlist module). @return bool */

@@ -46,12 +46,12 @@ export default function DesignGrid({ cards, actions, resetKey, renderThumb = nul
           <li key={d.id} className={'sg-design-card' + (d.in_use ? ' is-used' : '')}>
             <span className="sg-design-thumb">
               {renderThumb && renderThumb(d) ? renderThumb(d) : d.image ? <img src={d.image} alt="" loading="lazy" /> : d.preview ? <PageThumb src={d.preview} title={d.title} /> : <span className="sg-template-ph"><FontAwesomeIcon icon={faImage} /></span>}
-              {d.in_use ? <Tag color="green">{__( 'In use', 'shopglut' )}</Tag> : null}
+              {d.in_use ? <Tag color="green">{d.in_part ? __( 'In use on some pages', 'shopglut' ) : __( 'In use', 'shopglut' )}</Tag> : null}
               {d.pro ? <span className="sg-template-badge">{d.locked ? <FontAwesomeIcon icon={faLock} /> : null} Pro</span> : null}
             </span>
             {d.original || onPreview ? <Button type="primary" className="sg-design-view" icon={<FontAwesomeIcon icon={faEye} />} aria-label={sprintf( __( 'Preview “%s”', 'shopglut' ), d.title )} onClick={() => (onPreview ? onPreview(d) : setViewing(d))}>{__( 'Preview', 'shopglut' )}</Button> : null}
-            <strong>{d.title}</strong>
-            <small className="sg-muted">{d.description}</small>
+            <strong>{d.own_name || d.title}</strong>
+            <small className="sg-muted">{d.own_name ? sprintf( __( 'Template: %s', 'shopglut' ), d.title ) : d.description}</small>
             <span className="sg-design-actions">{actions(d)}</span>
           </li>
         ))}

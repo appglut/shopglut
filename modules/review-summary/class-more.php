@@ -137,22 +137,12 @@ class ShopGlut_Review_Summary_More {
 	/** A tab of the module. */
 	public function low_menu() {
 		if ( $this->opt( 'low', 1 ) ) {
-			ShopGlut_Admin::add_page( 'review-summary', __( 'Low ratings', 'shopglut' ), 'edit_products', 'sg-low-ratings', array( $this, 'low_page' ) );
+			ShopGlut_Admin::add_page( 'review-summary', __( 'Low ratings', 'shopglut' ), 'edit_products', 'sg-low-ratings', array( $this, 'low_page' ), 'low-ratings' );
 		}
 	}
 
 	public function low_page() {
-		echo '<div class="wrap"><h1>' . esc_html__( 'Products with a low rating', 'shopglut' ) . '</h1>';
-		if ( $this->low_rated( 1 ) ) {
-			$this->low_list();
-		} else {
-			echo '<p>' . esc_html__( 'No product has a low rating.', 'shopglut' ) . '</p>';
-		}
-		echo '</div>';
-	}
-
-	private function low_list() {
-		echo '<ul>';
+		$rows = array();
 		foreach ( $this->low_rated( 50 ) as $row ) {
 			$saved      = get_post_meta( $row->product_id, ShopGlut_Module_Review_Summary::META, true );
 			$complaints = array();
@@ -161,11 +151,18 @@ class ShopGlut_Review_Summary_More {
 					$complaints[] = $point['t'];
 				}
 			}
-			/* translators: 1: average, 2: ratings. */
-			$rating = sprintf( __( '%1$s out of 5 from %2$d ratings', 'shopglut' ), number_format_i18n( (float) $row->average_rating, 1 ), (int) $row->rating_count );
-			echo '<li><a href="' . esc_url( (string) get_edit_post_link( $row->product_id, 'raw' ) ) . '">' . esc_html( get_the_title( $row->product_id ) ) . '</a>: ' . esc_html( $rating ) . ( $complaints ? '<br><small>' . esc_html( implode( '; ', $complaints ) ) . '</small>' : '' ) . '</li>';
+			$rows[] = array(
+				'<a href="' . esc_url( (string) get_edit_post_link( $row->product_id, 'raw' ) ) . '">' . esc_html( get_the_title( $row->product_id ) ) . '</a>',
+				$complaints ? esc_html( implode( '; ', $complaints ) ) : '—',
+				(int) $row->rating_count,
+				esc_html( number_format_i18n( (float) $row->average_rating, 1 ) ) . ' / 5',
+			);
 		}
-		echo '</ul>';
+		/* translators: %s: rating. */
+		ShopGlut_Screen::open( __( 'Products with a low rating', 'shopglut' ), sprintf( __( 'An average of %s out of 5 or less, lowest first.', 'shopglut' ), number_format_i18n( (float) $this->opt( 'low_rating', 2.5 ), 1 ) ) );
+		ShopGlut_Screen::card();
+		ShopGlut_Screen::table( array( __( 'Product', 'shopglut' ), __( 'Complaints in the summary', 'shopglut' ), __( 'Ratings', 'shopglut' ), __( 'Average', 'shopglut' ) ), $rows, __( 'No product has a low rating.', 'shopglut' ), array( 2, 3 ) );
+		ShopGlut_Screen::close();
 	}
 
 	/* Block and Elementor widget: both print the shortcode. */

@@ -102,6 +102,21 @@
 		}
 	}
 
+	/* A drop-down wider than the thing it hangs on must not leave the screen. */
+	function keepInView( node ) {
+		node.style.marginLeft = '';
+		if ( node.hidden || 'absolute' !== window.getComputedStyle( node ).position ) {
+			return;
+		}
+		var place = node.getBoundingClientRect();
+		var over = place.right - document.documentElement.clientWidth + 8;
+		if ( over > 0 ) {
+			node.style.marginLeft = -Math.min( over, Math.max( 0, place.left - 8 ) ) + 'px';
+		} else if ( place.left < 8 && place.width ) {
+			node.style.marginLeft = Math.min( 8 - place.left, -over ) + 'px';
+		}
+	}
+
 	function setup( form ) {
 		var input = form.querySelector( '.search-field' );
 		var box = form.querySelector( '.sg-search-results' );
@@ -113,6 +128,7 @@
 		function open( visible ) {
 			box.hidden = ! visible;
 			input.setAttribute( 'aria-expanded', visible ? 'true' : 'false' );
+			keepInView( box );
 		}
 		function reset() {
 			box.textContent = '';
@@ -147,9 +163,13 @@
 				panel.appendChild( picture( p.big ) );
 			}
 			panel.appendChild( el( 'strong', '', p.name ) );
-			[ p.price, p.sku, p.stock, p.full ].forEach( function ( t ) {
+			[ p.price, p.sku, p.stock, p.full ].forEach( function ( t, i ) {
 				if ( t ) {
-					panel.appendChild( el( 'div', '', t ) );
+					var part = panel.appendChild( el( 'div', '', t ) );
+					if ( ! i && p.was ) {
+						part.insertBefore( document.createTextNode( ' ' ), part.firstChild );
+						part.insertBefore( el( 'del', '', p.was ), part.firstChild );
+					}
 				}
 			} );
 			if ( p.cart ) {
@@ -179,6 +199,10 @@
 			} );
 			var line = el( 'small', 'sg-s-meta' );
 			if ( p.price ) {
+				if ( p.was ) {
+					line.appendChild( el( 'del', '', p.was ) );
+					line.appendChild( document.createTextNode( ' ' ) );
+				}
 				line.appendChild( el( 'span', 'sg-s-price', p.price ) );
 			}
 			var rest = [ p.sku, p.stock, p.rating ].filter( Boolean ).join( ' · ' );
@@ -286,6 +310,7 @@
 			}
 			open( true );
 		}
+		form.sgShow = show; // For the preview in the settings.
 		function showRecent() {
 			var items = cfg.keep ? recent() : [];
 			if ( input.value.trim() || ! items.length ) {
@@ -332,6 +357,9 @@
 		function full( on ) {
 			form.classList.toggle( 'sg-full', on );
 			document.documentElement.classList.toggle( 'sg-search-lock', on );
+			if ( opener ) {
+				keepInView( form.querySelector( '.sg-search-bar' ) );
+			}
 		}
 		function close() {
 			open( false );
@@ -370,6 +398,7 @@
 				}
 				form.classList.add( 'sg-open' );
 				opener.setAttribute( 'aria-expanded', 'true' );
+				keepInView( form.querySelector( '.sg-search-bar' ) );
 				input.focus();
 			} );
 		}
@@ -398,9 +427,12 @@
 		form.addEventListener( 'submit', function () {
 			remember( input.value.trim() );
 			track( input.value.trim() );
-			form.querySelectorAll( 'select[name]' ).forEach( function ( s ) {
-				s.disabled = ! s.value;
-			} );
+			/* Empty choosers and price fields stay out of the address (an empty highest price would mean 0). */
+			var empty = [].filter.call( form.querySelectorAll( 'select[name], [data-sg-param][name]' ), function ( s ) { return ! s.value; } );
+			empty.forEach( function ( s ) { s.disabled = true; } );
+			setTimeout( function () {
+				empty.forEach( function ( s ) { s.disabled = false; } );
+			}, 0 );
 		} );
 		input.addEventListener( 'keydown', function ( e ) {
 			var links = box.querySelectorAll( '.sg-s-list a' );
@@ -514,6 +546,8 @@
 		return ! node.closest( 'form, .sg-search' ) && ( node.classList.contains( 'sg-search-added' ) || 'Search' === node.getAttribute( 'aria-label' ) || ( ! node.textContent.trim() && !! node.querySelector( '.fa-magnifying-glass, .fa-search' ) ) );
 	}
 
+	cfg.setup = setup;
+	cfg.attachTo = attach;
 	function start() {
 		document.querySelectorAll( '.sg-search' ).forEach( setup );
 		if ( cfg.attach ) {

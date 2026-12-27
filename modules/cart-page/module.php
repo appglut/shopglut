@@ -73,7 +73,12 @@ class ShopGlut_Module_Cart_Page extends ShopGlut_Module {
 	 * @return array|null
 	 */
 	public function current_layout() {
-		return ( function_exists( 'is_cart' ) && is_cart() ) ? shopglut_get_active_layout( 'cart-page' ) : null;
+		if ( ! function_exists( 'is_cart' ) || ! is_cart() ) {
+			return null;
+		}
+		// A page design, including a draft being previewed, is the layout of its page.
+		$design = ShopGlut_Designs::active( 'cart' );
+		return $design ? $design[0] : shopglut_get_active_layout( 'cart-page' );
 	}
 }
 

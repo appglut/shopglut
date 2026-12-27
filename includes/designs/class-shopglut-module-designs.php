@@ -34,9 +34,9 @@ class ShopGlut_Module_Designs {
 			'wishlist'         => array( array_merge( array( 'wishlist' ), $cards ), '.shopglut-wl-btn,.shopglut-wishlist-button,[class*=shopglut-wl-btn]', '' ),
 			'quick-view'       => array( array( 'card_quick_view' ), '.sgqv-open', '' ),
 			'product-comparison' => array( array( 'compare', 'card_compare' ), '.sgcmp-toggle', '' ),
-			'product-swatches' => array( array( 'swatches' ), '.sgs-swatch', '' ),
+			'product-swatches' => array( array( 'swatches' ), '.sgs-button .sgs-item,.sgs-item.is-text', '' ),
 			'product-badges'   => array( array( 'badges', 'card_badges' ), '.shopglut-badge', '' ),
-			'size-chart'       => array( array( 'size_chart' ), '.sg-size-link', '.sg-size-dialog,.sg-size-table' ),
+			'size-chart'       => array( array( 'size_chart' ), '.sg-size-link .sg-size-open', '.sg-size-dialog,.sg-size-table' ),
 			'urgency'          => array( array( 'urgency' ), '', '.sg-countdown,.sg-low-stock' ),
 			'bought-together'  => array( array( 'bought_together' ), '.sg-fbt button', '.sg-fbt' ),
 			'product-tabs'     => array( array( 'tabs' ), '.sgd-tabs>.th>button,.sgd-tabs>details>summary', '.sgd-tabs' ),
@@ -48,7 +48,7 @@ class ShopGlut_Module_Designs {
 			'custom-fields'    => array( array( 'custom_fields' ), '', '.sgd-slot-custom_fields>.sgcf' ),
 			'brands'           => array( array( 'brands', 'brand_header' ), '.sg-brand a', '.sg-brand,.sg-brand-header' ),
 			'shop-filters'     => array( array( 'filters' ), '.shopglut-filters .sgf-opt,.shopglut-filters .sgf-reset', '.shopglut-filters' ),
-			'checkout-fields'  => array( array( 'checkout_fields' ), '.woocommerce-checkout .input-text', '.shopglut-checkout-fields' ),
+			'checkout-fields'  => array( array( 'checkout_fields' ), '', '.shopglut-checkout-fields' ),
 			'order-bump'       => array( array( 'order_bump' ), '', '.sg-bump' ),
 			'order-tracking'   => array( array( 'order_tracking' ), '.sg-track-form button', '.sg-track,.sg-track-result,.sgd-timeline' ),
 		);
@@ -378,6 +378,16 @@ class ShopGlut_Module_Designs {
 		}
 		if ( $info[2] ) {
 			$css .= $scope( $info[2] ) . '{' . $force( $look[3] ) . '}';
+		}
+		// A look paints every tab and choice alike: show which one is open or chosen, and give a text link room.
+		$slots = (array) $info[0];
+		if ( in_array( 'tabs', $slots, true ) ) {
+			$css .= $root . ' .sgd-tabs>.th>button.on{text-decoration:underline!important;text-decoration-thickness:2px!important;text-underline-offset:.4em!important}'
+				. $root . ' .sgd-tabs>.th>button:not(.on){opacity:.7}' . $root . ' .sgd-tabs>.th>button:not(.on):is(:hover,:focus-visible){opacity:1}';
+		} elseif ( in_array( 'swatches', $slots, true ) ) {
+			$css .= $scope( '.sgs-button .sgs-item.is-on,.sgs-item.is-text.is-on' ) . '{outline:2px solid var(--acc)!important;outline-offset:2px!important}';
+		} elseif ( in_array( 'size_chart', $slots, true ) ) {
+			$css .= $root . ' .sg-size-link .sg-size-open{padding:9px 16px;text-decoration:none}';
 		}
 		return $css;
 	}

@@ -56,7 +56,7 @@
 .shopglut-wl-share-telegram { background: #229ed9 !important; color: #fff !important; border-color: #229ed9 !important; }
 .shopglut-wl-qr { flex-basis: 100%; }
 .shopglut-wl-qr svg { width: 180px; height: 180px; background: #fff; padding: 6px; border: 1px solid #e5e7eb; border-radius: 8px; }
-@media (max-width: 640px) {
+@media (max-width: 1040px) {
 	.shopglut-wl-page.is-table .shopglut-wl-table thead { display: none; }
 	.shopglut-wl-page.is-table .shopglut-wl-table tr { display: grid; grid-template-columns: 64px 1fr; gap: 4px 12px; padding: 12px 0; border-bottom: 1px solid #e5e7eb; }
 	.shopglut-wl-table td { border: 0; padding: 0; }
@@ -119,12 +119,15 @@ li.product:has(> .shopglut-wl-btn--on-image), li.product:has(> a > .shopglut-wl-
 .shopglut-wl-save-later a { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; }
 .shopglut-wl-save-later .shopglut-ic { color: #e11d48; }
 
-@media (max-width: 640px) {
+@media (max-width: 1040px) {
 	.shopglut-wl-page.is-table .shopglut-wl-table .col-check, .shopglut-wl-page.is-table .shopglut-wl-table .col-remove { position: absolute; }
 	.shopglut-wl-page.is-table .shopglut-wl-table .col-check { display: none; }
 	.shopglut-wl-page.is-table .shopglut-wl-table .col-remove { right: 0; top: 12px; }
 	.shopglut-wl-page.is-table .shopglut-wl-table tr { position: relative; }
-	.shopglut-wl-page.is-table .shopglut-wl-table .col-product-image { grid-row: span 4; }
+	.shopglut-wl-page.is-table .shopglut-wl-table td { grid-column: 2; min-width: 0; max-width: none; }
+	.shopglut-wl-page.is-table .shopglut-wl-table .col-product-image { grid-column: 1; grid-row: 1 / span 14; }
+	.shopglut-wl-page.is-table .shopglut-wl-table .col-pro-drag { display: none; }
+	.shopglut-wl-page.is-table .shopglut-wl-table .col-product-name { padding-right: 40px; }
 	.shopglut-wl-page.is-table .shopglut-wl-table td[data-title]:not([data-title=""])::before { content: attr(data-title) ": "; font-size: 12px; opacity: .6; }
 	.shopglut-wl-page.is-table .shopglut-wl-table .col-product-name::before { content: none !important; }
 }
@@ -189,3 +192,7 @@ body.shopglut-wl-drawer-open { overflow: hidden; }
 
 /* A bottom notification sits above the floating button, not on it. */
 body:has(.shopglut-wl-floating.is-right) .shopglut-wl-note.pos-bottom-right, body:has(.shopglut-wl-floating.is-left) .shopglut-wl-note.pos-bottom-left { bottom: 88px; }
+
+.shopglut-wl-btn.has-icon-color .shopglut-wl-icons { color: var(--sgwl-icon) !important; }
+/* Page designs: the number of people who saved a product is a small label under the heart. */
+.sgd-gallery-heart .shopglut-wl-popularity { position: absolute; right: 0; top: calc(100% + 8px); width: max-content; max-width: 220px; margin: 0; padding: 4px 12px; border-radius: 999px; background: #fff; color: #1f2937; opacity: 1; box-shadow: 0 2px 8px rgba(0,0,0,.12); }

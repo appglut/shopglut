@@ -107,7 +107,7 @@ class ShopGlut_Product_Video_Studio {
 				),
 			)
 		);
-		echo '<p>' . esc_html__( 'The video is drawn and recorded in your browser, saved to the Media Library and added to the product.', 'shopglut' ) . '</p>';
+		ShopGlut_Screen::card( __( 'Make a video', 'shopglut' ), __( 'The video is drawn and recorded in your browser, saved to the Media Library and added to the product.', 'shopglut' ), 'is-half' );
 		echo '<form id="sg-studio"><table class="form-table"><tr><th><label for="sg-studio-products">' . esc_html__( 'Product', 'shopglut' ) . '</label></th><td><select id="sg-studio-products">';
 		foreach ( wc_get_products( array( 'limit' => 300, 'status' => array( 'publish', 'draft' ), 'orderby' => 'date' ) ) as $product ) {
 			echo '<option value="' . (int) $product->get_id() . '">' . esc_html( $product->get_name() ) . '</option>';
@@ -116,7 +116,8 @@ class ShopGlut_Product_Video_Studio {
 		echo '<tr><th><label for="sg-studio-size">' . esc_html__( 'Size', 'shopglut' ) . '</label></th><td><select id="sg-studio-size"><option value="1280x720">16:9, 720p</option><option value="1920x1080">16:9, 1080p</option><option value="1080x1080">1:1</option></select></td></tr>';
 		echo '<tr><th><label for="sg-studio-color">' . esc_html__( 'Background', 'shopglut' ) . '</label></th><td><input type="color" id="sg-studio-color" value="#14213d"> <label>' . esc_html__( 'Accent', 'shopglut' ) . ' <input type="color" id="sg-studio-accent" value="#fca311"></label></td></tr>';
 		do_action( 'shopglut_video_studio_fields' );
-		echo '</table><p><button type="button" class="button" id="sg-studio-preview">' . esc_html__( 'Preview', 'shopglut' ) . '</button> <button type="button" class="button button-primary" id="sg-studio-make">' . esc_html__( 'Make video', 'shopglut' ) . '</button> <span id="sg-studio-status" role="status"></span></p></form>';
-		echo '<canvas id="sg-studio-canvas" width="1280" height="720" style="max-width:640px;width:100%;background:#000"></canvas>';
+		echo '</table><div class="sg-ui-row"><button type="button" class="button" id="sg-studio-preview">' . esc_html__( 'Preview', 'shopglut' ) . '</button> <button type="button" class="button button-primary" id="sg-studio-make">' . esc_html__( 'Make video', 'shopglut' ) . '</button> <span id="sg-studio-status" role="status"></span></div></form>';
+		ShopGlut_Screen::card( __( 'Preview', 'shopglut' ), '', 'is-half' );
+		echo '<canvas id="sg-studio-canvas" width="1280" height="720" style="display:block;width:100%;border-radius:10px;background:#1a1a2e"></canvas>';
 	}
 }

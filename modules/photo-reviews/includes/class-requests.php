@@ -149,16 +149,24 @@ class ShopGlut_Review_Requests {
 	}
 
 	public function menu() {
-		ShopGlut_Admin::add_page( 'photo-reviews', __( 'Review request log', 'shopglut' ), 'manage_woocommerce', 'sg-review-log', array( $this, 'screen' ) );
+		ShopGlut_Admin::add_page( 'photo-reviews', __( 'Review request log', 'shopglut' ), 'manage_woocommerce', 'sg-review-log', array( $this, 'screen' ), 'request-log' );
 	}
 
 	public function screen() {
-		echo '<div class="wrap"><h1>' . esc_html__( 'Review request log', 'shopglut' ) . '</h1><table class="widefat striped" style="max-width:640px"><thead><tr><th>' . esc_html__( 'Sent', 'shopglut' ) . '</th><th>' . esc_html__( 'Order', 'shopglut' ) . '</th><th>' . esc_html__( 'Request', 'shopglut' ) . '</th><th>' . esc_html__( 'Opened', 'shopglut' ) . '</th></tr></thead><tbody>';
+		$rows = array();
 		foreach ( array_reverse( (array) get_option( self::LOG, array() ) ) as $row ) {
 			$order  = wc_get_order( $row['order'] );
 			$opened = $order ? (int) $order->get_meta( '_sg_review_opened' ) : 0;
-			echo '<tr><td>' . esc_html( wp_date( 'Y-m-d H:i', $row['time'] ) ) . '</td><td>' . ( $order ? '<a href="' . esc_url( $order->get_edit_order_url() ) . '">#' . esc_html( $order->get_order_number() ) . '</a>' : (int) $row['order'] ) . '</td><td>' . (int) $row['number'] . '</td><td>' . ( $opened ? esc_html( wp_date( 'Y-m-d H:i', $opened ) ) : '—' ) . '</td></tr>';
+			$rows[] = array(
+				$order ? '<a href="' . esc_url( $order->get_edit_order_url() ) . '">#' . esc_html( $order->get_order_number() ) . '</a>' : (int) $row['order'],
+				esc_html( wp_date( 'Y-m-d H:i', $row['time'] ) ),
+				(int) $row['number'],
+				$opened ? esc_html( wp_date( 'Y-m-d H:i', $opened ) ) : '—',
+			);
 		}
-		echo '</tbody></table></div>';
+		ShopGlut_Screen::open( __( 'Review request log', 'shopglut' ), __( 'Every request email that was sent, newest first.', 'shopglut' ) );
+		ShopGlut_Screen::card();
+		ShopGlut_Screen::table( array( __( 'Order', 'shopglut' ), __( 'Sent', 'shopglut' ), __( 'Request', 'shopglut' ), __( 'Opened', 'shopglut' ) ), $rows, __( 'No request has been sent yet.', 'shopglut' ), array( 2 ) );
+		ShopGlut_Screen::close();
 	}
 }

@@ -77,7 +77,7 @@ class ShopGlut_Design_Product extends ShopGlut_Design_View {
 			case 'three':
 			case 'three-acc':
 				$main = '<div class="pmain three">' . $this->gallery( $product )
-					. '<div class="pinfo summary entry-summary">' . $this->summary( $product, array( 'buy' ) ) . '</div>'
+					. '<div class="pinfo summary entry-summary">' . $this->summary( $product, array( 'buy' ) ) . $this->facts . '</div>'
 					. '<aside class="buybox summary entry-summary">' . $this->summary( $product, array(), array( 'buy' ) ) . '</aside></div>';
 				break;
 			case 'wide-top':
@@ -112,7 +112,7 @@ class ShopGlut_Design_Product extends ShopGlut_Design_View {
 			$part = ShopGlut_Slots::draw( $slot, $product, $spot );
 			return $part ? '<div class="sgd-slot sgd-slot-' . $slot . '">' . $part . '</div>' : '';
 		};
-		$html .= '<div class="wrap product-main">' . $main . $files( 'before_tabs' ) . ( $inside ? '' : $tabs ) . $files( 'after_tabs' ) . $files( 'after_tabs', 'custom_fields' ) . $after . '</div>';
+		$html .= '<div class="wrap product-main' . ( $this->show( 'gallery' ) ? '' : ' sgd-nogal' ) . '">' . $main . $files( 'before_tabs' ) . ( $inside ? '' : $tabs ) . $files( 'after_tabs' ) . $files( 'after_tabs', 'custom_fields' ) . $after . '</div>';
 		$html .= $this->below( $product ) . '</div>';
 		$html .= $this->sticky_bar( $product );
 		$html .= self::hook_extras( 'woocommerce_after_single_product', array() );
@@ -338,6 +338,9 @@ class ShopGlut_Design_Product extends ShopGlut_Design_View {
 	 * @return string
 	 */
 	private function gallery( $product ) {
+		if ( ! $this->show( 'gallery' ) ) {
+			return '';
+		}
 		$kind = $this->r( 'gallery', 'bottom' );
 		$ids  = array_values( array_filter( array_merge( array( $product->get_image_id() ), $product->get_gallery_image_ids() ) ) );
 		$off  = self::off( $product );
@@ -376,16 +379,16 @@ class ShopGlut_Design_Product extends ShopGlut_Design_View {
 		};
 		// Grids and strips need several photos; with one photo every arrangement is one large picture.
 		if ( in_array( $kind, array( 'grid', 'stack', 'mosaic', 'row' ), true ) && count( $ids ) > 1 ) {
-			$max = in_array( $kind, array( 'mosaic', 'row' ), true ) ? 3 : 8;
 			$out = '';
-			foreach ( array_slice( $ids, 0, $max ) as $i => $id ) {
+			foreach ( $ids as $i => $id ) {
 				$out .= '<figure' . ( 0 === $i ? ' data-stage' : '' ) . '>' . $figure( $id, 'woocommerce_single' ) . ( 0 === $i ? $flag : '' ) . '</figure>';
 			}
 			return '<div class="sgd-media"><div class="gal gal-' . esc_attr( $kind ) . ' images">' . $out . '</div>' . $video . '</div>';
 		}
 		$stage  = '<div class="stage" data-stage>' . $figure( $ids[0], 'woocommerce_single' ) . $flag . '</div>';
 		$thumbs = '';
-		if ( count( $ids ) > 1 && 'single' !== $kind ) {
+		// Also on a design with one large picture: shoppers must be able to reach the other photos.
+		if ( count( $ids ) > 1 ) {
 			foreach ( $ids as $i => $id ) {
 				$thumbs .= '<button type="button" class="' . ( 0 === $i ? 'on' : '' ) . '" data-thumb="' . esc_url( (string) wp_get_attachment_image_url( $id, 'woocommerce_single' ) ) . '" data-full="' . esc_url( (string) wp_get_attachment_image_url( $id, 'full' ) ) . '">' . wp_get_attachment_image( $id, 'woocommerce_gallery_thumbnail' ) . '</button>';
 			}
@@ -394,6 +397,27 @@ class ShopGlut_Design_Product extends ShopGlut_Design_View {
 		$class = ! $thumbs ? 'single' : ( in_array( $kind, array( 'left', 'right', 'bottom' ), true ) ? $kind : 'bottom' );
 		$gallery = '<div class="gal gal-' . esc_attr( $class ) . ' images">' . $stage . $thumbs . '</div>';
 		return $video ? '<div class="sgd-media">' . $gallery . $video . '</div>' : $gallery;
+	}
+
+	/**
+	 * The folded description and facts of the accordion column.
+	 *
+	 * @var string
+	 */
+	private $facts = '';
+
+	/**
+	 * Tabs as folds, the first one open.
+	 *
+	 * @param array $panes Lists of key, title, body.
+	 * @return string
+	 */
+	private static function accordion( $panes ) {
+		$out = '';
+		foreach ( $panes as $i => $pane ) {
+			$out .= '<details id="tab-' . esc_attr( $pane[0] ) . '"' . ( 0 === $i ? ' open' : '' ) . '><summary>' . wp_kses_post( $pane[1] ) . '</summary><div>' . $pane[2] . '</div></details>';
+		}
+		return '<div class="sgd-tabs acc">' . $out . '</div>';
 	}
 
 	/**
@@ -434,6 +458,21 @@ class ShopGlut_Design_Product extends ShopGlut_Design_View {
 		if ( ! $panes ) {
 			return '';
 		}
+		// The accordion column folds the description and facts beside the price; the other tabs stay below.
+		if ( 'three-acc' === $this->r( 'layout' ) && 'accordion' !== $kind && ! ( class_exists( 'ShopGlut_Product_Tabs_Templates' ) && ShopGlut_Product_Tabs_Templates::active_layout() ) ) {
+			$facts = array();
+			foreach ( $panes as $i => $pane ) {
+				if ( in_array( $pane[0], array( 'description', 'additional_information' ), true ) ) {
+					$facts[] = $pane;
+					unset( $panes[ $i ] );
+				}
+			}
+			$panes       = array_values( $panes );
+			$this->facts = $facts ? self::accordion( $facts ) : '';
+			if ( ! $panes ) {
+				return '';
+			}
+		}
 		if ( 'desc-media' === $kind ) {
 			$media = '';
 			foreach ( array_slice( $product->get_gallery_image_ids(), 0, 2 ) as $id ) {
@@ -449,11 +488,7 @@ class ShopGlut_Design_Product extends ShopGlut_Design_View {
 			$kind = 'underline';
 		}
 		if ( 'accordion' === $kind ) {
-			$out = '';
-			foreach ( $panes as $i => $pane ) {
-				$out .= '<details id="tab-' . esc_attr( $pane[0] ) . '"' . ( 0 === $i ? ' open' : '' ) . '><summary>' . wp_kses_post( $pane[1] ) . '</summary><div>' . $pane[2] . '</div></details>';
-			}
-			return '<div class="sgd-tabs acc">' . $out . '</div>';
+			return self::accordion( $panes );
 		}
 		if ( 'sections' === $kind ) {
 			$out = '';
@@ -534,6 +569,11 @@ class ShopGlut_Design_Product extends ShopGlut_Design_View {
 		// "Frequently bought together" sits where the design puts it, otherwise above the other sections.
 		if ( ! in_array( 'bundle', $below, true ) ) {
 			array_unshift( $below, 'bundle' );
+		}
+		// A design without a promises strip of its own shows the owner's at the end.
+		$aside = 0 === strpos( (string) $this->r( 'layout', 'two' ), 'side-' ) && in_array( 'perks', (array) $this->r( 'side', array( 'cats', 'perks', 'trending' ) ), true );
+		if ( ! $aside && ! in_array( 'perks', $below, true ) ) {
+			$below[] = 'perks';
 		}
 		foreach ( $below as $block ) {
 			if ( 'bundle' === $block ) {

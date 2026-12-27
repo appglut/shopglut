@@ -249,29 +249,39 @@ class ShopGlut_Popups {
 	}
 
 	public function stats_menu() {
-		ShopGlut_Admin::add_page( 'popups', __( 'Popup statistics', 'shopglut' ), 'manage_woocommerce', 'sg-popup-stats', array( $this, 'stats_page' ) );
+		ShopGlut_Admin::add_page( 'popups', __( 'Popup statistics', 'shopglut' ), 'manage_woocommerce', 'sg-popup-stats', array( $this, 'stats_page' ), 'statistics' );
 	}
 
 	public function stats_page() {
-		if ( isset( $_POST['sg_reset'] ) && current_user_can( 'manage_woocommerce' ) && check_admin_referer( 'sg_popup_reset' ) ) {
+		$reset = isset( $_POST['sg_reset'] ) && current_user_can( 'manage_woocommerce' ) && check_admin_referer( 'sg_popup_reset' );
+		if ( $reset ) {
 			delete_option( self::STATS );
 			do_action( 'shopglut_popup_stats_reset' );
 		}
 		$stats = (array) get_option( self::STATS, array() );
-		echo '<div class="wrap"><h1>' . esc_html__( 'Popup statistics', 'shopglut' ) . '</h1><table class="widefat striped" style="max-width:640px"><thead><tr><th>' . esc_html__( 'Popup', 'shopglut' ) . '</th><th>' . esc_html__( 'Views', 'shopglut' ) . '</th><th>' . esc_html__( 'Actions (sign-ups, button clicks)', 'shopglut' ) . '</th><th>%</th></tr></thead><tbody>';
+		$rows  = array();
 		foreach ( $stats as $id => $row ) {
 			$layout = ShopGlut_Layouts::get( $id );
-			echo '<tr><td>' . esc_html( $layout && ! empty( $layout['name'] ) ? $layout['name'] : '#' . $id ) . '</td><td>' . (int) $row['views'] . '</td><td>' . (int) $row['actions'] . '</td><td>' . esc_html( $row['views'] ? round( 100 * $row['actions'] / $row['views'], 1 ) : '0' ) . '</td></tr>';
+			$rows[] = array( esc_html( $layout && ! empty( $layout['name'] ) ? $layout['name'] : '#' . $id ), (int) $row['views'], (int) $row['actions'], esc_html( $row['views'] ? round( 100 * $row['actions'] / $row['views'], 1 ) : '0' ) . '%' );
 		}
-		if ( ! $stats ) {
-			echo '<tr><td colspan="4">' . esc_html__( 'Nothing counted yet.', 'shopglut' ) . '</td></tr>';
+		$views   = array_sum( array_column( $stats, 'views' ) );
+		$actions = array_sum( array_column( $stats, 'actions' ) );
+		ShopGlut_Screen::open( __( 'Popup statistics', 'shopglut' ), __( 'Visits by store managers are not counted. Counts are a guide, not an audit.', 'shopglut' ) );
+		if ( $reset ) {
+			ShopGlut_Screen::note( __( 'The statistics were reset.', 'shopglut' ) );
 		}
-		echo '</tbody></table><p class="description">' . esc_html__( 'Visits by store managers are not counted. Counts are a guide, not an audit.', 'shopglut' ) . '</p>';
+		ShopGlut_Screen::stats( array( array( __( 'Views', 'shopglut' ), number_format_i18n( $views ) ), array( __( 'Actions (sign-ups, button clicks)', 'shopglut' ), number_format_i18n( $actions ) ), array( __( 'Actions per view', 'shopglut' ), ( $views ? round( 100 * $actions / $views, 1 ) : 0 ) . '%' ) ) );
+		ShopGlut_Screen::card( __( 'By popup', 'shopglut' ) );
+		ShopGlut_Screen::table( array( __( 'Popup', 'shopglut' ), __( 'Views', 'shopglut' ), __( 'Actions', 'shopglut' ), '%' ), $rows, __( 'Nothing counted yet.', 'shopglut' ), array( 1, 2, 3 ), 1 );
 		/** Pro adds figures per day and coupon revenue. */
 		do_action( 'shopglut_popup_stats_after', $stats );
-		echo '<form method="post">';
-		wp_nonce_field( 'sg_popup_reset' );
-		echo '<p><button class="button" name="sg_reset" value="1">' . esc_html__( 'Reset', 'shopglut' ) . '</button></p></form></div>';
+		if ( $stats ) {
+			ShopGlut_Screen::card( __( 'Start again', 'shopglut' ), __( 'Sets all counts to zero. They cannot be brought back.', 'shopglut' ) );
+			echo '<form method="post">';
+			wp_nonce_field( 'sg_popup_reset' );
+			echo '<button class="button is-danger" name="sg_reset" value="1" onclick="return confirm(\'' . esc_js( __( 'Reset all popup statistics?', 'shopglut' ) ) . '\')">' . esc_html__( 'Reset', 'shopglut' ) . '</button></form>';
+		}
+		ShopGlut_Screen::close();
 	}
 
 	/* ---------------------------------------------------------------------

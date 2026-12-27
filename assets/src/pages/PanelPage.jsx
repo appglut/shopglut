@@ -50,9 +50,9 @@ function LayoutBar({ layout }) {
   const apply = async () => {
     setBusy(true);
     try {
-      await api.applyDesign(layout.module || _admin.module, { id: layout.id });
+      const { in_part } = await api.applyDesign(layout.module || _admin.module, { id: layout.id });
       setActive(true);
-      message.success(__( 'This design is now used on your store.', 'shopglut' ));
+      message.success(in_part ? __( 'This design is now used where its Display Rules say.', 'shopglut' ) : __( 'This design is now used on your store.', 'shopglut' ));
     } catch (e) {
       message.error(e.message);
     }
@@ -63,6 +63,8 @@ function LayoutBar({ layout }) {
     setBusy(true);
     try {
       await api.resetTemplate(layout.module || _admin.module, { id: layout.id, template: layout.template });
+      // The unsaved changes are given up on purpose, so the page must not ask about them.
+      document.querySelectorAll('.agf-dirty').forEach((el) => el.classList.remove('agf-dirty'));
       window.location.reload();
     } catch (e) {
       message.error(e.message);
@@ -79,7 +81,7 @@ function LayoutBar({ layout }) {
     <div className="sg-layout-bar">
       <a href={m.module_url} className="sg-back-link"><FontAwesomeIcon icon={faArrowLeft} /> {m.title}</a>
       <Input className="sg-layout-name" value={name} onChange={(e) => setName(e.target.value)} onBlur={rename} onPressEnter={(e) => e.target.blur()} aria-label={__( 'Layout name', 'shopglut' )} />
-      <Tag>{layout.template_title}</Tag>
+      {name === layout.template_title ? null : <Tag title={layout.template_title}>{layout.template_title}</Tag>}
       <div className="sg-layout-bar-right">
         {applyFilters('shopglut.layoutEditor.actions', [], { layout })}
         {layout.module_areas ? <Button icon={<FontAwesomeIcon icon={faPuzzlePiece} />} onClick={() => setModulesFor({ title: sprintf( __( 'Modules for “%s”', 'shopglut' ), layout.name ), target: 'layout', id: layout.id })}>{__( 'Modules', 'shopglut' )}</Button> : null}

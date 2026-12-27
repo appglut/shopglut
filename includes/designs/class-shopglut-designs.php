@@ -493,8 +493,53 @@ class ShopGlut_Designs {
 	}
 
 	/**
+	 * Pages of a shop layout that is meant for every category; other builders have one kind of page.
+	 *
+	 * @param array $layout Layout.
+	 * @return array
+	 */
+	private static function pages( $layout ) {
+		if ( 'shop-archive' !== $layout['module'] ) {
+			return array( 'all' );
+		}
+		$pages = (array) ( $layout['settings']['display']['pages'] ?? array() );
+		return $pages ? $pages : array( 'shop', 'categories', 'tags', 'search' );
+	}
+
+	/**
+	 * Templates the store shows now: template => 'all' for a whole page type, 'some' for chosen products,
+	 * categories or pages only.
+	 *
+	 * @param ShopGlut_Module $module Module.
+	 * @return array
+	 */
+	public static function in_use( $module ) {
+		$templates = $module->get_templates();
+		$out       = array();
+		$covered   = array();
+		foreach ( ShopGlut_Layouts::active( $module->id() ) as $layout ) {
+			$id = $layout['template'];
+			if ( ! isset( $templates[ $id ] ) || $templates[ $id ]['locked'] ) {
+				continue;
+			}
+			if ( ! self::is_general( $layout ) ) {
+				$out[ $id ] = $out[ $id ] ?? 'some';
+				continue;
+			}
+			$pages = self::pages( $layout );
+			// Another layout with a higher place shows on all of its pages.
+			if ( array_diff( $pages, $covered ) ) {
+				$out[ $id ] = count( $pages ) < 4 && 'shop-archive' === $module->id() ? 'some' : 'all';
+				$covered    = array_merge( $covered, $pages );
+			}
+		}
+		return $out;
+	}
+
+	/**
 	 * Make one layout the store's design for its page type: it is switched on and the other layouts for the
-	 * whole page type become drafts (kept, with their settings). Layouts for chosen products stay.
+	 * whole page type become drafts (kept, with their settings). Layouts for chosen products stay, and so does
+	 * a shop layout for pages this one is not used on; on pages both have, the one applied last shows.
 	 *
 	 * @param ShopGlut_Module $module Module.
 	 * @param array           $layout Layout of the module.
@@ -502,13 +547,21 @@ class ShopGlut_Designs {
 	 */
 	public static function apply( $module, $layout ) {
 		$off = 0;
+		$top = 0;
 		foreach ( ShopGlut_Layouts::active( $module->id() ) as $other ) {
 			if ( (int) $other['id'] !== (int) $layout['id'] && self::is_general( $layout ) && self::is_general( $other ) ) {
-				ShopGlut_Layouts::update( $other['id'], array( 'status' => 'draft' ) );
-				++$off;
+				if ( ! array_diff( self::pages( $other ), self::pages( $layout ) ) ) {
+					ShopGlut_Layouts::update( $other['id'], array( 'status' => 'draft' ) );
+					++$off;
+				} else {
+					$top = max( $top, (int) $other['priority'] + 1 );
+				}
 			}
 		}
 		$data = array( 'status' => 'active' );
+		if ( $top > (int) $layout['priority'] ) {
+			$data['priority'] = $top;
+		}
 		// An applied shop design covers every product list, unless the owner chose pages in its editor.
 		if ( 'shop-archive' === $module->id() && empty( $layout['settings']['display']['pages'] ) ) {
 			$settings                     = $layout['settings'];
@@ -562,16 +615,17 @@ class ShopGlut_Designs {
 			'cart'           => array(
 				'title_area' => $title,
 				'steps'      => array( __( 'Steps', 'shopglut' ), '.sgd-steps' ),
-				'notices'    => array( __( 'Free shipping bar and notices', 'shopglut' ), '.sgd-before' ),
+				'notices'    => array( __( 'Free shipping bar', 'shopglut' ), '.sgd-before' ),
 				'items'      => array( __( 'Cart items', 'shopglut' ), '.woocommerce-cart-form' ),
 				'totals'     => array( __( 'Totals', 'shopglut' ), '.cart_totals' ),
+				'saved'      => array( __( 'Saved products', 'shopglut' ), '.sgd-saved', 'heading' => __( 'Saved products', 'shopglut' ) ),
 				'cross'      => array( __( 'Suggestions', 'shopglut' ), '.sgd-cross', 'heading' => __( 'You may be interested in', 'shopglut' ) ),
 				'perks'      => array( __( 'Store promises strip', 'shopglut' ), '.sgd-perks', 'texts' => array( 'perk_lines' => __( 'One per line: Title | short text', 'shopglut' ) ) ),
 			),
 			'checkout'       => array(
 				'title_area' => $title,
 				'steps'      => array( __( 'Steps', 'shopglut' ), '.sgd-steps' ),
-				'notices'    => array( __( 'Notices', 'shopglut' ), '.sgd-before' ),
+				'notices'    => array( __( 'Free shipping bar', 'shopglut' ), '.sgd-before' ),
 				'fields'     => array( __( 'Customer details', 'shopglut' ), '#customer_details' ),
 				'summary'    => array( __( 'Order summary', 'shopglut' ), '.woocommerce-checkout-review-order-table' ),
 				'payment'    => array( __( 'Payment', 'shopglut' ), '#payment' ),
@@ -604,6 +658,83 @@ class ShopGlut_Designs {
 			),
 		);
 		return isset( $map[ $kind ] ) ? $map[ $kind ] : array();
+	}
+
+	/**
+	 * Whether a design draws a section at all. The settings of one it never draws are not offered.
+	 *
+	 * @param array  $design Design.
+	 * @param string $key    Section.
+	 * @return bool
+	 */
+	private static function draws( $design, $key ) {
+		$recipe = (array) ( $design['recipe'] ?? array() );
+		if ( 'shop' === $design['kind'] ) {
+			return 'categories' !== $key || ! empty( $recipe['catrow'] );
+		}
+		if ( in_array( $design['kind'], array( 'cart', 'checkout', 'order-complete' ), true ) ) {
+			$slots = (array) ( $design['slots'] ?? array() );
+			if ( 'steps' === $key ) {
+				return ! empty( $recipe['steps'] );
+			}
+			if ( 'notices' === $key ) {
+				return (bool) array_intersect( array( 'freebar', 'freebar-done' ), (array) ( $recipe['before'] ?? array() ) );
+			}
+			if ( 'cart' === $design['kind'] && 'cross' === $key ) {
+				return in_array( 'cross_sells', $slots, true );
+			}
+			if ( 'saved' === $key ) {
+				return in_array( 'wishlist', $slots, true ) && shopglut_module_enabled( 'wishlist' );
+			}
+		}
+		if ( 'product' === $design['kind'] ) {
+			if ( 'recent' === $key ) {
+				return in_array( 'recent', (array) ( $recipe['below'] ?? array() ), true );
+			}
+			if ( 'sticky' === $key ) {
+				return ! empty( $recipe['stickybar'] );
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Fields of a section that change nothing on a design.
+	 *
+	 * @param array  $design Design.
+	 * @param string $key    Section.
+	 * @return array Field IDs.
+	 */
+	private static function idle_fields( $design, $key ) {
+		$recipe = (array) ( $design['recipe'] ?? array() );
+		$idle   = array();
+		if ( 'shop' === $design['kind'] ) {
+			// Lists and tables have one product per row.
+			if ( 'products' === $key && in_array( $recipe['grid'] ?? '', array( 'list', 'list2', 'table' ), true ) ) {
+				$idle[] = 'columns';
+			}
+			if ( 'toolbar' === $key && ! in_array( $recipe['toolbar'] ?? '', array( 'boxed', 'dropdowns' ), true ) ) {
+				$idle[] = 'accent';
+			}
+			// The Shop Filters module has its own colours.
+			if ( 'filters' === $key && shopglut_module_enabled( 'shop-filters' ) ) {
+				$idle[] = 'accent';
+			}
+		}
+		if ( 'product' === $design['kind'] ) {
+			if ( 'gallery' === $key ) {
+				$idle[] = 'text';
+			}
+			// Fixed to the bottom of the window.
+			if ( 'sticky' === $key ) {
+				$idle[] = 'gap';
+			}
+			// The buy box has a column of its own.
+			if ( 'buy' === $key && in_array( $recipe['layout'] ?? '', array( 'three', 'wide-top' ), true ) ) {
+				$idle[] = 'order';
+			}
+		}
+		return $idle;
 	}
 
 	/**
@@ -651,12 +782,24 @@ class ShopGlut_Designs {
 			);
 		};
 
+		// Without fonts of its own a design always uses the site's.
+		$fonts = array(
+			'id'      => 'fonts',
+			'type'    => 'button_set',
+			'title'   => __( 'Fonts', 'shopglut' ),
+			'options' => array(
+				'design' => __( 'Design fonts (Google Fonts)', 'shopglut' ),
+				'site'   => __( 'Site fonts', 'shopglut' ),
+			),
+			'default' => empty( $design['default'] ) ? 'design' : 'site',
+		);
+
 		$own = array(
 			$box(
 				'sgd_page',
 				__( 'Colours and fonts', 'shopglut' ),
 				'dashicons-art',
-				array(
+				array_filter( array_merge( array(
 					array(
 						'type'    => 'notice',
 						'style'   => 'info',
@@ -671,26 +814,20 @@ class ShopGlut_Designs {
 					$color( 'paper', __( 'Page background', 'shopglut' ) ),
 					$color( 'ink', __( 'Text colour', 'shopglut' ) ),
 					$color( 'stone', __( 'Muted text colour', 'shopglut' ) ),
-					$color( 'soft', __( 'Panel background', 'shopglut' ) ),
+					// The default cart has no panels.
+					! empty( $design['default'] ) && 'cart' === $design['kind'] ? null : $color( 'soft', __( 'Panel background', 'shopglut' ) ),
 					$color( 'line', __( 'Border colour', 'shopglut' ) ),
 					$number( 'radius', __( 'Corner radius', 'shopglut' ), 0, 40 ),
 					$number( 'width', __( 'Content width', 'shopglut' ), 800, 1800 ),
 					$number( 'font_size', __( 'Base text size', 'shopglut' ), 12, 22 ),
-					array(
-						'id'      => 'fonts',
-						'type'    => 'button_set',
-						'title'   => __( 'Fonts', 'shopglut' ),
-						'options' => array(
-							'design' => __( 'Design fonts (Google Fonts)', 'shopglut' ),
-							'site'   => __( 'Site fonts', 'shopglut' ),
-						),
-						'default' => empty( $design['default'] ) ? 'design' : 'site',
-					),
-				)
+				), empty( $design['style']['hf'] ) && empty( $design['style']['bf'] ) ? array() : array( $fonts ) ) )
 			),
 		);
 
 		foreach ( self::sections( $design['kind'] ) as $key => $info ) {
+			if ( ! self::draws( $design, $key ) ) {
+				continue;
+			}
 			$fields = array(
 				array(
 					'id'      => 'show',
@@ -735,6 +872,16 @@ class ShopGlut_Designs {
 			$fields[] = $number( 'pad', __( 'Inner spacing', 'shopglut' ), 0, 80 );
 			$fields[] = $number( 'gap', __( 'Space above', 'shopglut' ), 0, 120 );
 			$fields[] = $number( 'radius', __( 'Corner radius', 'shopglut' ), 0, 40 );
+
+			$idle   = self::idle_fields( $design, $key );
+			$fields = array_values(
+				array_filter(
+					$fields,
+					static function ( $field ) use ( $idle ) {
+						return ! in_array( $field['id'], $idle, true );
+					}
+				)
+			);
 
 			$own[] = $box( 'sgd_' . $key, $info[0], 'dashicons-layout', $fields );
 		}

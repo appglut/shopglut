@@ -55,28 +55,6 @@ $all_fields1 = array(
         'type' => 'tabbed',
         'title' => __('Appearance Settings', 'shopglut'),
         'tabs' => array(
-                    // ==================== VISIBILITY ====================
-                    array(
-                        'title' => __('Visibility', 'shopglut'),
-                        'icon' => 'fas fa-eye',
-                        'fields' => array(
-                            array(
-                                'id' => 'show_dropdown',
-                                'type' => 'switcher',
-                                'title' => __('Show Dropdown', 'shopglut'),
-                                'desc' => __('Enable to display the dropdown select on frontend', 'shopglut'),
-                                'default' => true,
-                            ),
-                            array(
-                                'id' => 'show_label',
-                                'type' => 'switcher',
-                                'title' => __('Show Label', 'shopglut'),
-                                'desc' => __('Enable to display the attribute label on frontend', 'shopglut'),
-                                'default' => true,
-                            ),
-                        ),
-                    ),
-
                     // ==================== DROPDOWN STYLE ====================
                     array(
                         'title' => __('Dropdown', 'shopglut'),
@@ -256,13 +234,13 @@ $all_fields1 = array(
                                     array(
                                         'id' => 'swatch_dropdown_option_hover_bg',
                                         'type' => 'color',
-                                        'title' => __('Option Hover Background', 'shopglut'),
+                                        'title' => __('Selected option background', 'shopglut'),
                                         'default' => '#f3f4f6',
                                     ),
                                     array(
                                         'id' => 'swatch_dropdown_option_hover_color',
                                         'type' => 'color',
-                                        'title' => __('Option Hover Text Color', 'shopglut'),
+                                        'title' => __('Selected option text color', 'shopglut'),
                                         'default' => '#1f2937',
                                     ),
                                 ),
@@ -310,17 +288,6 @@ $all_fields1 = array(
                                         'title' => __('Custom Label Text', 'shopglut'),
                                         'default' => '',
                                         'desc' => __('Leave empty to use the default attribute label. Enter custom text to override.', 'shopglut'),
-                                    ),
-                                    array(
-                                        'id' => 'swatch_attribute_label_position',
-                                        'type' => 'select',
-                                        'title' => __('Position', 'shopglut'),
-                                        'options' => array(
-                                            'none' => __('None', 'shopglut'),
-                                            'inline' => __('Inline', 'shopglut'),
-                                            'stacked' => __('Stacked (Above)', 'shopglut'),
-                                        ),
-                                        'default' => 'inline',
                                     ),
                                     array(
                                         'id' => 'swatch_attribute_label_color',

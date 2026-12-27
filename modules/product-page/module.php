@@ -59,7 +59,7 @@ class ShopGlut_Module_Product_Page extends ShopGlut_Module {
 			array(
 				'type'    => 'notice',
 				'style'   => 'info',
-				'content' => esc_html__( 'This layout is used for all products. When several layouts are active, the one with the highest priority number is used. ShopGlut Pro can use different layouts for chosen products and categories.', 'shopglut' ),
+				'content' => esc_html__( 'This layout is used for all products. Applying another design replaces it. ShopGlut Pro can use different layouts for chosen products and categories.', 'shopglut' ),
 			),
 		);
 		/**

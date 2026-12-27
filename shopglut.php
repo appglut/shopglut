@@ -51,6 +51,7 @@ require_once SHOPGLUT_PATH . 'includes/class-shopglut-schema.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-panels.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-settings.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-frontend.php';
+require_once SHOPGLUT_PATH . 'includes/class-shopglut-screen.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-admin.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-ajax.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-library.php';

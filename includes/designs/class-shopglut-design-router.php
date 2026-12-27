@@ -55,7 +55,7 @@ class ShopGlut_Design_Router {
 	 *
 	 * @return array kind ('' for other pages), context.
 	 */
-	private static function request() {
+	public static function request() {
 		if ( is_feed() || is_embed() ) {
 			return array( '', array() );
 		}

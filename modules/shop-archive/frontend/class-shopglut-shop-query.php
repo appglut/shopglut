@@ -29,7 +29,7 @@ class ShopGlut_Shop_Query {
 	 * @return void
 	 */
 	public function query( $q ) {
-		if ( is_admin() || ! $q->is_main_query() || ! ( $q->is_post_type_archive( 'product' ) || $q->is_tax( array( 'product_cat', 'product_tag' ) ) || ( $q->is_search() && 'product' === $q->get( 'post_type' ) ) ) ) {
+		if ( is_admin() || ! $q->is_main_query() || ! ( $q->is_post_type_archive( 'product' ) || $q->is_tax( get_object_taxonomies( 'product' ) ) || ( $q->is_search() && 'product' === $q->get( 'post_type' ) ) ) ) {
 			return;
 		}
 		// Display Rules need the queried object, which exists once the query is parsed.
@@ -45,10 +45,12 @@ class ShopGlut_Shop_Query {
 		} elseif ( $q->is_tax( 'product_tag' ) ) {
 			$ctx['page'] = 'tags';
 		}
-		$layout = shopglut_get_active_layout( 'shop-archive', $ctx );
-		if ( ! $layout ) {
+		// Also a draft being previewed.
+		$active = ShopGlut_Designs::active( 'shop', $ctx );
+		if ( ! $active ) {
 			return;
 		}
+		$layout   = $active[0];
 		$settings = (array) ( $layout['settings']['shopg_options_settings'] ?? array() );
 		$exclude  = self::ids( $settings, 'shopg-layouts-exclude-products' );
 		if ( $exclude ) {

@@ -337,6 +337,18 @@ class ShopGlut_Ajax {
 	}
 
 	/**
+	 * The owner's name of a layout ('' while it has the template's).
+	 *
+	 * @param int    $id    Layout ID.
+	 * @param string $title Template title.
+	 * @return string
+	 */
+	private function own_name( $id, $title ) {
+		$layout = $id ? ShopGlut_Layouts::get( $id ) : null;
+		return $layout && $layout['name'] !== $title ? $layout['name'] : '';
+	}
+
+	/**
 	 * Every template of a module, for its gallery.
 	 *
 	 * @param ShopGlut_Module $module    Module.
@@ -346,8 +358,7 @@ class ShopGlut_Ajax {
 	private function template_cards( $module, $templates ) {
 		$cards   = array();
 		$builder = in_array( $module->id(), ShopGlut_Designs::builders(), true );
-		$live    = $builder ? ShopGlut_Designs::live_layout( $module ) : null;
-		$used    = $builder ? array( $live ? $live['template'] : '' ) : array_column( ShopGlut_Layouts::active( $module->id() ), 'template' );
+		$used    = $builder ? ShopGlut_Designs::in_use( $module ) : array_fill_keys( array_column( ShopGlut_Layouts::active( $module->id() ), 'template' ), 'all' );
 		$mine    = ShopGlut_Designs::layouts_by_template( $module );
 		foreach ( $templates as $id => $tpl ) {
 			$cards[] = array_merge(
@@ -356,8 +367,12 @@ class ShopGlut_Ajax {
 					'is_design' => ShopGlut_Designs::is_design( $id ),
 					// What the card's Preview button opens.
 					'original'  => ShopGlut_Designs::original( $tpl ),
-					'in_use'    => in_array( (string) $id, $used, true ),
+					'in_use'    => isset( $used[ $id ] ),
+					// Used for chosen products, categories or pages only.
+					'in_part'   => isset( $used[ $id ] ) && 'some' === $used[ $id ],
 					'customized' => $this->template_customized( $module, (string) $id, $mine ),
+					// The name the owner gave it in the editor.
+					'own_name'  => $this->own_name( $mine[ $id ] ?? 0, $tpl['title'] ),
 				)
 			);
 		}
@@ -434,7 +449,29 @@ class ShopGlut_Ajax {
 		$now  = $layout['settings'];
 		$came = $this->new_settings( $module, $template );
 		unset( $now['display'], $came['display'] );
-		return $now != $came; // phpcs:ignore Universal.Operators.StrictComparisons -- Key order does not matter.
+		return self::changes( $now ) != self::changes( $came ); // phpcs:ignore Universal.Operators.StrictComparisons -- Key order does not matter.
+	}
+
+	/**
+	 * Settings without the ones that say nothing: empty fields, and values every design starts with. Saving
+	 * the editor untouched stores those too.
+	 *
+	 * @param array $settings Layout settings.
+	 * @return array
+	 */
+	private static function changes( $settings ) {
+		foreach ( (array) $settings as $key => $value ) {
+			if ( is_array( $value ) ) {
+				$value = self::changes( $value );
+			}
+			if ( '' === $value || null === $value || array() === $value
+				|| ( 'show' === $key && $value ) || ( 'fonts' === $key && 'design' === $value ) ) {
+				unset( $settings[ $key ] );
+				continue;
+			}
+			$settings[ $key ] = $value;
+		}
+		return (array) $settings;
 	}
 
 	/**
@@ -506,7 +543,10 @@ class ShopGlut_Ajax {
 		$module = $this->request_module();
 		$layout = $this->template_layout( $module );
 		if ( ShopGlut_Designs::is_design( $layout['template'] ) ) {
-			return array( 'switched_off' => ShopGlut_Designs::apply( $module, $layout ) );
+			return array(
+				'switched_off' => ShopGlut_Designs::apply( $module, $layout ),
+				'in_part'      => ! ShopGlut_Designs::is_general( $layout ),
+			);
 		}
 		ShopGlut_Layouts::update( $layout['id'], array( 'status' => 'active' ) );
 		$off = $this->switch_off_others( $module, $layout );
@@ -544,10 +584,8 @@ class ShopGlut_Ajax {
 		$this->require_post();
 		$module   = $this->request_module();
 		$template = shopglut_sanitize_template( $this->param( 'template' ) );
-		$builder  = in_array( $module->id(), ShopGlut_Designs::builders(), true );
 		foreach ( ShopGlut_Layouts::active( $module->id() ) as $layout ) {
-			// On a page type, layouts for chosen products or categories stay.
-			if ( $layout['template'] === $template && ( ! $builder || ShopGlut_Designs::is_general( $layout ) ) ) {
+			if ( $layout['template'] === $template ) {
 				ShopGlut_Layouts::update( $layout['id'], array( 'status' => 'draft' ) );
 			}
 		}
@@ -582,7 +620,11 @@ class ShopGlut_Ajax {
 		}
 		ShopGlut_Layouts::update( $layout['id'], $data );
 		if ( isset( $data['status'] ) && 'active' === $data['status'] ) {
-			$this->switch_off_others( $module, $layout );
+			if ( ShopGlut_Designs::is_design( $layout['template'] ) ) {
+				ShopGlut_Designs::apply( $module, ShopGlut_Layouts::get( $layout['id'] ) );
+			} else {
+				$this->switch_off_others( $module, $layout );
+			}
 		}
 
 		return array( 'layout' => $this->layout_to_array( ShopGlut_Layouts::get( $layout['id'] ), $module, $module->get_templates() ) );

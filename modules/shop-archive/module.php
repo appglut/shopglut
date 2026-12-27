@@ -72,6 +72,17 @@ class ShopGlut_Module_Shop_Archive extends ShopGlut_Module {
 	}
 
 	/**
+	 * The layout of the product list being shown, including a draft being previewed.
+	 *
+	 * @return array|null
+	 */
+	public function current_layout() {
+		list( $kind, $context ) = ShopGlut_Design_Router::request();
+		$design                 = 'shop' === $kind ? ShopGlut_Designs::active( 'shop', $context ) : null;
+		return $design ? $design[0] : null;
+	}
+
+	/**
 	 * Where the layout applies.
 	 *
 	 * @return array
@@ -88,7 +99,7 @@ class ShopGlut_Module_Shop_Archive extends ShopGlut_Module {
 					'tags'       => __( 'Product tags', 'shopglut' ),
 					'search'     => __( 'Product search results', 'shopglut' ),
 				),
-				'default' => array( 'shop' ),
+				'default' => array( 'shop', 'categories', 'tags', 'search' ),
 			),
 			array(
 				'id'         => 'categories',
@@ -112,7 +123,7 @@ class ShopGlut_Module_Shop_Archive extends ShopGlut_Module {
 	 */
 	public function layout_matches( $layout, $context ) {
 		$rules = isset( $layout['settings']['display'] ) ? (array) $layout['settings']['display'] : array();
-		$pages = isset( $rules['pages'] ) ? (array) $rules['pages'] : array( 'shop' );
+		$pages = isset( $rules['pages'] ) ? (array) $rules['pages'] : array( 'shop', 'categories', 'tags', 'search' );
 		$page  = isset( $context['page'] ) ? $context['page'] : '';
 
 		if ( ! in_array( $page, $pages, true ) ) {

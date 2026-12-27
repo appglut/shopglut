@@ -16,7 +16,7 @@ $shopglut_swatch_designs = array(
 	4  => array( __( 'Square color', 'shopglut' ), 'rounded', 34 ),
 	5  => array( __( 'Image thumbnail', 'shopglut' ), 'rounded', 56 ),
 	6  => array( __( 'Pill label', 'shopglut' ), 'pill', 36 ),
-	7  => array( __( 'Radio list', 'shopglut' ), 'square', 18 ),
+	7  => array( __( 'Radio list', 'shopglut' ), 'square', 18, array( 'gap' => 6 ) ),
 	8  => array( __( 'Color with name', 'shopglut' ), 'circle', 22 ),
 	9  => array( __( 'Image with name', 'shopglut' ), 'rounded', 44 ),
 	10 => array( __( 'Underline', 'shopglut' ), 'square', 34 ),
@@ -41,6 +41,7 @@ $shopglut_swatch_colors = array_merge(
 		'text'       => '#1f2937',
 		'border'     => '#d1d5db',
 		'active'     => '',
+		'gap'        => 8,
 	),
 	(array) ( $shopglut_swatch_design[3] ?? array() )
 );
@@ -63,7 +64,7 @@ ShopGlut_Schema::createSection(
 			array(
 				'type'    => 'notice',
 				'style'   => 'info',
-				'content' => __( 'Colors, images and short labels come from Products › Attributes › (attribute) › terms. Terms without a color or image show their name.', 'shopglut' ),
+				'content' => __( 'Colors, images and labels of each value are set under Attributes › Configure terms (or in the picture row above the settings for image templates).', 'shopglut' ),
 			),
 			array(
 				'id'     => 'swatch_style',
@@ -98,7 +99,7 @@ ShopGlut_Schema::createSection(
 						'unit'    => 'px',
 						'min'     => 0,
 						'max'     => 30,
-						'default' => 8,
+						'default' => $shopglut_swatch_colors['gap'],
 					),
 					array(
 						'id'      => 'background',
@@ -254,52 +255,7 @@ ShopGlut_Schema::createSection(
 					),
 				),
 			),
-			array(
-				'id'     => 'swatch_behavior',
-				'type'   => 'fieldset',
-				'title'  => __( 'Behavior', 'shopglut' ),
-				'fields' => array(
-					array(
-						'id'      => 'label_position',
-						'type'    => 'button_set',
-						'title'   => __( 'Attribute name', 'shopglut' ),
-						'options' => array(
-							'inline'  => __( 'Beside', 'shopglut' ),
-							'stacked' => __( 'Above', 'shopglut' ),
-						),
-						'default' => 'stacked',
-					),
-					array(
-						'id'      => 'show_selected',
-						'type'    => 'switcher',
-						'title'   => __( 'Show the chosen value ("Color: Red")', 'shopglut' ),
-						'default' => true,
-					),
-					array(
-						'id'      => 'tooltip',
-						'type'    => 'switcher',
-						'title'   => __( 'Tooltip with the name', 'shopglut' ),
-						'default' => true,
-					),
-					array(
-						'id'      => 'unavailable',
-						'type'    => 'button_set',
-						'title'   => __( 'Unavailable choices', 'shopglut' ),
-						'options' => array(
-							'cross' => __( 'Cross out', 'shopglut' ),
-							'blur'  => __( 'Fade', 'shopglut' ),
-							'hide'  => __( 'Hide', 'shopglut' ),
-						),
-						'default' => 'cross',
-					),
-					array(
-						'id'      => 'deselect',
-						'type'    => 'switcher',
-						'title'   => __( 'Click again to deselect', 'shopglut' ),
-						'default' => true,
-					),
-				),
-			),
+			require __DIR__ . '/swatch-behavior.php',
 			array(
 				'id'   => 'per_term_styling',
 				'type' => 'term_styling',

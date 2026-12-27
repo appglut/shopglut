@@ -81,7 +81,7 @@ function TemplateGallery({ module, title, cards, onChanged, templatesOnly = fals
       <div className="sg-designs-head">
         <div>
           <h2>{title}</h2>
-          {templatesOnly ? null : <p className="sg-muted">{current.length ? sprintf( __( 'In use: %s', 'shopglut' ), current.map((c) => c.title).join(', ') ) : __( 'No template is in use.', 'shopglut' )}</p>}
+          {templatesOnly ? null : <p className="sg-muted">{current.length ? sprintf( __( 'In use: %s', 'shopglut' ), current.map((c) => c.own_name || c.title).join(', ') ) : __( 'No template is in use.', 'shopglut' )}</p>}
         </div>
         {hasFree && hasPro ? (
           <Segmented value={tier} onChange={setTier} options={[
@@ -114,8 +114,8 @@ function TemplateGallery({ module, title, cards, onChanged, templatesOnly = fals
 export default function Layouts() {
   // Variation Swatches has a second list on this page: the store's attributes.
   if (_admin.module === 'product-swatches') {
-    // Its own page (…-templates) shows only the ready-made templates; the main page is the Attributes tab.
-    return /-templates$/.test(_admin.page) ? <TemplateList templatesOnly /> : <SwatchAttributes />;
+    // Its Templates tab (earlier a page, …-templates) shows only the ready-made templates; the main page is the Attributes tab.
+    return _admin.tab === 'templates' || /-templates$/.test(_admin.page) ? <TemplateList templatesOnly /> : <SwatchAttributes />;
   }
   return <TemplateList />;
 }

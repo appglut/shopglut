@@ -25,7 +25,7 @@ class ShopGlut_Size_Chart_Wizard {
 
 	/** A page without a menu entry; the chart list links to it. */
 	public function menu() {
-		ShopGlut_Admin::add_page( 'size-chart', __( 'Size chart setup', 'shopglut' ), $this->cap(), self::PAGE, array( $this, 'page' ) );
+		ShopGlut_Admin::add_page( 'size-chart', __( 'Size chart setup', 'shopglut' ), $this->cap(), self::PAGE, array( $this, 'page' ), 'setup' );
 	}
 
 	private function cap() {
@@ -34,20 +34,21 @@ class ShopGlut_Size_Chart_Wizard {
 	}
 
 	public static function url() {
-		return admin_url( 'admin.php?page=' . self::PAGE );
+		return ShopGlut_Admin::tab_url( 'size-chart', 'setup' );
 	}
 
 	public function page() {
 		$presets = require $this->module->dir . 'includes/presets.php';
-		echo '<div class="wrap"><h1>' . esc_html__( 'Size chart setup', 'shopglut' ) . '</h1>';
+		ShopGlut_Screen::open( __( 'Size chart setup', 'shopglut' ), __( 'A new size chart in three steps.', 'shopglut' ) );
+		ShopGlut_Screen::card();
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" id="sgsc-wizard"><input type="hidden" name="action" value="sgsc_wizard">';
 		wp_nonce_field( 'sgsc_wizard' );
 
-		echo '<fieldset><h2>' . esc_html__( 'Step 1 of 3: Start from a ready chart', 'shopglut' ) . '</h2><p><select name="preset">';
+		echo '<fieldset><h2>' . esc_html__( 'Step 1 of 3: Start from a ready chart', 'shopglut' ) . '</h2><p style="margin-top:14px"><select name="preset" aria-label="' . esc_attr__( 'Ready chart', 'shopglut' ) . '">';
 		foreach ( $presets as $id => $preset ) {
 			echo '<option value="' . esc_attr( $id ) . '">' . esc_html( $preset[0] ) . '</option>';
 		}
-		echo '</select></p><p><label>' . esc_html__( 'Chart name (empty: the ready chart\'s name)', 'shopglut' ) . '<br><input type="text" class="regular-text" name="title"></label></p>';
+		echo '</select></p><label class="sg-ui-field"><span>' . esc_html__( 'Chart name (empty: the ready chart\'s name)', 'shopglut' ) . '</span><input type="text" class="regular-text" name="title"></label>';
 		echo '<p class="description">' . esc_html__( 'Replace the numbers with your supplier\'s figures before shoppers rely on them.', 'shopglut' ) . '</p></fieldset>';
 
 		echo '<fieldset><h2>' . esc_html__( 'Step 2 of 3: Which products get it', 'shopglut' ) . '</h2>';
@@ -66,7 +67,8 @@ class ShopGlut_Size_Chart_Wizard {
 		}
 		echo '<p><label><input type="radio" name="status" value="draft" checked> ' . esc_html__( 'Save as a draft so I can check the numbers', 'shopglut' ) . '</label><br><label><input type="radio" name="status" value="publish"> ' . esc_html__( 'Publish now', 'shopglut' ) . '</label></p></fieldset>';
 
-		echo '<p><button type="button" class="button" data-step="-1">' . esc_html__( 'Back', 'shopglut' ) . '</button> <button type="button" class="button button-primary" data-step="1">' . esc_html__( 'Next', 'shopglut' ) . '</button> <button type="submit" class="button button-primary">' . esc_html__( 'Create the chart', 'shopglut' ) . '</button></p></form></div>';
+		echo '<div class="sg-ui-row" style="margin-top:20px"><button type="button" class="button" data-step="-1">' . esc_html__( 'Back', 'shopglut' ) . '</button> <button type="button" class="button button-primary" data-step="1">' . esc_html__( 'Next', 'shopglut' ) . '</button> <button type="submit" class="button button-primary">' . esc_html__( 'Create the chart', 'shopglut' ) . '</button></div></form>';
+		ShopGlut_Screen::close();
 		// Without scripts all steps show at once and the form still works.
 		?>
 		<script>

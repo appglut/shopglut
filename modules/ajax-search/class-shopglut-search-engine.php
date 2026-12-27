@@ -149,6 +149,26 @@ class ShopGlut_Search_Engine {
 		self::flush();
 	}
 
+	/**
+	 * Settings were saved. The index is only built again when a setting changed what is stored in it.
+	 *
+	 * @param mixed $old   Settings before.
+	 * @param mixed $saved Settings now.
+	 */
+	public static function settings_changed( $old, $saved ) {
+		$old   = is_array( $old ) ? $old : array();
+		$saved = is_array( $saved ) ? $saved : array();
+		/** Settings that decide what the index holds. */
+		$keys = (array) apply_filters( 'shopglut_search_index_settings', array( 'custom_fields', 'in_comments', 'in_posts', 'in_pages', 'custom_types' ) );
+		foreach ( $keys as $key ) {
+			if ( (string) ( $old[ $key ] ?? '' ) !== (string) ( $saved[ $key ] ?? '' ) ) {
+				self::reset();
+				return;
+			}
+		}
+		self::flush();
+	}
+
 	/** New cache version, so old cached answers are not used. */
 	public static function flush() {
 		update_option( 'shopglut_search_version', (string) microtime( true ), false );
@@ -197,6 +217,16 @@ class ShopGlut_Search_Engine {
 		return array_slice( $kept ? $kept : $words, 0, 6 );
 	}
 
+	/** A category ID list with everything below those categories. */
+	public static function with_children( $ids, $taxonomy = 'product_cat' ) {
+		$ids = array_filter( array_map( 'absint', (array) $ids ) );
+		foreach ( $ids as $id ) {
+			$children = get_term_children( $id, $taxonomy );
+			$ids      = array_merge( $ids, is_wp_error( $children ) ? array() : $children );
+		}
+		return array_values( array_unique( $ids ) );
+	}
+
 	/** A word and its singular / plural forms (English endings). */
 	public function forms( $word ) {
 		$forms = array( $word );
@@ -207,6 +237,11 @@ class ShopGlut_Search_Engine {
 				$forms[] = $m[1];
 			} elseif ( preg_match( '/^(.+[^s])s$/u', $word, $m ) ) {
 				$forms[] = $m[1];
+			} elseif ( preg_match( '/^(.+[^aeiou])y$/u', $word, $m ) ) {
+				$forms[] = $m[1] . 'ies';
+			} elseif ( $this->opt( 'exact', 0 ) && ! preg_match( '/s$/u', $word ) ) {
+				// Without "whole words only", the word itself already matches its longer form.
+				$forms[] = $word . ( preg_match( '/(?:ch|sh|x)$/u', $word ) ? 'es' : 's' );
 			}
 		}
 		return $forms;
@@ -269,15 +304,20 @@ class ShopGlut_Search_Engine {
 			$having[] = "SUM($one) > 0";
 		}
 		// Score: each word in each source, with a bonus for the whole phrase in the name.
-		foreach ( $sources as $source => $weight ) {
-			foreach ( $words as $word ) {
-				$score[] = 'WHEN i.source = %s AND i.body LIKE %s THEN %d';
-				array_push( $sv, $source, '% ' . $wpdb->esc_like( $word ) . '%', 2 * $weight );
+		foreach ( $words as $word ) {
+			$forms = $this->forms( $word );
+			$cases = '';
+			foreach ( $sources as $source => $weight ) {
+				foreach ( $forms as $form ) {
+					$cases .= ' WHEN i.source = %s AND i.body LIKE %s THEN %d';
+					array_push( $sv, $source, '% ' . $wpdb->esc_like( $form ) . '%', 2 * $weight );
+				}
+				foreach ( $forms as $form ) {
+					$cases .= ' WHEN i.source = %s AND i.body LIKE %s THEN %d';
+					array_push( $sv, $source, $like( $form ), $weight );
+				}
 			}
-			foreach ( $words as $word ) {
-				$score[] = 'WHEN i.source = %s AND i.body LIKE %s THEN %d';
-				array_push( $sv, $source, $like( $word ), $weight );
-			}
+			$score[] = "SUM(CASE$cases ELSE 0 END)";
 		}
 		$phrase = ' ' . implode( ' ', $words );
 		$names  = array_keys( $sources );
@@ -293,13 +333,12 @@ class ShopGlut_Search_Engine {
 			$where[] = 'i.post_id NOT IN (' . implode( ',', $excluded ) . ')';
 		}
 		if ( 'product' === $args['type'] ) {
-			$cats = array_filter( array_map( 'absint', self::csv( $this->opt( 'exclude_cats', '' ) ) ) );
+			$cats = self::with_children( self::csv( $this->opt( 'exclude_cats', '' ) ) );
 			if ( $cats ) {
 				$where[] = 'i.post_id NOT IN (' . $in_terms( $cats, 'product_cat' ) . ')';
 			}
 			if ( $args['category'] ) {
-				$children = get_term_children( (int) $args['category'], 'product_cat' );
-				$where[]  = 'i.post_id IN (' . $in_terms( array_merge( array( $args['category'] ), is_wp_error( $children ) ? array() : $children ), 'product_cat' ) . ')';
+				$where[] = 'i.post_id IN (' . $in_terms( self::with_children( $args['category'] ), 'product_cat' ) . ')';
 			}
 			$visibility = wc_get_product_visibility_term_ids();
 			$hidden     = array( $visibility['exclude-from-search'] ?? 0 );
@@ -321,7 +360,7 @@ class ShopGlut_Search_Engine {
 		);
 		$order  = $orders[ $args['orderby'] ] ?? $orders['relevance'];
 		$join   = "JOIN {$wpdb->posts} p ON p.ID = i.post_id LEFT JOIN {$wpdb->wc_product_meta_lookup} l ON l.product_id = i.post_id";
-		$sql    = 'SELECT SQL_CALC_FOUND_ROWS i.post_id, SUM(CASE ' . implode( ' ', $score ) . ' ELSE 0 END) + MAX(CASE WHEN i.source = \'title\' AND i.body LIKE %s THEN 1000 ELSE 0 END) AS score, MAX(l.min_price) AS price, MAX(l.total_sales) AS sales FROM ' . self::table() . " i $join WHERE " . implode( ' AND ', $where );
+		$sql    = 'SELECT SQL_CALC_FOUND_ROWS i.post_id, ' . implode( ' + ', $score ) . ' + MAX(CASE WHEN i.source = \'title\' AND i.body LIKE %s THEN 1000 ELSE 0 END) AS score, MAX(l.min_price) AS price, MAX(l.total_sales) AS sales FROM ' . self::table() . " i $join WHERE " . implode( ' AND ', $where );
 		$values = array_merge( $sv, array( $wpdb->esc_like( $phrase ) . '%' ), $wv );
 		$sql    = $wpdb->prepare( $sql, $values );
 		if ( $extra ) {

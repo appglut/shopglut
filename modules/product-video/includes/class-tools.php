@@ -132,7 +132,7 @@ class ShopGlut_Product_Video_Tools {
 
 	private static function result( $result ) {
 		/* translators: 1: number added, 2: lines or files skipped. */
-		echo '<div class="notice notice-success inline"><p>' . esc_html( sprintf( __( '%1$d videos added. Skipped: %2$s', 'shopglut' ), $result['added'], $result['skipped'] ? implode( ', ', $result['skipped'] ) : '0' ) ) . '</p></div>';
+		ShopGlut_Screen::note( sprintf( __( '%1$d videos added. Skipped: %2$s', 'shopglut' ), $result['added'], $result['skipped'] ? implode( ', ', $result['skipped'] ) : '0' ) );
 	}
 
 	private static function posted() {
@@ -155,14 +155,16 @@ class ShopGlut_Product_Video_Tools {
 				self::result( $this->upload_files() );
 			}
 		}
-		echo '<form method="post" enctype="multipart/form-data">';
+		echo '<form method="post" enctype="multipart/form-data"><div class="sg-ui-body">';
 		wp_nonce_field( 'sg_video_tools' );
-		echo '<h2>' . esc_html__( 'By address', 'shopglut' ) . '</h2><p>' . esc_html__( 'One video per line: SKU or product ID, video address, optional caption.', 'shopglut' ) . '</p><textarea name="sg_video_lines" rows="10" class="large-text code" placeholder="woo-cap,https://youtu.be/…"></textarea>';
-		echo '<p><label>' . esc_html__( 'Or a CSV / TXT file with the same columns:', 'shopglut' ) . ' <input type="file" name="sg_video_csv" accept=".csv,.txt,text/csv,text/plain"></label></p>';
-		echo '<h2>' . esc_html__( 'Video files', 'shopglut' ) . '</h2><p>' . esc_html__( 'Name each file after the SKU or product ID, for example woo-cap.mp4, and woo-cap__2.mp4 for a second one.', 'shopglut' ) . '</p>';
+		ShopGlut_Screen::card( __( 'By address', 'shopglut' ), __( 'One video per line: SKU or product ID, video address, optional caption.', 'shopglut' ), 'is-half' );
+		echo '<p><textarea aria-label="' . esc_attr__( 'By address', 'shopglut' ) . '" name="sg_video_lines" rows="10" class="large-text code" placeholder="woo-cap,https://youtu.be/…"></textarea></p>';
+		echo '<label class="sg-ui-field"><span>' . esc_html__( 'Or a CSV / TXT file with the same columns:', 'shopglut' ) . '</span><input type="file" name="sg_video_csv" accept=".csv,.txt,text/csv,text/plain"></label>';
+		ShopGlut_Screen::card( __( 'Video files', 'shopglut' ), __( 'Name each file after the SKU or product ID, for example woo-cap.mp4, and woo-cap__2.mp4 for a second one.', 'shopglut' ), 'is-half' );
 		/* translators: %s: size. */
-		echo '<p><input type="file" name="sg_video_files[]" accept="video/*" multiple> ' . esc_html( sprintf( __( 'All together at most %s.', 'shopglut' ), size_format( wp_max_upload_size() ) ) ) . '</p>';
-		echo '<p><button class="button button-primary">' . esc_html__( 'Add videos', 'shopglut' ) . '</button></p></form>';
+		echo '<p><input type="file" name="sg_video_files[]" accept="video/*" multiple aria-label="' . esc_attr__( 'Video files', 'shopglut' ) . '"></p><p class="description">' . esc_html( sprintf( __( 'All together at most %s.', 'shopglut' ), size_format( wp_max_upload_size() ) ) ) . '</p>';
+		ShopGlut_Screen::end_card();
+		echo '</div><p style="margin-top:20px"><button class="button button-primary">' . esc_html__( 'Add videos', 'shopglut' ) . '</button></p></form>';
 	}
 
 	/**
@@ -201,12 +203,13 @@ class ShopGlut_Product_Video_Tools {
 			if ( ! empty( $_POST['sg_video_sure'] ) ) {
 				$done = self::remove( wp_parse_id_list( sanitize_text_field( wp_unslash( $_POST['sg_video_ids'] ?? '' ) ) ) );
 				/* translators: %d: products. */
-				echo '<div class="notice notice-success inline"><p>' . esc_html( sprintf( __( 'Videos removed from %d products.', 'shopglut' ), $done ) ) . '</p></div>';
+				ShopGlut_Screen::note( sprintf( __( 'Videos removed from %d products.', 'shopglut' ), $done ) );
 			}
 		}
-		echo '<p>' . esc_html__( 'Removes the videos from the products you list, and from their variations. Files stay in the Media Library. This cannot be undone.', 'shopglut' ) . '</p><form method="post">';
+		ShopGlut_Screen::card( __( 'Remove videos', 'shopglut' ), __( 'Removes the videos from the products you list, and from their variations. Files stay in the Media Library. This cannot be undone.', 'shopglut' ) );
+		echo '<form method="post">';
 		wp_nonce_field( 'sg_video_tools' );
-		echo '<p><input type="text" name="sg_video_ids" class="regular-text" placeholder="12, 15, 20" required> <label><input type="checkbox" name="sg_video_sure" value="1" required> ' . esc_html__( 'Yes, remove them', 'shopglut' ) . '</label></p><p><button class="button">' . esc_html__( 'Remove videos', 'shopglut' ) . '</button></p></form>';
+		echo '<label class="sg-ui-field"><span>' . esc_html__( 'Product IDs', 'shopglut' ) . '</span><input type="text" name="sg_video_ids" class="regular-text" placeholder="12, 15, 20" required></label><p><label><input type="checkbox" name="sg_video_sure" value="1" required> ' . esc_html__( 'Yes, remove them', 'shopglut' ) . '</label></p><p><button class="button is-danger">' . esc_html__( 'Remove videos', 'shopglut' ) . '</button></p></form>';
 	}
 
 	public function columns( $columns ) {

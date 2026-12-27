@@ -70,13 +70,14 @@ class ShopGlut_Module_Checkout_Fields extends ShopGlut_Module {
 				'id'    => 'name',
 				'type'  => 'text',
 				'title' => __( 'Name (meta key)', 'shopglut' ),
-				'desc'  => __( 'Lowercase letters, numbers and underscores. Core fields keep their name, e.g. billing_phone.', 'shopglut' ),
+				'desc'  => __( 'Lowercase letters, numbers and underscores. Core fields keep their name, e.g. billing_phone. Left empty, it is made from the label.', 'shopglut' ),
 				'col'   => 6,
 			),
 			array(
 				'id'      => 'type',
 				'type'    => 'select',
 				'title'   => __( 'Type', 'shopglut' ),
+				'desc'    => __( 'WooCommerce\'s own fields keep their type.', 'shopglut' ),
 				'options' => array(
 					'text'     => __( 'Text', 'shopglut' ),
 					'textarea' => __( 'Textarea', 'shopglut' ),
@@ -140,6 +141,8 @@ class ShopGlut_Module_Checkout_Fields extends ShopGlut_Module {
 				'id'    => 'description',
 				'type'  => 'text',
 				'title' => __( 'Help text under the field (the text of a paragraph)', 'shopglut' ),
+				'desc'  => __( 'Links and bold text (HTML) are allowed.', 'shopglut' ),
+				'allow_html' => true,
 			),
 			array(
 				'id'    => 'min',
@@ -218,7 +221,7 @@ class ShopGlut_Module_Checkout_Fields extends ShopGlut_Module {
 			array(
 				'type'    => 'notice',
 				'style'   => 'info',
-				'content' => __( 'Drag to reorder. Add a row with the name of a core field (e.g. billing_company) to change or hide it; any other name adds a new field.', 'shopglut' )
+				'content' => $this->block_note() . __( 'Drag to reorder. Add a row with the name of a core field (e.g. billing_company) to change or hide it; any other name adds a new field.', 'shopglut' )
 					. $link( 'add', __( 'Add WooCommerce\'s fields to the lists', 'shopglut' ) ) . ' ·' . $link( 'reset', __( 'Reset all lists', 'shopglut' ) ),
 			),
 			array(
@@ -231,6 +234,33 @@ class ShopGlut_Module_Checkout_Fields extends ShopGlut_Module {
 				'fields'       => $this->field_editor(),
 			),
 		);
+	}
+
+	/**
+	 * What does not work on the store's checkout page, when that page uses WooCommerce's checkout block.
+	 *
+	 * @return string
+	 */
+	private function block_note() {
+		if ( ! is_admin() || ! class_exists( 'ShopGlut_Checkout_Fields' ) || ! ShopGlut_Checkout_Fields::uses_block() ) {
+			return '';
+		}
+		$text   = __( 'Your checkout page uses WooCommerce\'s checkout block, which allows less than the classic checkout. There, new fields are text boxes, lists and tick boxes, with their checks, default values and "show in" switches. Label, required and hidden changes work on address fields and count for both addresses. These have no effect there: headings, paragraphs, pictures, file uploads, hidden fields, several tick boxes, multiple select, help text, placeholders, width, place, rules and fees.', 'shopglut' );
+		$option = (array) get_option( ShopGlut_Panels::module_option( 'checkout-fields' ), array() );
+		$gone   = array();
+		foreach ( array_keys( ShopGlut_Checkout_Fields::LISTS ) as $list ) {
+			foreach ( (array) ( $option[ $list ] ?? array() ) as $row ) {
+				if ( in_array( $row['type'] ?? '', ShopGlut_Checkout_Fields::NOT_IN_BLOCKS, true ) && ( ! isset( $row['enabled'] ) || $row['enabled'] ) ) {
+					$gone[] = (string) ( ! empty( $row['label'] ) ? $row['label'] : $row['name'] );
+				}
+			}
+		}
+		if ( $gone ) {
+			/* translators: %s: list of field labels. */
+			$text .= ' <strong>' . sprintf( __( 'Not shown on your checkout: %s.', 'shopglut' ), esc_html( implode( ', ', $gone ) ) ) . '</strong>';
+		}
+		/* translators: %s: shortcode. */
+		return $text . ' ' . sprintf( __( 'For every option, use a design of the Checkout Page Builder or the shortcode %s.', 'shopglut' ), '<code>[woocommerce_checkout]</code>' ) . '<br><br>';
 	}
 
 	/**
@@ -321,11 +351,14 @@ class ShopGlut_Module_Checkout_Fields extends ShopGlut_Module {
 						'id'    => 'message_before',
 						'type'  => 'textarea',
 						'title' => __( 'Message above the checkout form (classic)', 'shopglut' ),
+						'desc'  => __( 'Links and bold text (HTML) are allowed.', 'shopglut' ),
+						'allow_html' => true,
 					),
 					array(
 						'id'    => 'message_after',
 						'type'  => 'textarea',
 						'title' => __( 'Message under the checkout form (classic)', 'shopglut' ),
+						'allow_html' => true,
 					),
 					array(
 						'id'      => 'block_checkout',
@@ -408,6 +441,7 @@ class ShopGlut_Module_Checkout_Fields extends ShopGlut_Module {
 		add_action( 'admin_post_shopglut_checkout_tool', array( $this, 'tool' ) );
 		require_once $this->dir . 'frontend/class-shopglut-checkout-fields.php';
 		new ShopGlut_Checkout_Fields();
+		add_filter( 'appglut_' . ShopGlut_Panels::module_option( 'checkout-fields' ) . '_save', array( 'ShopGlut_Checkout_Fields', 'name_rows' ) );
 	}
 }
 

@@ -23,6 +23,25 @@ Made 2026-11-29 from the `readme.txt` files and setting labels in the code of th
 **Status:** every row in the Free and Pro tables is built. The column says how it was checked on 2026-11-29
 (see the end of the file).
 
+> **2026-12-27: one place per feature.** The module has three tabs: Settings, Attributes, Templates.
+> - "Swatch setup" and "Swatch terms" are gone; so are the swatch fields, quick edit and bulk actions in
+>   WordPress's own term lists (F5, F6, F8, P16, P20). Everything is under **Attributes › Configure terms** and
+>   **Edit**: colors, image, label, further colors, tooltip, group, fee, description, fill from names or
+>   variations, add many (P28), CSV (P29).
+> - Shape, size, gap, tick, tooltips, chosen value, unavailable look and deselect are only in **Templates**.
+>   Attributes without a template follow the adjusted Round color, Image thumbnail, Buttons or Radio list template.
+> - Name position and hiding the name (F25) are only in **Settings**.
+> - Repeated Pro options merged into the free ones: large preview (P14) = tooltip image width, up to 600 px;
+>   first attribute as images (P18) = "Use variation pictures"; card tooltip picture and card fade (P10).
+> - F16 (shape and size per attribute) is now the attribute's own template.
+>
+> **Option check, same day.** Every option of the 50 templates was changed and compared with the default look; every
+> store-page setting was checked in Chrome on Smokehouse and Voltra; all 76 settings were saved and read back. Fixed:
+> templates 31–50 had no settings files (empty editor); height, shape, gap, text size, border width and some colors did
+> nothing in several looks; the dropdown's background lost to WooCommerce's own select style; settings
+> export/import was not available; "back to Text" ran without asking. Options a look cannot use are hidden
+> (`layout_sections()` in `module.php`).
+
 ## Free
 
 | # | Feature | Seen in | Status |
@@ -119,7 +138,7 @@ Made 2026-11-29 from the `readme.txt` files and setting labels in the code of th
 |---------|---------|-----|
 | Online color-name lookup service | A | Sends data to a third party. We match names from a local table. |
 | Licence screens, automatic updates, version roll back | A, J | Not swatch features. |
-| Setup wizard, one-click install of other plugins | J | The Tools links (fill colors, take images) do the useful part. |
+| Setup wizard, one-click install of other plugins | J | The fill buttons under Attributes do the useful part. |
 | Live preview inside the admin settings or Customizer | E, J, L | Needs its own preview screen. Not built. |
 | Per-theme and per-plugin fixes (named themes, builders, bundle plugins) | A, C, E | We use WooCommerce's own filters and events. None of those products were tested. |
 | Cache clearing tool | A, D | We do not cache swatch HTML. |

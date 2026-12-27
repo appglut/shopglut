@@ -65,16 +65,6 @@ $all_fields1 = array(
         'title' => __('Attribute Label', 'shopglut'),
         'fields' => array(
             array(
-                'id' => 'attribute_label_position',
-                'type' => 'select',
-                'title' => __('Label Position', 'shopglut'),
-                'options' => array(
-                    'inline' => __('Same Line (Inline)', 'shopglut'),
-                    'stacked' => __('Above (Stacked)', 'shopglut'),
-                ),
-                'default' => 'inline',
-            ),
-            array(
                 'id' => 'attribute_label_color',
                 'type' => 'color',
                 'title' => __('Label Color', 'shopglut'),
@@ -121,6 +111,16 @@ $all_fields1 = array(
         'type' => 'fieldset',
         'title' => __('Button Default State', 'shopglut'),
         'fields' => array(
+            array(
+                'id' => 'button_default_gap',
+                'type' => 'slider',
+                'title' => __('Space Between', 'shopglut'),
+                'unit' => 'px',
+                'min' => 0,
+                'max' => 60,
+                'step' => 1,
+                'default' => 8,
+            ),
             array(
                 'id' => 'button_default_background',
                 'type' => 'color',
@@ -270,8 +270,17 @@ $all_fields1 = array(
                 'title' => __('Border Color', 'shopglut'),
                 'default' => '#667eea',
             ),
+            array(
+                'id' => 'button_active_tick',
+                'type' => 'switcher',
+                'title' => __('Tick on the Selected Button', 'shopglut'),
+                'default' => false,
+            ),
         ),
     ),
+
+    // ==================== BEHAVIOR ====================
+    require __DIR__ . '/swatch-behavior.php',
 );
 
 

@@ -28,18 +28,14 @@ class ShopGlut_Login_Admin {
 	}
 
 	public function menu() {
-		ShopGlut_Admin::add_page( 'login-register', __( 'Form fields', 'shopglut' ), 'manage_woocommerce', 'sg-login-fields', array( $this, 'fields_page' ) );
+		ShopGlut_Admin::add_page( 'login-register', __( 'Form fields', 'shopglut' ), 'manage_woocommerce', 'sg-login-fields', array( $this, 'fields_page' ), 'form-fields' );
 		if ( $this->module->opt( 'limit', 1 ) ) {
-			ShopGlut_Admin::add_page( 'login-register', __( 'Locked sign-ins', 'shopglut' ), 'manage_woocommerce', 'sg-login-locks', array( $this, 'locks_page' ) );
+			ShopGlut_Admin::add_page( 'login-register', __( 'Locked sign-ins', 'shopglut' ), 'manage_woocommerce', 'sg-login-locks', array( $this, 'locks_page' ), 'locked-sign-ins' );
 		}
 	}
 
-	private static function page() {
-		return isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only picks styles.
-	}
-
 	public function assets() {
-		if ( 'sg-login-fields' !== self::page() ) {
+		if ( ! ShopGlut_Admin::is_tab( 'login-register', 'form-fields' ) ) {
 			return;
 		}
 		$this->module->forms->register_assets();
@@ -52,11 +48,11 @@ class ShopGlut_Login_Admin {
 	public function fields_page() {
 		$designs = ShopGlut_Module_Login_Register::designs();
 		$design  = $this->module->opt( 'design', 'clean' );
-		echo '<div class="wrap"><h1>' . esc_html__( 'Fields of the registration form', 'shopglut' ) . '</h1>';
+		ShopGlut_Screen::open( __( 'Fields of the registration form', 'shopglut' ), __( 'Tick the fields new customers fill in, rename them and drag them into order. The same fields show in the popup, on My Account and in shortcodes.', 'shopglut' ) );
 		if ( isset( $_GET['saved'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only shows a message.
-			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Fields saved.', 'shopglut' ) . '</p></div>';
+			ShopGlut_Screen::note( __( 'Fields saved.', 'shopglut' ) );
 		}
-		echo '<p>' . esc_html__( 'Tick the fields new customers fill in, rename them and drag them into order. The same fields show in the popup, on My Account and in shortcodes.', 'shopglut' ) . '</p><div class="sglra">';
+		echo '<div class="sglra">';
 		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" class="sglra-form"><input type="hidden" name="action" value="sglr_fields">';
 		wp_nonce_field( 'sglr_fields' );
 		echo '<ul class="sglra-list" id="sglra-list">';
@@ -70,7 +66,8 @@ class ShopGlut_Login_Admin {
 		/* translators: %s: name of the design. */
 		echo '<div class="sglra-preview"><h2>' . esc_html__( 'Preview of the saved form', 'shopglut' ) . '</h2><p class="description">' . esc_html( sprintf( __( 'Design: %s. Change it under Settings. Your theme gives it its own font.', 'shopglut' ), $designs[ $design ] ?? reset( $designs ) ) ) . '</p><div inert>';
 		echo $this->module->forms->html( array( 'form' => 'register' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is made.
-		echo '</div></div></div></div>';
+		echo '</div></div></div>';
+		ShopGlut_Screen::close();
 	}
 
 	private function row( $field, $i ) {
@@ -113,23 +110,25 @@ class ShopGlut_Login_Admin {
 		}
 		$rows = isset( $_POST['fields'] ) && is_array( $_POST['fields'] ) ? wp_unslash( $_POST['fields'] ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every value.
 		update_option( ShopGlut_Login_Fields::OPTION, ShopGlut_Login_Fields::clean( $rows ), false );
-		wp_safe_redirect( admin_url( 'admin.php?page=sg-login-fields&saved=1' ) );
+		wp_safe_redirect( ShopGlut_Admin::tab_url( 'login-register', 'form-fields', array( 'saved' => 1 ) ) );
 		exit;
 	}
 
 	public function locks_page() {
-		$locks = ShopGlut_Login_Guard::locks();
-		echo '<div class="wrap"><h1>' . esc_html__( 'Locked sign-ins', 'shopglut' ) . '</h1><p>' . esc_html__( 'After too many wrong passwords a sign-in is closed for a while. Open it here for a customer who asks for help.', 'shopglut' ) . '</p>';
-		if ( ! $locks ) {
-			echo '<p><strong>' . esc_html__( 'Nothing is locked now.', 'shopglut' ) . '</strong></p></div>';
-			return;
+		$rows = array();
+		foreach ( ShopGlut_Login_Guard::locks() as $key => $lock ) {
+			$rows[] = array(
+				esc_html( $lock['login'] ? $lock['login'] : __( 'Everyone at this address', 'shopglut' ) ),
+				esc_html( $lock['ip'] ),
+				/* translators: %s: time, like "12 minutes". */
+				esc_html( sprintf( __( 'in %s', 'shopglut' ), human_time_diff( time(), $lock['until'] ) ) ),
+				ShopGlut_Screen::button( wp_nonce_url( admin_url( 'admin-post.php?action=sglr_unlock&key=' . $key ), 'sglr_unlock' ), __( 'Open now', 'shopglut' ) ),
+			);
 		}
-		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Typed name or email', 'shopglut' ) . '</th><th>' . esc_html__( 'IP address', 'shopglut' ) . '</th><th>' . esc_html__( 'Opens again', 'shopglut' ) . '</th><th></th></tr></thead><tbody>';
-		foreach ( $locks as $key => $lock ) {
-			/* translators: %s: time, like "12 minutes". */
-			echo '<tr><td>' . esc_html( $lock['login'] ? $lock['login'] : __( 'Everyone at this address', 'shopglut' ) ) . '</td><td>' . esc_html( $lock['ip'] ) . '</td><td>' . esc_html( sprintf( __( 'in %s', 'shopglut' ), human_time_diff( time(), $lock['until'] ) ) ) . '</td><td><a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=sglr_unlock&key=' . $key ), 'sglr_unlock' ) ) . '">' . esc_html__( 'Open now', 'shopglut' ) . '</a></td></tr>';
-		}
-		echo '</tbody></table></div>';
+		ShopGlut_Screen::open( __( 'Locked sign-ins', 'shopglut' ), __( 'After too many wrong passwords a sign-in is closed for a while. Open it here for a customer who asks for help.', 'shopglut' ) );
+		ShopGlut_Screen::card();
+		ShopGlut_Screen::table( array( __( 'Typed name or email', 'shopglut' ), __( 'IP address', 'shopglut' ), __( 'Opens again', 'shopglut' ), '' ), $rows, __( 'Nothing is locked now.', 'shopglut' ) );
+		ShopGlut_Screen::close();
 	}
 
 	public function unlock() {
@@ -138,7 +137,7 @@ class ShopGlut_Login_Admin {
 			wp_die( esc_html__( 'You cannot do this.', 'shopglut' ) );
 		}
 		ShopGlut_Login_Guard::unlock( isset( $_GET['key'] ) ? sanitize_key( wp_unslash( $_GET['key'] ) ) : '' );
-		wp_safe_redirect( admin_url( 'admin.php?page=sg-login-locks' ) );
+		wp_safe_redirect( ShopGlut_Admin::tab_url( 'login-register', 'locked-sign-ins' ) );
 		exit;
 	}
 

@@ -62,11 +62,22 @@ class ShopGlut_Checkout_Fields {
 
 		add_filter( 'woocommerce_form_field_multiselect', array( $this, 'multiselect' ), 10, 4 );
 		add_filter( 'woocommerce_form_field_image', array( $this, 'static_field' ), 10, 4 );
+		add_filter( 'woocommerce_form_field_color', array( $this, 'color_field' ), 10, 4 );
 		$this->store_options();
 
 		if ( $this->opt( 'block_checkout', true ) ) {
-			$this->register_block_fields();
+			// Not before Pro has added its settings to the rows.
+			if ( did_action( 'wp_loaded' ) ) {
+				$this->register_block_fields();
+			} else {
+				add_action( 'wp_loaded', array( $this, 'register_block_fields' ), 5 );
+			}
+			add_action( 'woocommerce_validate_additional_field', array( $this, 'validate_block_field' ), 10, 3 );
+			add_filter( 'woocommerce_filter_fields_for_order_confirmation', array( $this, 'show_block_field' ), 10, 4 );
+			add_action( 'wp', array( $this, 'account_block_fields' ), 5 );
 		}
+		add_filter( 'woocommerce_get_country_locale', array( $this, 'block_locale' ), 1000 );
+		add_action( 'wp', array( $this, 'fresh_locale' ), 6 );
 	}
 
 	/** Field types of the classic checkout. Pro adds its own. */
@@ -84,6 +95,8 @@ class ShopGlut_Checkout_Fields {
 		}
 		if ( $this->opt( 'force_account', false ) ) {
 			add_filter( 'woocommerce_checkout_registration_required', '__return_true', 20 );
+			// Without a sign-up form on the checkout, guests could not order at all.
+			add_filter( 'woocommerce_checkout_registration_enabled', '__return_true', 20 );
 		}
 		if ( $this->opt( 'remove_notes', false ) ) {
 			add_filter( 'woocommerce_enable_order_notes_field', '__return_false', 20 );
@@ -118,36 +131,94 @@ class ShopGlut_Checkout_Fields {
 	private function rows( $list ) {
 		$rows = isset( $this->options[ $list ] ) && is_array( $this->options[ $list ] ) ? $this->options[ $list ] : array();
 		$out  = array();
-		foreach ( array_values( $rows ) as $i => $row ) {
-			if ( ! is_array( $row ) ) {
-				continue;
+		foreach ( array_values( $rows ) as $i => $raw ) {
+			$row = is_array( $raw ) ? self::clean_row( $raw, ( $i + 1 ) * 10 ) : null;
+			// Two rows with one name would write over each other: the first one counts.
+			if ( $row && ! isset( $out[ $row['name'] ] ) ) {
+				$out[ $row['name'] ] = $row;
 			}
-			$name = isset( $row['name'] ) ? strtolower( preg_replace( '/[^A-Za-z0-9_]/', '', (string) $row['name'] ) ) : '';
-			if ( '' === $name ) {
-				continue;
-			}
-			$out[] = (array) apply_filters( 'shopglut_checkout_row', array(
-				'description'   => isset( $row['description'] ) ? (string) $row['description'] : '',
-				'min'           => isset( $row['min'] ) ? trim( (string) $row['min'] ) : '',
-				'max'           => isset( $row['max'] ) ? trim( (string) $row['max'] ) : '',
-				'name'          => $name,
-				'label'         => isset( $row['label'] ) ? (string) $row['label'] : '',
-				'type'          => isset( $row['type'] ) ? sanitize_key( $row['type'] ) : 'text',
-				'width'         => isset( $row['width'] ) && in_array( $row['width'], array( 'form-row-wide', 'form-row-first', 'form-row-last' ), true ) ? $row['width'] : 'form-row-wide',
-				'placeholder'   => isset( $row['placeholder'] ) ? (string) $row['placeholder'] : '',
-				'default'       => isset( $row['default'] ) ? (string) $row['default'] : '',
-				'options'       => self::parse_options( isset( $row['options'] ) ? (string) $row['options'] : '' ),
-				'required'      => ! empty( $row['required'] ),
-				'enabled'       => ! isset( $row['enabled'] ) || ! empty( $row['enabled'] ),
-				'show_in_order' => ! isset( $row['show_in_order'] ) || ! empty( $row['show_in_order'] ),
-				'show_in_email' => ! isset( $row['show_in_email'] ) || ! empty( $row['show_in_email'] ),
-				'show_customer' => ! isset( $row['show_customer'] ) || ! empty( $row['show_customer'] ),
-				'validate'      => isset( $row['validate'] ) && in_array( $row['validate'], array( 'email', 'phone', 'postcode', 'digits', 'letters' ), true ) ? $row['validate'] : '',
-				'class'         => isset( $row['class'] ) ? sanitize_html_class( (string) $row['class'] ) : '',
-				'priority'      => ( $i + 1 ) * 10,
-			), $row );
 		}
-		return $out;
+		return array_values( $out );
+	}
+
+	/**
+	 * One saved row with every setting filled in, or null without a name.
+	 *
+	 * @param array $row      Saved row.
+	 * @param int   $priority Position.
+	 * @return array|null
+	 */
+	public static function clean_row( $row, $priority = 200 ) {
+		$name = self::clean_name( $row['name'] ?? '' );
+		if ( '' === $name ) {
+			return null;
+		}
+		return (array) apply_filters( 'shopglut_checkout_row', array(
+			'description'   => isset( $row['description'] ) ? (string) $row['description'] : '',
+			'min'           => isset( $row['min'] ) ? trim( (string) $row['min'] ) : '',
+			'max'           => isset( $row['max'] ) ? trim( (string) $row['max'] ) : '',
+			'name'          => $name,
+			'label'         => isset( $row['label'] ) ? (string) $row['label'] : '',
+			'type'          => isset( $row['type'] ) ? sanitize_key( $row['type'] ) : 'text',
+			'width'         => isset( $row['width'] ) && in_array( $row['width'], array( 'form-row-wide', 'form-row-first', 'form-row-last' ), true ) ? $row['width'] : 'form-row-wide',
+			'placeholder'   => isset( $row['placeholder'] ) ? (string) $row['placeholder'] : '',
+			'default'       => isset( $row['default'] ) ? (string) $row['default'] : '',
+			'options'       => self::parse_options( isset( $row['options'] ) ? (string) $row['options'] : '' ),
+			'required'      => ! empty( $row['required'] ),
+			'enabled'       => ! isset( $row['enabled'] ) || ! empty( $row['enabled'] ),
+			'show_in_order' => ! isset( $row['show_in_order'] ) || ! empty( $row['show_in_order'] ),
+			'show_in_email' => ! isset( $row['show_in_email'] ) || ! empty( $row['show_in_email'] ),
+			'show_customer' => ! isset( $row['show_customer'] ) || ! empty( $row['show_customer'] ),
+			'validate'      => isset( $row['validate'] ) && in_array( $row['validate'], array( 'email', 'phone', 'postcode', 'digits', 'letters' ), true ) ? $row['validate'] : '',
+			'class'         => isset( $row['class'] ) ? implode( ' ', array_filter( array_map( 'sanitize_html_class', preg_split( '/\s+/', (string) $row['class'] ) ) ) ) : '',
+			'priority'      => $priority,
+		), $row );
+	}
+
+	/** A field name as it is used on the checkout. */
+	public static function clean_name( $name ) {
+		return strtolower( preg_replace( '/[^A-Za-z0-9_]/', '', (string) $name ) );
+	}
+
+	/** The label of a row, made from its name when it has none. */
+	public static function label_of( $row ) {
+		return '' !== $row['label'] ? $row['label'] : ucwords( str_replace( '_', ' ', $row['name'] ) );
+	}
+
+	/**
+	 * Gives every saved row a name of its own: one without a name gets it from its label, a second one with
+	 * the same name gets a number. Both used to be dropped at the checkout without a word.
+	 *
+	 * @param array $data Settings about to be saved.
+	 * @return array
+	 */
+	public static function name_rows( $data ) {
+		$used = array();
+		foreach ( array_keys( self::LISTS ) as $list ) {
+			if ( empty( $data[ $list ] ) || ! is_array( $data[ $list ] ) ) {
+				continue;
+			}
+			foreach ( $data[ $list ] as $i => $row ) {
+				if ( ! is_array( $row ) ) {
+					continue;
+				}
+				$name = self::clean_name( $row['name'] ?? '' );
+				if ( '' === $name ) {
+					$name = trim( substr( self::clean_name( str_replace( '-', '_', sanitize_title( remove_accents( (string) ( $row['label'] ?? '' ) ) ) ) ), 0, 40 ), '_' );
+					$name = '' !== $name ? $name : 'field';
+				} elseif ( ! isset( $used[ $name ] ) ) {
+					$used[ $name ] = true;
+					continue;
+				}
+				$base = $name;
+				for ( $n = 2; isset( $used[ $name ] ); $n++ ) {
+					$name = $base . '_' . $n;
+				}
+				$used[ $name ]                = true;
+				$data[ $list ][ $i ]['name'] = $name;
+			}
+		}
+		return $data;
 	}
 
 	/**
@@ -193,9 +264,7 @@ class ShopGlut_Checkout_Fields {
 				$fields[ $group ] = array();
 			}
 			$core = self::core_names( $fields, $group );
-			$rows = $this->rows( $list );
-			// A list with only new fields: they go after WooCommerce's own, not between them.
-			$after = array_intersect( wp_list_pluck( $rows, 'name' ), $core ) ? 0 : 200;
+			$rows = $this->positions( $this->rows( $list ), $fields[ $group ] );
 			foreach ( $rows as $row ) {
 				$name = $row['name'];
 				if ( in_array( $name, $core, true ) ) {
@@ -212,7 +281,7 @@ class ShopGlut_Checkout_Fields {
 					}
 					if ( $this->opt( 'enable_class_override', true ) ) {
 						$classes        = array_diff( isset( $field['class'] ) ? (array) $field['class'] : array(), array( 'form-row-wide', 'form-row-first', 'form-row-last' ) );
-						$field['class'] = array_values( array_filter( array_merge( array( $row['width'] ), $classes, array( $row['class'] ) ) ) );
+						$field['class'] = array_values( array_filter( array_merge( array( $row['width'] ), $classes, explode( ' ', $row['class'] ) ) ) );
 					}
 					if ( $this->opt( 'enable_required_override', true ) ) {
 						$field['required'] = $row['required'];
@@ -220,14 +289,25 @@ class ShopGlut_Checkout_Fields {
 					if ( $this->opt( 'enable_priority_override', true ) ) {
 						$field['priority'] = $row['priority'];
 					}
-					$fields[ $group ][ $name ] = $field;
+					$field = $this->core_extras( $field, $row );
+					/**
+					 * One of WooCommerce's own fields with the row's settings. Return null to leave it out.
+					 *
+					 * @param array $field Field.
+					 * @param array $row   Row settings.
+					 */
+					$field = apply_filters( 'shopglut_checkout_core_field', $field, $row );
+					if ( $field ) {
+						$fields[ $group ][ $name ] = $field;
+					} else {
+						unset( $fields[ $group ][ $name ] );
+					}
 					continue;
 				}
 				if ( ! $row['enabled'] ) {
 					continue;
 				}
-				$row['priority'] += $after;
-				$field = $this->classic_field( $row );
+				$field = self::classic_field( $row );
 				/**
 				 * A new classic checkout field. Return null to leave it out.
 				 *
@@ -254,6 +334,61 @@ class ShopGlut_Checkout_Fields {
 			);
 		}
 		return $fields;
+	}
+
+	/**
+	 * Positions of the rows among WooCommerce's fields. WooCommerce's fields in the list share out the places
+	 * they already have, in the list's order. A new field goes right before the next WooCommerce field of the
+	 * list, or after all fields when none follows.
+	 *
+	 * @param array $rows   Rows.
+	 * @param array $fields Fields of the group.
+	 * @return array Rows with their "priority".
+	 */
+	private function positions( $rows, $fields ) {
+		$places = array();
+		foreach ( $rows as $row ) {
+			if ( isset( $fields[ $row['name'] ] ) ) {
+				$places[ $row['name'] ] = (int) ( $fields[ $row['name'] ]['priority'] ?? 100 );
+			}
+		}
+		if ( $this->opt( 'enable_priority_override', true ) ) {
+			$sorted = array_values( $places );
+			sort( $sorted );
+			$places = $places ? array_combine( array_keys( $places ), $sorted ) : array();
+		}
+		$waiting = array();
+		foreach ( $rows as $i => $row ) {
+			if ( ! isset( $places[ $row['name'] ] ) ) {
+				$rows[ $i ]['priority'] = 200 + $i;
+				$waiting[]              = $i;
+				continue;
+			}
+			$rows[ $i ]['priority'] = $places[ $row['name'] ];
+			foreach ( $waiting as $n => $w ) {
+				$rows[ $w ]['priority'] = $places[ $row['name'] ] - max( 1, min( 9, count( $waiting ) - $n ) );
+			}
+			$waiting = array();
+		}
+		return $rows;
+	}
+
+	/** Help text, default value, limits and the answer check on one of WooCommerce's own fields. */
+	private function core_extras( $field, $row ) {
+		if ( '' !== $row['description'] ) {
+			$field['description'] = $row['description'];
+		}
+		if ( '' !== $row['default'] ) {
+			$field['default'] = $row['default'];
+		}
+		if ( in_array( $field['type'] ?? 'text', array( 'text', 'textarea' ), true ) ) {
+			foreach ( array( 'min', 'max' ) as $end ) {
+				if ( ctype_digit( $row[ $end ] ) ) {
+					$field['custom_attributes'][ $end . 'length' ] = $row[ $end ];
+				}
+			}
+		}
+		return $field;
 	}
 
 	/**
@@ -311,14 +446,14 @@ class ShopGlut_Checkout_Fields {
 	 * @param array $row Row.
 	 * @return array
 	 */
-	private function classic_field( $row ) {
+	public static function classic_field( $row ) {
 		$types = self::types();
 		$field = array(
 			'type'        => in_array( $row['type'], $types, true ) ? $row['type'] : 'text',
-			'label'       => '' !== $row['label'] ? $row['label'] : ucwords( str_replace( '_', ' ', $row['name'] ) ),
+			'label'       => self::label_of( $row ),
 			'placeholder' => $row['placeholder'],
 			'required'    => $row['required'],
-			'class'       => array_values( array_filter( array( $row['width'], $row['class'], 'shopglut-checkout-field' ) ) ),
+			'class'       => array_values( array_filter( array_merge( array( $row['width'] ), explode( ' ', $row['class'] ), array( 'shopglut-checkout-field' ) ) ) ),
 			'priority'    => $row['priority'],
 			'default'     => $row['default'],
 		);
@@ -331,6 +466,15 @@ class ShopGlut_Checkout_Fields {
 		}
 		if ( 'heading' === $field['type'] ) {
 			$field['required'] = false;
+		}
+		if ( 'hidden' === $field['type'] ) {
+			$field['label']    = '';
+			$field['required'] = false;
+		}
+		if ( 'country' === $field['type'] ) {
+			// WooCommerce's country type also rewrites the State list of the address, so this is a plain list.
+			$field['type']    = 'select';
+			$field['options'] = array( '' => __( 'Select a country…', 'shopglut' ) ) + ( function_exists( 'WC' ) && WC()->countries ? WC()->countries->get_countries() : array() );
 		}
 		if ( in_array( $field['type'], array( 'checkboxes', 'multiselect' ), true ) ) {
 			$field['options'] = $row['options'];
@@ -374,7 +518,7 @@ class ShopGlut_Checkout_Fields {
 		if ( $limits ) {
 			$field['custom_attributes'] = $limits;
 		}
-		if ( in_array( $field['type'], array( 'select', 'radio' ), true ) ) {
+		if ( in_array( $row['type'], array( 'select', 'radio' ), true ) ) {
 			$field['options'] = $row['options'];
 			if ( 'select' === $field['type'] && ! $row['required'] ) {
 				$field['options'] = array( '' => __( 'Select an option…', 'shopglut' ) ) + $field['options'];
@@ -394,13 +538,33 @@ class ShopGlut_Checkout_Fields {
 	}
 
 	public static function toggle_css() {
-		echo '<style>.sg-toggle input{appearance:none;width:38px!important;height:20px;border-radius:99px;background:#c9ccd1;position:relative;vertical-align:middle;margin-right:8px;cursor:pointer}.sg-toggle input:checked{background:#16a34a}.sg-toggle input:before{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}.sg-toggle input:checked:before{left:20px}</style>';
+		echo '<style>.form-row .sg-toggle input[type=checkbox]{appearance:none;-webkit-appearance:none;display:inline-block!important;box-sizing:border-box;width:38px!important;min-width:38px;height:20px!important;padding:0;border:0;border-radius:99px;background:#c9ccd1;position:relative;vertical-align:middle;margin-right:8px;cursor:pointer}.form-row .sg-toggle input[type=checkbox]:checked{background:#16a34a}.form-row .sg-toggle input[type=checkbox]:before{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s;margin:0;transform:none;box-shadow:none}.form-row .sg-toggle input[type=checkbox]:checked:before{left:20px}</style>';
+	}
+
+	/** Attributes of a field's outer box: its position and its rules (Pro), which the checkout script reads there. */
+	public static function box_attributes( $args ) {
+		$out = ' data-priority="' . esc_attr( $args['priority'] ?? '' ) . '"';
+		foreach ( (array) ( $args['custom_attributes'] ?? array() ) as $name => $value ) {
+			if ( 0 === strpos( (string) $name, 'data-' ) ) {
+				$out .= ' ' . esc_attr( $name ) . '="' . esc_attr( $value ) . '"';
+			}
+		}
+		return $out;
+	}
+
+	/** A colour picker: WooCommerce has no field of this type. */
+	public function color_field( $html, $key, $args, $value ) {
+		$value = preg_match( '/^#[0-9a-fA-F]{6}$/', (string) $value ) ? $value : (string) ( $args['default'] ?? '' );
+		// A browser has no empty colour: until one is picked, nothing is sent.
+		$name = preg_match( '/^#[0-9a-fA-F]{6}$/', $value ) ? 'name="' . esc_attr( $key ) . '"' : 'oninput="this.name=this.id"';
+		return '<p class="form-row ' . esc_attr( implode( ' ', (array) $args['class'] ) ) . '" id="' . esc_attr( $key ) . '_field"' . self::box_attributes( $args ) . '><label for="' . esc_attr( $key ) . '">' . esc_html( $args['label'] ) . ( $args['required'] ? ' <abbr class="required" title="' . esc_attr__( 'required', 'shopglut' ) . '">*</abbr>' : '' ) . '</label><span class="woocommerce-input-wrapper"><input type="color" class="input-text" ' . $name . ' id="' . esc_attr( $key ) . '" value="' . esc_attr( $value ) . '" style="width:64px;height:40px;padding:4px"></span>'
+			. ( empty( $args['description'] ) ? '' : '<span class="description" style="display:block">' . wp_kses_post( $args['description'] ) . '</span>' ) . '</p>';
 	}
 
 	/** A list where several choices can be picked. */
 	public function multiselect( $html, $key, $args, $value ) {
 		$have = is_array( $value ) ? $value : array_filter( array_map( 'trim', explode( ',', (string) $value ) ) );
-		$out  = '<p class="form-row ' . esc_attr( implode( ' ', (array) $args['class'] ) ) . ( $args['required'] ? ' validate-required' : '' ) . '" id="' . esc_attr( $key ) . '_field" data-priority="' . esc_attr( $args['priority'] ) . '"><label for="' . esc_attr( $key ) . '">' . esc_html( $args['label'] ) . ( $args['required'] ? ' <abbr class="required" title="' . esc_attr__( 'required', 'shopglut' ) . '">*</abbr>' : '' ) . '</label><span class="woocommerce-input-wrapper"><select multiple class="select" name="' . esc_attr( $key ) . '[]" id="' . esc_attr( $key ) . '">';
+		$out  = '<p class="form-row ' . esc_attr( implode( ' ', (array) $args['class'] ) ) . ( $args['required'] ? ' validate-required' : '' ) . '" id="' . esc_attr( $key ) . '_field"' . self::box_attributes( $args ) . '><label for="' . esc_attr( $key ) . '">' . esc_html( $args['label'] ) . ( $args['required'] ? ' <abbr class="required" title="' . esc_attr__( 'required', 'shopglut' ) . '">*</abbr>' : '' ) . '</label><span class="woocommerce-input-wrapper"><select multiple class="select" name="' . esc_attr( $key ) . '[]" id="' . esc_attr( $key ) . '">';
 		foreach ( (array) $args['options'] as $option => $text ) {
 			$out .= '<option value="' . esc_attr( $option ) . '"' . selected( in_array( (string) $option, $have, true ), true, false ) . '>' . esc_html( $text ) . '</option>';
 		}
@@ -427,7 +591,7 @@ class ShopGlut_Checkout_Fields {
 	 * @return string
 	 */
 	public static function check( $row, $value ) {
-		$label = '' !== $row['label'] ? $row['label'] : ucwords( str_replace( '_', ' ', $row['name'] ) );
+		$label = self::label_of( $row );
 		if ( is_array( $value ) || '' === (string) $value ) {
 			return '';
 		}
@@ -482,9 +646,9 @@ class ShopGlut_Checkout_Fields {
 	 * @param WP_Error $errors Errors.
 	 */
 	public function validate( $data, $errors ) {
-		foreach ( $this->custom_rows() as $item ) {
+		foreach ( array_merge( $this->custom_rows(), $this->core_rows() ) as $item ) {
 			$row = $item[1];
-			if ( array_key_exists( $row['name'], $data ) ) {
+			if ( array_key_exists( $row['name'], $data ) && apply_filters( 'shopglut_checkout_field_active', true, $row ) ) {
 				$message = self::check( $row, $data[ $row['name'] ] );
 				if ( $message ) {
 					$errors->add( $row['name'], esc_html( $message ) );
@@ -500,18 +664,18 @@ class ShopGlut_Checkout_Fields {
 	public function static_field( $html, $key, $args, $value ) {
 		$classes = esc_attr( implode( ' ', (array) $args['class'] ) );
 		if ( 'image' === $args['type'] ) {
-			return empty( $args['image'] ) ? '' : '<p class="form-row ' . $classes . '" id="' . esc_attr( $key ) . '_field" data-priority="' . esc_attr( $args['priority'] ) . '"><img src="' . esc_url( $args['image'] ) . '" alt="' . esc_attr( $args['label'] ) . '" style="max-width:100%;height:auto"></p>';
+			return empty( $args['image'] ) ? '' : '<p class="form-row ' . $classes . '" id="' . esc_attr( $key ) . '_field"' . self::box_attributes( $args ) . '><img src="' . esc_url( $args['image'] ) . '" alt="' . esc_attr( $args['label'] ) . '" style="max-width:100%;height:auto"></p>';
 		}
 		if ( 'heading' === $args['type'] ) {
-			return '<h3 class="form-row ' . $classes . '" id="' . esc_attr( $key ) . '_field" data-priority="' . esc_attr( $args['priority'] ) . '">' . esc_html( $args['label'] ) . '</h3>';
+			return '<h3 class="form-row ' . $classes . '" id="' . esc_attr( $key ) . '_field"' . self::box_attributes( $args ) . '>' . esc_html( $args['label'] ) . '</h3>';
 		}
-		return '<p class="form-row ' . $classes . '" id="' . esc_attr( $key ) . '_field" data-priority="' . esc_attr( $args['priority'] ) . '">' . wp_kses_post( $args['text'] ?? '' ) . '</p>';
+		return '<p class="form-row ' . $classes . '" id="' . esc_attr( $key ) . '_field"' . self::box_attributes( $args ) . '>' . wp_kses_post( $args['text'] ?? '' ) . '</p>';
 	}
 
 	/** Several tick boxes that post a list. */
 	public function checkbox_group( $html, $key, $args, $value ) {
 		$have = is_array( $value ) ? $value : array_filter( array_map( 'trim', explode( ',', (string) $value ) ) );
-		$out  = '<p class="form-row ' . esc_attr( implode( ' ', (array) $args['class'] ) ) . ( $args['required'] ? ' validate-required' : '' ) . '" id="' . esc_attr( $key ) . '_field" data-priority="' . esc_attr( $args['priority'] ) . '"><span style="display:block">' . esc_html( $args['label'] ) . ( $args['required'] ? ' <abbr class="required" title="' . esc_attr__( 'required', 'shopglut' ) . '">*</abbr>' : '' ) . '</span>';
+		$out  = '<p class="form-row ' . esc_attr( implode( ' ', (array) $args['class'] ) ) . ( $args['required'] ? ' validate-required' : '' ) . '" id="' . esc_attr( $key ) . '_field"' . self::box_attributes( $args ) . '><span style="display:block">' . esc_html( $args['label'] ) . ( $args['required'] ? ' <abbr class="required" title="' . esc_attr__( 'required', 'shopglut' ) . '">*</abbr>' : '' ) . '</span>';
 		foreach ( (array) $args['options'] as $option => $text ) {
 			$out .= '<label style="display:block"><input type="checkbox" name="' . esc_attr( $key ) . '[]" value="' . esc_attr( $option ) . '"' . checked( in_array( (string) $option, $have, true ), true, false ) . '> ' . esc_html( $text ) . '</label>';
 		}
@@ -521,25 +685,39 @@ class ShopGlut_Checkout_Fields {
 		return $out . '</p>';
 	}
 
+	/** WooCommerce's own fields, by group. */
+	const CORE = array(
+		'billing'  => array( 'billing_first_name', 'billing_last_name', 'billing_company', 'billing_country', 'billing_address_1', 'billing_address_2', 'billing_city', 'billing_state', 'billing_postcode', 'billing_phone', 'billing_email' ),
+		'shipping' => array( 'shipping_first_name', 'shipping_last_name', 'shipping_company', 'shipping_country', 'shipping_address_1', 'shipping_address_2', 'shipping_city', 'shipping_state', 'shipping_postcode', 'shipping_phone' ),
+		'order'    => array( 'order_comments' ),
+	);
+
 	/**
 	 * New (non-core) rows of every list.
 	 *
+	 * @param bool $hidden Also the ones that are not on the checkout now.
 	 * @return array List of array( group, row ).
 	 */
-	private function custom_rows() {
-		static $core = null;
-		if ( null === $core ) {
-			$core = array(
-				'billing'  => array( 'billing_first_name', 'billing_last_name', 'billing_company', 'billing_country', 'billing_address_1', 'billing_address_2', 'billing_city', 'billing_state', 'billing_postcode', 'billing_phone', 'billing_email' ),
-				'shipping' => array( 'shipping_first_name', 'shipping_last_name', 'shipping_company', 'shipping_country', 'shipping_address_1', 'shipping_address_2', 'shipping_city', 'shipping_state', 'shipping_postcode', 'shipping_phone' ),
-				'order'    => array( 'order_comments' ),
-			);
-		}
+	private function custom_rows( $hidden = false ) {
 		$out = array();
 		foreach ( self::LISTS as $list => $group ) {
 			foreach ( $this->rows( $list ) as $row ) {
-				if ( $row['enabled'] && ! in_array( $row['name'], $core[ $group ], true ) ) {
-					$out[] = array( $group, $row );
+				if ( ( $row['enabled'] || $hidden ) && ! in_array( $row['name'], self::CORE[ $group ], true ) && ! isset( $out[ $row['name'] ] ) ) {
+					$out[ $row['name'] ] = array( $group, $row );
+				}
+			}
+		}
+		return array_values( $out );
+	}
+
+	/** Rows that change one of WooCommerce's own fields, checked as text. */
+	private function core_rows() {
+		$out = array();
+		foreach ( self::LISTS as $list => $group ) {
+			foreach ( $this->rows( $list ) as $row ) {
+				if ( $row['enabled'] && in_array( $row['name'], self::CORE[ $group ], true ) ) {
+					$row['type'] = 'text';
+					$out[]       = array( $group, $row );
 				}
 			}
 		}
@@ -554,6 +732,7 @@ class ShopGlut_Checkout_Fields {
 	 * @return void
 	 */
 	public function save( $order, $data ) {
+		$kept = array();
 		foreach ( $this->custom_rows() as $item ) {
 			$row  = $item[1];
 			$name = $row['name'];
@@ -578,8 +757,34 @@ class ShopGlut_Checkout_Fields {
 				$value = sanitize_text_field( (string) $value );
 			}
 			/** What is kept on the order. Pro turns an upload token into its file address. */
-			$order->update_meta_data( $name, apply_filters( 'shopglut_checkout_save_value', $value, $row ) );
+			$value = apply_filters( 'shopglut_checkout_save_value', $value, $row );
+			$order->update_meta_data( $name, $value );
+			if ( '' !== $value ) {
+				$kept[ $name ] = array( 'group' => $item[0], 'type' => $row['type'], 'label' => self::label_of( $row ), 'text' => self::readable( $value, $row ) );
+			}
 		}
+		// The question as it was asked, so the shop can still read the answer after the field is changed or removed.
+		if ( $kept ) {
+			$order->update_meta_data( self::KEPT, $kept );
+		}
+	}
+
+	/** Order meta: labels and readable answers of the fields the order was placed with. */
+	const KEPT = '_shopglut_checkout_answers';
+
+	/** A saved value as people read it. */
+	private static function readable( $value, $row ) {
+		$value = (string) $value;
+		if ( 'checkbox' === $row['type'] || 'toggle' === $row['type'] ) {
+			return $value ? __( 'Yes', 'shopglut' ) : __( 'No', 'shopglut' );
+		}
+		if ( 'country' === $row['type'] ) {
+			return WC()->countries->get_countries()[ $value ] ?? $value;
+		}
+		if ( 'checkboxes' === $row['type'] || 'multiselect' === $row['type'] ) {
+			return implode( ', ', array_map( static function ( $v ) use ( $row ) { return $row['options'][ $v ] ?? $v; }, array_map( 'trim', explode( ',', $value ) ) ) );
+		}
+		return $row['options'][ $value ] ?? $value;
 	}
 
 	/**
@@ -587,13 +792,17 @@ class ShopGlut_Checkout_Fields {
 	 *
 	 * @param WC_Order    $order Order.
 	 * @param string|null $group Only this group.
-	 * @return array label => value
+	 * @param string      $where admin | email | customer.
+	 * @return array List of array( name, label, value ).
 	 */
 	private function values( $order, $group = null, $where = 'admin' ) {
 		$out  = array();
+		$seen = array();
 		$flag = array( 'email' => 'show_in_email', 'customer' => 'show_customer' )[ $where ] ?? '';
-		foreach ( $this->custom_rows() as $item ) {
+		// The shop still sees the answers to a field that was taken off the checkout later.
+		foreach ( $this->custom_rows( 'admin' === $where ) as $item ) {
 			list( $g, $row ) = $item;
+			$seen[ $row['name'] ] = true;
 			// The shop always sees what was typed; "order & emails" hides it from customers and their emails.
 			if ( ( $group && $g !== $group ) || ! $row['show_in_order'] || ( $flag && ! $row[ $flag ] ) ) {
 				continue;
@@ -602,20 +811,16 @@ class ShopGlut_Checkout_Fields {
 			if ( '' === $value || null === $value ) {
 				$value = $order->get_meta( '_' . $row['name'] );
 			}
-			if ( '' === $value || null === $value ) {
+			if ( '' === $value || null === $value || is_array( $value ) ) {
 				continue;
 			}
-			if ( 'checkbox' === $row['type'] || 'toggle' === $row['type'] ) {
-				$value = $value ? __( 'Yes', 'shopglut' ) : __( 'No', 'shopglut' );
-			} elseif ( 'country' === $row['type'] ) {
-				$value = WC()->countries->get_countries()[ $value ] ?? $value;
-			} elseif ( 'checkboxes' === $row['type'] || 'multiselect' === $row['type'] ) {
-				$value = implode( ', ', array_map( static function ( $v ) use ( $row ) { return $row['options'][ $v ] ?? $v; }, array_map( 'trim', explode( ',', (string) $value ) ) ) );
-			} elseif ( isset( $row['options'][ $value ] ) ) {
-				$value = $row['options'][ $value ];
+			$out[] = array( $row['name'], self::label_of( $row ), self::readable( $value, $row ) );
+		}
+		$kept = 'admin' === $where ? $order->get_meta( self::KEPT ) : array();
+		foreach ( is_array( $kept ) ? $kept : array() as $name => $one ) {
+			if ( ! isset( $seen[ $name ] ) && ( ! $group || $group === $one['group'] ) ) {
+				$out[] = array( $name, $one['label'], $one['text'] );
 			}
-			$label         = '' !== $row['label'] ? $row['label'] : ucwords( str_replace( '_', ' ', $row['name'] ) );
-			$out[ $label ] = (string) $value;
 		}
 		return $out;
 	}
@@ -623,13 +828,13 @@ class ShopGlut_Checkout_Fields {
 	/**
 	 * Print label: value lines.
 	 *
-	 * @param array $values Values.
+	 * @param array $values List of array( name, label, value ).
 	 * @return void
 	 */
 	private static function print_values( $values ) {
-		foreach ( $values as $label => $value ) {
-			// Addresses of web pages and uploaded files are made into links.
-			echo '<p class="shopglut-checkout-field-value"><strong>' . esc_html( $label ) . ':</strong> ' . wp_kses_post( nl2br( make_clickable( esc_html( $value ) ) ) ) . '</p>';
+		foreach ( $values as $one ) {
+			// Addresses of web pages and uploaded files are made into links; a long answer without spaces may break anywhere.
+			echo '<p class="shopglut-checkout-field-value" style="overflow-wrap:anywhere"><strong>' . esc_html( $one[1] ) . ':</strong> ' . wp_kses_post( nl2br( make_clickable( esc_html( $one[2] ) ) ) ) . '</p>';
 		}
 	}
 
@@ -695,7 +900,7 @@ class ShopGlut_Checkout_Fields {
 		if ( ! $values ) {
 			return;
 		}
-		echo '<div class="shopglut-checkout-fields" style="max-width:800px;margin:24px auto;padding:20px 24px;border:1px solid #e5e7eb;border-radius:8px;background:#fff">';
+		echo '<div class="shopglut-checkout-fields" style="max-width:800px;margin:24px auto;padding:20px 24px;border:1px solid rgba(128,128,128,.3);border-radius:8px">';
 		echo '<h3 style="margin:0 0 12px;font-size:18px">' . esc_html__( 'Additional information', 'shopglut' ) . '</h3>';
 		self::print_values( $values );
 		echo '</div>';
@@ -713,13 +918,31 @@ class ShopGlut_Checkout_Fields {
 		if ( ! $order instanceof WC_Order ) {
 			return $fields;
 		}
-		foreach ( $this->values( $order, null, $sent_to_admin ? 'admin' : 'email' ) as $label => $value ) {
-			$fields[ 'shopglut_' . sanitize_key( $label ) ] = array(
-				'label' => $label,
-				'value' => $value,
+		foreach ( $this->values( $order, null, $sent_to_admin ? 'admin' : 'email' ) as $one ) {
+			$fields[ 'shopglut_' . $one[0] ] = array(
+				'label' => $one[1],
+				'value' => $one[2],
 			);
 		}
 		return $fields;
+	}
+
+	/* ---------------- Block checkout ---------------- */
+
+	/** Types the block checkout cannot show. */
+	const NOT_IN_BLOCKS = array( 'heading', 'paragraph', 'hidden', 'checkboxes', 'multiselect', 'image', 'file' );
+
+	/** Registered block fields: ID => row. */
+	private $block_rows = array();
+
+	/**
+	 * Whether the checkout page shows WooCommerce's checkout block (a ShopGlut checkout design shows the classic one).
+	 *
+	 * @return bool
+	 */
+	public static function uses_block() {
+		return class_exists( 'WC_Blocks_Utils' ) && WC_Blocks_Utils::has_block_in_page( wc_get_page_id( 'checkout' ), 'woocommerce/checkout' )
+			&& ! ( shopglut_module_enabled( 'checkout-page' ) && shopglut_get_active_layout( 'checkout-page' ) );
 	}
 
 	/**
@@ -727,7 +950,7 @@ class ShopGlut_Checkout_Fields {
 	 *
 	 * @return void
 	 */
-	private function register_block_fields() {
+	public function register_block_fields() {
 		if ( ! function_exists( 'woocommerce_register_additional_checkout_field' ) ) {
 			return;
 		}
@@ -736,24 +959,30 @@ class ShopGlut_Checkout_Fields {
 			'shipping' => 'address',
 			'order'    => 'order',
 		);
-		foreach ( $this->custom_rows() as $item ) {
+		// The block checkout has only text boxes for these, so the label says how to write the answer.
+		$write = array( 'date' => '2026-12-31', 'time' => '14:30', 'datetime-local' => '2026-12-31T14:30', 'month' => '2026-12', 'week' => '2026-W52', 'color' => '#1a2b3c' );
+		foreach ( $this->custom_rows() as $i => $item ) {
 			list( $group, $row ) = $item;
-			// Text-only and hidden fields, and lists of tick boxes, are not supported by the block checkout.
-			if ( in_array( $row['type'], array( 'heading', 'paragraph', 'hidden', 'checkboxes', 'multiselect', 'image', 'file' ), true ) ) {
+			if ( in_array( $row['type'], self::NOT_IN_BLOCKS, true ) ) {
 				continue;
 			}
-			$label = '' !== $row['label'] ? $row['label'] : ucwords( str_replace( '_', ' ', $row['name'] ) );
+			$label = self::label_of( $row );
 			$args  = array(
 				'id'       => 'shopglut/' . str_replace( '_', '-', $row['name'] ),
-				'label'    => $label,
+				'label'    => isset( $write[ $row['type'] ] ) ? $label . ' (' . $write[ $row['type'] ] . ')' : $label,
 				'location' => $locations[ $group ],
 				'required' => $row['required'],
-				'index'    => $row['priority'],
+				// After WooCommerce's own fields, in the list's order.
+				'index'    => 200 + $i,
 			);
-			if ( in_array( $row['type'], array( 'select', 'radio' ), true ) && $row['options'] ) {
+			if ( in_array( $row['type'], array( 'select', 'radio', 'country' ), true ) ) {
+				$options = 'country' === $row['type'] ? WC()->countries->get_countries() : $row['options'];
+				if ( ! $options ) {
+					continue;
+				}
 				$args['type']    = 'select';
 				$args['options'] = array();
-				foreach ( $row['options'] as $value => $text ) {
+				foreach ( $options as $value => $text ) {
 					$args['options'][] = array(
 						'value' => (string) $value,
 						'label' => (string) $text,
@@ -763,9 +992,16 @@ class ShopGlut_Checkout_Fields {
 				$args['type'] = 'checkbox';
 			} else {
 				$args['type'] = 'text';
-				if ( '' !== $row['placeholder'] ) {
-					$args['placeholder'] = $row['placeholder'];
-				}
+			}
+			/**
+			 * A new field of the block checkout. Return null to leave it out.
+			 *
+			 * @param array $args Field.
+			 * @param array $row  Row settings.
+			 */
+			$args = apply_filters( 'shopglut_checkout_block_field', $args, $row );
+			if ( ! $args ) {
+				continue;
 			}
 			try {
 				woocommerce_register_additional_checkout_field( $args );
@@ -773,6 +1009,128 @@ class ShopGlut_Checkout_Fields {
 				// A field with the same ID is already registered: skip it.
 				continue;
 			}
+			$this->block_rows[ $args['id'] ] = $row;
+			if ( '' !== $row['default'] ) {
+				add_filter( 'woocommerce_get_default_value_for_' . $args['id'], static function ( $value ) use ( $row ) {
+					if ( null !== $value && '' !== $value ) {
+						return $value;
+					}
+					return in_array( $row['type'], array( 'checkbox', 'toggle' ), true ) ? true : $row['default'];
+				} );
+			}
 		}
+	}
+
+	/** The same checks as on the classic checkout. */
+	public function validate_block_field( $errors, $key, $value ) {
+		if ( ! isset( $this->block_rows[ $key ] ) || is_bool( $value ) ) {
+			return;
+		}
+		$row     = $this->block_rows[ $key ];
+		$message = self::check( $row, $value );
+		if ( ! $message && 'email' === $row['type'] && '' !== (string) $value && ! is_email( (string) $value ) ) {
+			/* translators: %s: field label. */
+			$message = sprintf( __( '%s is not valid.', 'shopglut' ), self::label_of( $row ) );
+		}
+		/** What is wrong with an answer, or ''. Pro adds its own checks. */
+		$message = apply_filters( 'shopglut_checkout_field_problem', $message, $row, $value );
+		if ( $message ) {
+			$errors->add( 'shopglut_checkout_field', $message );
+		}
+	}
+
+	/** Where the answers of a block field are shown: the row's own switches. */
+	public function show_block_field( $show, $field, $fields, $context ) {
+		$row = $this->block_rows[ $field['id'] ?? '' ] ?? null;
+		if ( ! $row || ! $show ) {
+			return $show;
+		}
+		if ( ! $row['show_in_order'] ) {
+			return false;
+		}
+		if ( 0 === strpos( (string) ( $context['caller'] ?? '' ), 'WC_Email' ) ) {
+			return ! empty( $context['sent_to_admin'] ) || $row['show_in_email'];
+		}
+		return $row['show_customer'];
+	}
+
+	/**
+	 * WooCommerce asks for block checkout fields on the My Account forms too, required ones included. These
+	 * fields belong to the checkout; the row's own My Account setting (Pro) adds them there.
+	 */
+	public function account_block_fields() {
+		if ( ! function_exists( '__internal_woocommerce_blocks_deregister_checkout_field' ) || ! is_account_page()
+			|| ! ( is_wc_endpoint_url( 'edit-account' ) || is_wc_endpoint_url( 'edit-address' ) ) ) {
+			return;
+		}
+		foreach ( array_keys( $this->block_rows ) as $id ) {
+			__internal_woocommerce_blocks_deregister_checkout_field( $id );
+		}
+	}
+
+	/** Whether this request is about the block checkout. */
+	private static function block_request() {
+		if ( function_exists( 'WC' ) && method_exists( WC(), 'is_store_api_request' ) && WC()->is_store_api_request() ) {
+			return true;
+		}
+		return did_action( 'wp' ) && is_checkout() && ! is_wc_endpoint_url() && self::uses_block();
+	}
+
+	/** The address settings may have been read before the page was known. */
+	public function fresh_locale() {
+		if ( self::block_request() ) {
+			WC()->countries->locale = array();
+		}
+	}
+
+	/**
+	 * Label, required and hidden changes to WooCommerce's address fields on the block checkout. It keeps one
+	 * set of address fields for both addresses; the billing list comes first.
+	 *
+	 * @param array $locale Address settings by country.
+	 * @return array
+	 */
+	public function block_locale( $locale ) {
+		if ( ! self::block_request() ) {
+			return $locale;
+		}
+		$rows = array();
+		foreach ( array( 'shipping_fields' => 'shipping_', 'billing_fields' => 'billing_' ) as $list => $prefix ) {
+			foreach ( $this->rows( $list ) as $row ) {
+				$key = 0 === strpos( $row['name'], $prefix ) ? substr( $row['name'], strlen( $prefix ) ) : '';
+				if ( in_array( $key, array( 'first_name', 'last_name', 'company', 'address_1', 'address_2', 'city', 'state', 'postcode', 'phone' ), true ) ) {
+					$rows[ $key ] = $row;
+				}
+			}
+		}
+		if ( ! $rows ) {
+			return $locale;
+		}
+		$default = WC()->countries->get_default_address_fields();
+		$base    = WC()->countries->get_base_country();
+		$changes = array();
+		foreach ( $rows as $key => $row ) {
+			$now = ( $locale[ $base ][ $key ] ?? array() ) + ( $default[ $key ] ?? array() );
+			if ( ! $row['enabled'] ) {
+				$changes[ $key ] = array( 'hidden' => true, 'required' => false );
+				continue;
+			}
+			if ( $this->opt( 'enable_label_override', true ) && '' !== $row['label'] && $row['label'] !== (string) ( $now['label'] ?? '' ) ) {
+				$changes[ $key ]['label'] = $row['label'];
+				/* translators: %s: field label. */
+				$changes[ $key ]['optionalLabel'] = sprintf( __( '%s (optional)', 'shopglut' ), $row['label'] );
+			}
+			if ( $this->opt( 'enable_required_override', true ) && empty( $now['hidden'] ) && ( 'phone' === $key || (bool) ( $now['required'] ?? false ) !== $row['required'] ) ) {
+				$changes[ $key ]['required'] = $row['required'];
+			}
+		}
+		if ( $changes ) {
+			foreach ( array_keys( WC()->countries->get_countries() ) as $country ) {
+				foreach ( $changes as $key => $change ) {
+					$locale[ $country ][ $key ] = $change + ( $locale[ $country ][ $key ] ?? array() );
+				}
+			}
+		}
+		return $locale;
 	}
 }

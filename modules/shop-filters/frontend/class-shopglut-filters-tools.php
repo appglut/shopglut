@@ -54,7 +54,7 @@ class ShopGlut_Filters_Tools {
 	/* The tools screen. */
 
 	public function menu() {
-		ShopGlut_Admin::add_page( 'shop-filters', __( 'Filter tools', 'shopglut' ), 'manage_woocommerce', self::PAGE, array( $this, 'page' ) );
+		ShopGlut_Admin::add_page( 'shop-filters', __( 'Filter tools', 'shopglut' ), 'manage_woocommerce', self::PAGE, array( $this, 'page' ), 'tools' );
 	}
 
 	private static function sets() {
@@ -68,24 +68,31 @@ class ShopGlut_Filters_Tools {
 	}
 
 	public function page() {
-		echo '<div class="wrap"><h1>' . esc_html__( 'Filter tools', 'shopglut' ) . '</h1>';
+		ShopGlut_Screen::open( __( 'Filter tools', 'shopglut' ), __( 'Make a filter set in one step, copy one, or go back to an earlier version.', 'shopglut' ) );
 		if ( isset( $_GET['done'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			echo '<div class="notice notice-success"><p>' . esc_html__( 'Done. New filter sets are drafts until you activate them.', 'shopglut' ) . '</p></div>';
+			ShopGlut_Screen::note( __( 'Done. New filter sets are drafts until you activate them.', 'shopglut' ) );
 		}
-		echo '<h2>' . esc_html__( 'Automatic setup', 'shopglut' ) . '</h2><p>' . esc_html__( 'Makes a draft filter set from your categories, attributes, price, rating and stock.', 'shopglut' ) . ' ' . $this->button( 'auto', __( 'Create from my products', 'shopglut' ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput
-		echo '<h2>' . esc_html__( 'Your filter sets', 'shopglut' ) . '</h2><table class="widefat striped"><tbody>';
+		ShopGlut_Screen::card( __( 'Automatic setup', 'shopglut' ), __( 'Makes a draft filter set from your categories, attributes, price, rating and stock.', 'shopglut' ) );
+		echo $this->button( 'auto', __( 'Create from my products', 'shopglut' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
+		$rows = array();
 		foreach ( self::sets() as $set ) {
-			echo '<tr><td><strong>' . esc_html( $set->name ) . '</strong> (' . esc_html( $set->status ) . ')</td><td>' . $this->button( 'duplicate', __( 'Duplicate', 'shopglut' ), (int) $set->id ) . '</td><td>'; // phpcs:ignore WordPress.Security.EscapeOutput
 			$list = (array) get_option( self::VERSIONS . $set->id, array() );
 			array_pop( $list ); // The newest is what is saved now.
+			$old = array();
 			foreach ( array_reverse( $list ) as $version ) {
 				/* translators: %s: date and time. */
-				echo $this->button( 'restore', sprintf( __( 'Restore %s', 'shopglut' ), wp_date( 'M j, H:i:s', $version['at'] ) ), (int) $set->id, (int) $version['at'] ) . ' '; // phpcs:ignore WordPress.Security.EscapeOutput
+				$old[] = $this->button( 'restore', sprintf( __( 'Restore %s', 'shopglut' ), wp_date( 'M j, H:i:s', $version['at'] ) ), (int) $set->id, (int) $version['at'] );
 			}
-			echo $list ? '' : esc_html__( 'No earlier version yet', 'shopglut' );
-			echo '</td></tr>';
+			$rows[] = array(
+				esc_html( $set->name ),
+				'<span class="sg-ui-tag' . ( 'active' === $set->status ? ' is-good' : '' ) . '">' . esc_html( $set->status ) . '</span>',
+				$old ? '<div class="sg-ui-row" style="margin:0">' . implode( '', $old ) . '</div>' : '<span class="description">' . esc_html__( 'No earlier version yet', 'shopglut' ) . '</span>',
+				$this->button( 'duplicate', __( 'Duplicate', 'shopglut' ), (int) $set->id ),
+			);
 		}
-		echo '</tbody></table></div>';
+		ShopGlut_Screen::card( __( 'Your filter sets', 'shopglut' ) );
+		ShopGlut_Screen::table( array( __( 'Filter set', 'shopglut' ), __( 'Status', 'shopglut' ), __( 'Earlier versions', 'shopglut' ), '' ), $rows, __( 'No filter set yet.', 'shopglut' ) );
+		ShopGlut_Screen::close();
 	}
 
 	public function run() {
@@ -109,7 +116,7 @@ class ShopGlut_Filters_Tools {
 				}
 			}
 		}
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE . '&done=1' ) );
+		wp_safe_redirect( ShopGlut_Admin::tab_url( 'shop-filters', 'tools', array( 'done' => 1 ) ) );
 		exit;
 	}
 

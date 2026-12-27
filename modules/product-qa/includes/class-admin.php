@@ -38,9 +38,10 @@ class ShopGlut_Product_Qa_Admin {
 		$screen = get_current_screen();
 		$list   = 'edit.php' === $hook && ShopGlut_Module_Product_Qa::FAQ === $screen->post_type;
 		$edit   = in_array( $hook, array( 'post.php', 'post-new.php' ), true ) && in_array( $screen->post_type, array( ShopGlut_Module_Product_Qa::FAQ ), true );
-		if ( $list || $edit || false !== strpos( $hook, 'sg-qa' ) ) {
+		$studio = ShopGlut_Admin::is_tab( 'product-qa', 'faq-studio' );
+		if ( $list || $edit || $studio || ShopGlut_Admin::is_tab( 'product-qa', 'tools' ) || ShopGlut_Admin::is_tab( 'product-qa', 'report' ) ) {
 			wp_enqueue_script( 'sg-qa-admin', $this->module->url . 'assets/admin.js', array( 'jquery', 'jquery-ui-sortable' ), SHOPGLUT_VERSION, true );
-			if ( false !== strpos( $hook, 'sg-qa-studio' ) ) {
+			if ( $studio ) {
 				wp_enqueue_style( 'sg-qa', $this->module->url . 'assets/qa.css', array(), SHOPGLUT_VERSION );
 			}
 			wp_localize_script( 'sg-qa-admin', 'sgQaAdmin', array( 'nonce' => wp_create_nonce( 'sg_qa_admin' ), 'sortList' => $list, 'working' => __( 'Working…', 'shopglut' ), 'failed' => __( 'That did not work.', 'shopglut' ) ) );

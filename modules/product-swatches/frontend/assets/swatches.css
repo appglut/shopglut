@@ -27,12 +27,11 @@
 .sgs-color .sgs-item .sgs-swatch ~ .sgs-text { position: absolute; inset: 3px; display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: min(var(--sgs-fs), 11px); font-weight: 700; color: #fff; text-shadow: 0 0 3px rgba(0,0,0,.85); pointer-events: none; }
 .sgs-swatch { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
 .sgs-color-label .sgs-item, .sgs-image-label .sgs-item { padding: 4px 12px 4px 4px; border-radius: 999px; }
-.sgs-color-label .sgs-swatch, .sgs-image-label .sgs-swatch { width: var(--sgs-size); height: var(--sgs-size); flex: none; border-radius: 50%; }
+.sgs-color-label .sgs-swatch, .sgs-image-label .sgs-swatch { width: var(--sgs-size); height: var(--sgs-size); flex: none; border-radius: var(--sgs-radius); }
 .sgs-image-label .sgs-item { border-radius: 10px; }
-.sgs-image-label .sgs-swatch { border-radius: 6px; }
 
 /* Radio list */
-.sgs-radio .sgs-items { flex-direction: column; align-items: flex-start; gap: 6px; }
+.sgs-radio .sgs-items { flex-direction: column; align-items: flex-start; }
 .sgs-radio .sgs-item { border: 0; background: none; box-shadow: none !important; padding: 2px 0; }
 .sgs-dot { width: var(--sgs-size); height: var(--sgs-size); border-radius: 50%; border: 2px solid var(--sgs-border); box-sizing: border-box; display: inline-block; }
 .sgs-radio .sgs-item.is-on .sgs-dot { border-color: var(--sgs-active); box-shadow: inset 0 0 0 4px #fff; background: var(--sgs-active); }
@@ -60,6 +59,7 @@
 
 /* Tooltip */
 .sgs-tip { position: absolute; z-index: 20; display: none; box-sizing: border-box; width: max-content; max-width: var(--sgs-tip-width); padding: 5px 8px; border-radius: 6px; background: var(--sgs-tip-bg); color: var(--sgs-tip-color); font-size: var(--sgs-tip-fs); font-weight: 400; line-height: 1.35; text-align: center; text-transform: none; letter-spacing: 0; white-space: normal; pointer-events: none; }
+.sgs-tip:has(img) { max-width: min(90vw, max(var(--sgs-tip-width), calc(var(--sgs-tip-img) + 16px))); }
 .sgs-tip img { display: block; width: var(--sgs-tip-img); max-width: 100%; height: auto; margin: 0 auto 4px; border-radius: 4px; filter: none; opacity: 1; }
 .sgs-item:hover > .sgs-tip, .sgs-item:focus-visible > .sgs-tip { display: block; }
 .sgs-tip-top .sgs-tip { bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); }
@@ -88,11 +88,12 @@
 .variations_form.sgs-form-stacked table.variations tr, .variations_form.sgs-form-stacked table.variations th, .variations_form.sgs-form-stacked table.variations td { display: block; width: 100%; text-align: left; }
 .variations_form.sgs-form-inline table.variations tr { display: flex; align-items: center; gap: 14px; }
 .variations_form.sgs-form-inline table.variations td, .variations_form.sgs-form-inline table.variations th { width: auto; }
-.variations_form.sgs-form-nolabel table.variations th.label { display: none; }
+.variations_form.sgs-form-nolabel table.variations th.label, .variations_form.sgs-form-nolabel .sgs-chosen-label { display: none; }
 .variations_form.sgs-form-noclear .reset_variations { display: none !important; }
 .variations_form.sgs-form-priced .woocommerce-variation-price { display: none; }
-.sgs.sgs-label-inline { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.sgs.sgs-label-inline .sgs-chosen { margin: 0; }
+/* Name beside the swatches where the swatches print it themselves. */
+.variations_form.sgs-form-inline:not(.sgs-form-nolabel) .sgs:not(.sgs-t1) { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.variations_form.sgs-form-inline:not(.sgs-form-nolabel) .sgs-chosen { margin: 0; }
 
 /* The theme's variations table */
 .variations .sgs { position: relative; }

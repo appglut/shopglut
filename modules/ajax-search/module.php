@@ -11,6 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/class-shopglut-search-engine.php';
 require_once __DIR__ . '/class-shopglut-search-report.php';
+require_once __DIR__ . '/class-shopglut-search-preview.php';
 
 /**
  * ShopGlut_Module_Ajax_Search class.
@@ -60,6 +61,7 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 			return;
 		}
 		$this->move_old_settings();
+		new ShopGlut_Search_Preview( $this );
 		add_shortcode( 'shopglut_search', array( $this, 'form' ) );
 		add_action( 'rest_api_init', array( $this, 'route' ) );
 		if ( $this->opt( 'replace_form', 1 ) ) {
@@ -74,8 +76,13 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 			add_filter( 'posts_orderby', array( $this, 'results_page_order' ), 20, 2 );
 		}
 		add_filter( 'wp_nav_menu_items', array( $this, 'menu_item' ), 20, 2 );
-		add_action( 'widgets_init', array( $this, 'widget' ) );
-		// The loader may boot modules after init.
+		// The loader may boot modules after WordPress has set up its widgets, or after init.
+		if ( did_action( 'widgets_init' ) ) {
+			$this->widget();
+			$GLOBALS['wp_widget_factory']->widgets['ShopGlut_Search_Widget']->_register();
+		} else {
+			add_action( 'widgets_init', array( $this, 'widget' ) );
+		}
 		if ( did_action( 'init' ) ) {
 			$this->block();
 		} else {
@@ -92,8 +99,18 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 		add_action( 'edited_term', array( 'ShopGlut_Search_Engine', 'reset' ) );
 		add_action( ShopGlut_Search_Engine::CRON, array( $this->engine(), 'build_batch' ) );
 		$option = ShopGlut_Panels::module_option( 'ajax-search' );
-		add_action( 'update_option_' . $option, array( 'ShopGlut_Search_Engine', 'reset' ) );
-		add_action( 'add_option_' . $option, array( 'ShopGlut_Search_Engine', 'reset' ) );
+		add_action( 'update_option_' . $option, array( 'ShopGlut_Search_Engine', 'settings_changed' ), 10, 2 );
+		add_action(
+			'add_option_' . $option,
+			static function ( $name, $value ) {
+				ShopGlut_Search_Engine::settings_changed( array(), $value );
+			},
+			10,
+			2
+		);
+		if ( $this->opt( 'in_comments', 0 ) ) {
+			add_action( 'wp_update_comment_count', array( $this, 'changed' ), 99 );
+		}
 
 		if ( is_admin() ) {
 			add_action( 'admin_menu', array( $this, 'report_menu' ), 99 );
@@ -145,7 +162,7 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 			'view_woocommerce_reports',
 			'sg-search-report',
 			function () {
-				ShopGlut_Search_Report::page( $this->engine() );
+				ShopGlut_Search_Report::page( $this->engine(), (bool) $this->opt( 'log', 0 ) );
 			}
 		);
 	}
@@ -251,16 +268,19 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 			return trim( wp_strip_all_tags( html_entity_decode( preg_replace( '#<span class="screen-reader-text">[^<]*</span>#', '', $html ), ENT_QUOTES, 'UTF-8' ) ) );
 		};
 		$details = (bool) $this->opt( 'details', 0 );
+		$price   = $this->opt( 'show_price', 1 ) ? $p->get_price_html() : '';
+		$was     = preg_match( '#<del\b.*?</del>#s', $price, $m ) ? $m[0] : ''; // The price before a sale, shown crossed out.
 		$short   = html_entity_decode( wp_strip_all_tags( strip_shortcodes( $p->get_short_description() ? $p->get_short_description() : $p->get_description() ) ), ENT_QUOTES, 'UTF-8' );
 		$can_add = $p->is_type( 'simple' ) && $p->is_purchasable() && $p->is_in_stock();
 		$row     = array(
 			'id'     => $p->get_id(),
 			'name'   => html_entity_decode( $p->get_name(), ENT_QUOTES, 'UTF-8' ),
 			'url'    => $p->get_permalink(),
-			'price'  => $this->opt( 'show_price', 1 ) ? $text( $p->get_price_html() ) : '',
+			'price'  => $text( $was ? str_replace( $was, '', $price ) : $price ),
+			'was'    => $text( $was ),
 			'image'  => $this->opt( 'show_image', 1 ) ? (string) wp_get_attachment_image_url( $p->get_image_id(), 'thumbnail' ) : '',
 			'sku'    => $this->opt( 'show_sku', 1 ) ? $p->get_sku() : '',
-			'desc'   => $this->opt( 'show_desc', 0 ) ? wp_trim_words( $short, max( 1, (int) $this->opt( 'desc_words', 12 ) ) ) : '',
+			'desc'   => $this->opt( 'show_desc', 0 ) ? wp_trim_words( $short, max( 1, (int) $this->opt( 'desc_words', 12 ) ), '…' ) : '',
 			'stock'  => $this->opt( 'show_stock', 1 ) && ! $p->is_in_stock() ? __( 'Out of stock', 'shopglut' ) : '',
 			'rating' => $this->opt( 'show_rating', 0 ) && $p->get_average_rating() > 0 ? '★ ' . number_format_i18n( (float) $p->get_average_rating(), 1 ) : '',
 			'badges' => array_values( array_filter( array(
@@ -271,7 +291,7 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 		);
 		if ( $details ) {
 			$row['big']  = (string) wp_get_attachment_image_url( $p->get_image_id(), 'woocommerce_thumbnail' );
-			$row['full'] = wp_trim_words( $short, 40 );
+			$row['full'] = wp_trim_words( $short, 40, '…' );
 		}
 		return (array) apply_filters( 'shopglut_search_product', $row, $p );
 	}
@@ -284,7 +304,7 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 		$args = array( 'taxonomy' => $taxonomy, 'name__like' => $q, 'number' => $number, 'hide_empty' => true );
 		if ( 'product_cat' === $taxonomy ) {
 			// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- A term query with the few terms the shop chose to leave out.
-			$args['exclude'] = array_filter( array_map( 'absint', ShopGlut_Search_Engine::csv( $this->opt( 'exclude_cats', '' ) ) ) );
+			$args['exclude'] = ShopGlut_Search_Engine::with_children( ShopGlut_Search_Engine::csv( $this->opt( 'exclude_cats', '' ) ) );
 		}
 		$items = array();
 		$found = get_terms( $args );
@@ -316,10 +336,17 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 				set_transient( $key, $result, 10 * MINUTE_IN_SECONDS );
 			}
 		}
-		if ( 1 === (int) $args['page'] && $this->opt( 'log', 0 ) && ! current_user_can( 'manage_woocommerce' ) ) {
+		if ( 1 === (int) $args['page'] && $this->opt( 'log', 0 ) && ! $this->by_manager() ) {
 			ShopGlut_Search_Report::log( $q, $result['total'] );
 		}
 		return (array) apply_filters( 'shopglut_search_results', $result, $q, $args );
+	}
+
+	/** The live box asks without a login token, so WordPress treats everyone as a visitor; read the login cookie. */
+	private function by_manager() {
+		$user = get_current_user_id();
+		$user = $user ? $user : (int) wp_validate_auth_cookie( '', 'logged_in' );
+		return $user && user_can( $user, 'manage_woocommerce' );
 	}
 
 	private function answer( $q, $args, $result ) {
@@ -356,7 +383,7 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 			);
 			foreach ( $taxonomies as $setting => $t ) {
 				if ( $this->opt( $setting, $t[2] ) ) {
-					$result['groups'][] = $this->term_group( $t[0], $t[1], $q );
+					$result['groups'][] = $this->term_group( $t[0], $t[1], $term );
 				}
 			}
 			foreach ( array_diff( $engine->post_types(), array( 'product' ) ) as $type ) {
@@ -402,9 +429,16 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 		if ( ! $this->is_results_page( $query ) || '' === $sql ) {
 			return $sql;
 		}
-		$found = $this->engine()->find( $this->term( mb_substr( (string) $query->get( 's' ), 0, 100 ) ), array( 'limit' => 500 ) );
+		$engine = $this->engine();
+		$term   = $this->term( mb_substr( (string) $query->get( 's' ), 0, 100 ) );
+		$found  = $engine->find( $term, array( 'limit' => 500 ) );
+		if ( ! $found['ids'] && $this->opt( 'spelling', 1 ) ) {
+			$fixed = $engine->correct( $term );
+			$found = '' !== $fixed ? $engine->find( $fixed, array( 'limit' => 500 ) ) : $found;
+		}
 		if ( ! $found['ids'] ) {
-			return $sql;
+			// Nothing matches. WordPress' own search would bring back what the settings leave out.
+			return $engine->state()['done'] && $engine->words( $term ) ? ' AND 1=0 ' : $sql;
 		}
 		global $wpdb;
 		$query->set( 'shopglut_search_ids', $found['ids'] );
@@ -465,6 +499,9 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 				$out[ '--sgs-' . str_replace( '_', '-', $name ) ] = $value;
 			}
 		}
+		if ( isset( $out['--sgs-accent'] ) ) {
+			$out['--sgs-price'] = $out['--sgs-accent']; // A theme may set a price colour of its own.
+		}
 		return $out;
 	}
 
@@ -479,7 +516,7 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 	}
 
 	/** Variables without the box width, for the whole page. */
-	private function style_root() {
+	public function style_root() {
 		$out = '';
 		foreach ( $this->vars() as $k => $v ) {
 			$out .= $k . ':' . $v . ';';
@@ -497,39 +534,44 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 			return;
 		}
 		$done = true;
-		wp_localize_script(
-			'sg-search',
-			'sgSearch',
-			(array) apply_filters(
-				'shopglut_search_script',
-				array(
-					'api'       => esc_url_raw( rest_url( 'shopglut/v1/search' ) ),
-					'cartUrl'   => esc_url_raw( WC_AJAX::get_endpoint( 'add_to_cart' ) ),
-					'products'  => __( 'Products', 'shopglut' ),
-					'none'      => $this->opt( 'none_text', '' ) ? $this->opt( 'none_text', '' ) : __( 'No products found', 'shopglut' ),
-					/* translators: %s: corrected search. */
-					'meant'     => __( 'Showing results for "%s"', 'shopglut' ),
-					'all'       => $this->opt( 'all_text', '' ) ? $this->opt( 'all_text', '' ) : __( 'See all results', 'shopglut' ),
-					'recent'    => __( 'Your recent searches', 'shopglut' ),
-					'suggested' => __( 'Suggested searches', 'shopglut' ),
-					'add'       => __( 'Add to cart', 'shopglut' ),
-					'added'     => __( 'Added', 'shopglut' ),
-					'view'      => __( 'View product', 'shopglut' ),
-					'qty'       => __( 'Quantity', 'shopglut' ),
-					'keep'      => $this->opt( 'recent', 1 ) ? 5 : 0,
-					'highlight' => (bool) $this->opt( 'highlight', 1 ),
-					'attach'    => (bool) $this->opt( 'theme_boxes', 1 ),
-					'addIcon'   => (bool) $this->opt( 'add_icon', 1 ),
-					'cartPage'  => esc_url_raw( wc_get_cart_url() ),
-					'search'    => __( 'Search', 'shopglut' ),
-					'min'       => max( 1, (int) $this->opt( 'min_chars', 2 ) ),
-					'home'      => esc_url_raw( home_url( '/' ) ),
-					'close'     => __( 'Close', 'shopglut' ),
-					'addButton' => (bool) $this->opt( 'add_to_cart', 0 ),
-					'details'   => (bool) $this->opt( 'details', 0 ),
-					'overlay'   => $this->opt( 'mobile_overlay', 1 ) ? max( 0, (int) $this->opt( 'breakpoint', 768 ) ) : 0,
-					'ga'        => (bool) $this->opt( 'analytics', 0 ),
-				)
+		wp_localize_script( 'sg-search', 'sgSearch', $this->script_data() );
+	}
+
+	/**
+	 * Settings and texts for search.js.
+	 *
+	 * @return array
+	 */
+	public function script_data() {
+		return (array) apply_filters(
+			'shopglut_search_script',
+			array(
+				'api'       => esc_url_raw( rest_url( 'shopglut/v1/search' ) ),
+				'cartUrl'   => esc_url_raw( WC_AJAX::get_endpoint( 'add_to_cart' ) ),
+				'products'  => __( 'Products', 'shopglut' ),
+				'none'      => $this->opt( 'none_text', '' ) ? $this->opt( 'none_text', '' ) : __( 'No products found', 'shopglut' ),
+				/* translators: %s: corrected search. */
+				'meant'     => __( 'Showing results for "%s"', 'shopglut' ),
+				'all'       => $this->opt( 'all_text', '' ) ? $this->opt( 'all_text', '' ) : __( 'See all results', 'shopglut' ),
+				'recent'    => __( 'Your recent searches', 'shopglut' ),
+				'suggested' => __( 'Suggested searches', 'shopglut' ),
+				'add'       => __( 'Add to cart', 'shopglut' ),
+				'added'     => __( 'Added', 'shopglut' ),
+				'view'      => __( 'View product', 'shopglut' ),
+				'qty'       => __( 'Quantity', 'shopglut' ),
+				'keep'      => $this->opt( 'recent', 1 ) ? 5 : '', // Numbers reach the page as text, and "0" would count as on.
+				'highlight' => (bool) $this->opt( 'highlight', 1 ),
+				'attach'    => (bool) $this->opt( 'theme_boxes', 1 ),
+				'addIcon'   => (bool) $this->opt( 'add_icon', 1 ),
+				'cartPage'  => esc_url_raw( wc_get_cart_url() ),
+				'search'    => __( 'Search', 'shopglut' ),
+				'min'       => max( 1, (int) $this->opt( 'min_chars', 2 ) ),
+				'home'      => esc_url_raw( home_url( '/' ) ),
+				'close'     => __( 'Close', 'shopglut' ),
+				'addButton' => (bool) $this->opt( 'add_to_cart', 0 ),
+				'details'   => (bool) $this->opt( 'details', 0 ),
+				'overlay'   => $this->opt( 'mobile_overlay', 1 ) ? max( 0, (int) $this->opt( 'breakpoint', 768 ) ) : 0,
+				'ga'        => (bool) $this->opt( 'analytics', 0 ),
 			)
 		);
 	}
@@ -557,7 +599,7 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 
 		$html = '<form role="search" method="get" class="' . esc_attr( (string) apply_filters( 'shopglut_search_form_class', $class, $atts ) ) . '" style="' . esc_attr( $this->style() ) . '" action="' . esc_url( home_url( '/' ) ) . '">';
 		if ( 'icon' === $layout ) {
-			$html .= '<button type="button" class="sg-search-open" aria-label="' . esc_attr__( 'Search', 'shopglut' ) . '" aria-expanded="false">&#128269;&#xFE0E;</button>';
+			$html .= '<button type="button" class="sg-search-open" aria-label="' . esc_attr__( 'Search', 'shopglut' ) . '" aria-expanded="false"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>';
 		}
 		$html .= '<div class="sg-search-bar">';
 		if ( ! empty( $atts['category'] ) ) {

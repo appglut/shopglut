@@ -366,7 +366,7 @@ class ShopGlut_Product_Qa_Studio {
 
 	public function menu() {
 		if ( class_exists( 'WooCommerce' ) ) {
-			ShopGlut_Admin::add_page( 'product-qa', __( 'FAQ studio', 'shopglut' ), 'manage_woocommerce', self::PAGE, array( $this, 'page' ) );
+			ShopGlut_Admin::add_page( 'product-qa', __( 'FAQ studio', 'shopglut' ), 'manage_woocommerce', self::PAGE, array( $this, 'page' ), 'faq-studio' );
 		}
 	}
 
@@ -418,7 +418,7 @@ class ShopGlut_Product_Qa_Studio {
 			$message = __( 'The last import was taken back.', 'shopglut' );
 		}
 		set_transient( 'sg_qa_notice_' . $user, $message, 60 );
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::PAGE ) );
+		wp_safe_redirect( ShopGlut_Admin::tab_url( 'product-qa', 'faq-studio' ) );
 		exit;
 	}
 
@@ -438,23 +438,23 @@ class ShopGlut_Product_Qa_Studio {
 	public function page() {
 		require_once __DIR__ . '/class-tools.php';
 		$user = get_current_user_id();
-		echo '<div class="wrap"><h1>' . esc_html__( 'FAQ studio', 'shopglut' ) . '</h1>';
+		ShopGlut_Screen::open( __( 'FAQ studio', 'shopglut' ), __( 'Set up product questions, build shortcodes and help pages, and write FAQs.', 'shopglut' ) );
 		$notice = get_transient( 'sg_qa_notice_' . $user );
 		if ( $notice ) {
 			delete_transient( 'sg_qa_notice_' . $user );
-			echo '<div class="notice notice-info"><p>' . esc_html( $notice ) . '</p></div>';
+			ShopGlut_Screen::note( $notice, 'info' );
 		}
 		$this->setup_section();
 		$this->builder_section();
 		$this->help_section();
 		$this->write_section();
 
-		echo '<h2>' . esc_html__( 'Send a test of the answer email', 'shopglut' ) . '</h2>';
+		ShopGlut_Screen::card( __( 'Send a test of the answer email', 'shopglut' ), '', 'is-half' );
 		$this->form( 'test' );
-		echo '<input type="email" name="to" required value="' . esc_attr( wp_get_current_user()->user_email ) . '"> <button class="button">' . esc_html__( 'Send test', 'shopglut' ) . '</button></form>';
+		echo '<div class="sg-ui-row"><input type="email" name="to" aria-label="' . esc_attr__( 'Email address', 'shopglut' ) . '" required value="' . esc_attr( wp_get_current_user()->user_email ) . '"> <button class="button">' . esc_html__( 'Send test', 'shopglut' ) . '</button></div></form>';
 		$this->import_section( $user );
 		do_action( 'shopglut_qa_studio_page' );
-		echo '</div>';
+		ShopGlut_Screen::close();
 	}
 
 	private function setup_section() {
@@ -462,7 +462,8 @@ class ShopGlut_Product_Qa_Studio {
 		$now  = function ( $key, $default ) {
 			return $this->module->setting( $key, $default );
 		};
-		echo '<details' . ( $done ? '' : ' open' ) . '><summary style="cursor:pointer"><strong style="font-size:1.3em">' . esc_html__( 'Quick setup', 'shopglut' ) . '</strong></summary>';
+		ShopGlut_Screen::card( __( 'Quick setup', 'shopglut' ) );
+		echo '<details' . ( $done ? '' : ' open' ) . '><summary>' . esc_html__( 'Place, style, who can ask and starter FAQs', 'shopglut' ) . '</summary>';
 		$this->form( 'setup' );
 		echo '<table class="form-table"><tr><th>' . esc_html__( 'Where on the product page', 'shopglut' ) . '</th><td>';
 		self::select( 'position', array( 'tab' => __( 'Own tab', 'shopglut' ), 'after_cart' => __( 'After add to cart', 'shopglut' ), 'after_meta' => __( 'After meta', 'shopglut' ), 'after_summary' => __( 'Below the summary', 'shopglut' ), 'after_product' => __( 'End of the product', 'shopglut' ), 'none' => __( 'Only the block or shortcode', 'shopglut' ) ), $now( 'position', 'tab' ) );
@@ -472,17 +473,18 @@ class ShopGlut_Product_Qa_Studio {
 		self::select( 'icon', self::icons(), $now( 'icon', 'plus' ) );
 		echo ' <input type="color" name="accent_color" value="' . esc_attr( $now( 'accent_color', '' ) ?: '#2271b1' ) . '" aria-label="' . esc_attr__( 'Accent colour', 'shopglut' ) . '"></td></tr><tr><th>' . esc_html__( 'Who can ask', 'shopglut' ) . '</th><td>';
 		self::select( 'ask_who', array( 'everyone' => __( 'Anyone', 'shopglut' ), 'registered' => __( 'Signed-in customers', 'shopglut' ), 'nobody' => __( 'Nobody', 'shopglut' ) ), $now( 'ask_who', 'everyone' ) );
-		echo ' <label><input type="checkbox" name="moderate" value="1" ' . checked( (bool) $now( 'moderate', 1 ), true, false ) . '> ' . esc_html__( 'Hold new questions until approved', 'shopglut' ) . '</label></td></tr><tr><th>' . esc_html__( 'Add starter FAQs as drafts', 'shopglut' ) . '</th><td>';
+		echo ' <label><input type="checkbox" name="moderate" value="1" ' . checked( (bool) $now( 'moderate', 1 ), true, false ) . '> ' . esc_html__( 'Hold new questions until approved', 'shopglut' ) . '</label></td></tr><tr><th>' . esc_html__( 'Add starter FAQs as drafts', 'shopglut' ) . '</th><td><div class="sg-ui-checks">';
 		foreach ( ShopGlut_Product_Qa_Tools::starters() as $key => $set ) {
-			echo '<label style="margin-right:14px"><input type="checkbox" name="sets[]" value="' . esc_attr( $key ) . '"> ' . esc_html( $set[0] ) . '</label>';
+			echo '<label><input type="checkbox" name="sets[]" value="' . esc_attr( $key ) . '"> ' . esc_html( $set[0] ) . '</label>';
 		}
-		echo '<p><label><input type="checkbox" name="help_page" value="1"> ' . esc_html__( 'Create a draft help center page', 'shopglut' ) . '</label></p></td></tr></table><p><button class="button button-primary">' . esc_html__( 'Save setup', 'shopglut' ) . '</button></p></form></details>';
+		echo '</div><p><label><input type="checkbox" name="help_page" value="1"> ' . esc_html__( 'Create a draft help center page', 'shopglut' ) . '</label></p></td></tr></table><p><button class="button button-primary">' . esc_html__( 'Save setup', 'shopglut' ) . '</button></p></form></details>';
 	}
 
 	private function builder_section() {
 		$same = array( '' => __( 'As in the settings', 'shopglut' ) );
 		$yes  = array( '' => __( 'No', 'shopglut' ), 'yes' => __( 'Yes', 'shopglut' ) );
-		echo '<h2>' . esc_html__( 'Shortcode builder', 'shopglut' ) . '</h2><div id="sg-qa-builder">';
+		ShopGlut_Screen::card( __( 'Shortcode builder', 'shopglut' ), __( 'Choose what to show, preview it and copy the shortcode.', 'shopglut' ) );
+		echo '<div id="sg-qa-builder">';
 		$rows = array(
 			array( __( 'Show', 'shopglut' ), 'type', self::types() ),
 			array( __( 'Style', 'shopglut' ), 'layout', $same + self::layouts() ),
@@ -494,61 +496,59 @@ class ShopGlut_Product_Qa_Studio {
 			array( __( 'Category buttons', 'shopglut' ), 'filter', $yes ),
 			array( __( 'Help center shape', 'shopglut' ), 'columns', array( '' => __( 'One list', 'shopglut' ), 'sidebar' => __( 'Topics at the side', 'shopglut' ), 'columns' => __( 'Topic columns', 'shopglut' ) ) ),
 		);
-		echo '<p style="display:flex;flex-wrap:wrap;gap:12px">';
+		echo '<div class="sg-ui-row">';
 		foreach ( $rows as $row ) {
-			echo '<label>' . esc_html( $row[0] ) . '<br>';
+			echo '<label class="sg-ui-field"><span>' . esc_html( $row[0] ) . '</span>';
 			self::select( 'b_' . $row[1], $row[2], '', $row[1] );
 			echo '</label>';
 		}
 		foreach ( array( 'category' => __( 'FAQ category slugs', 'shopglut' ), 'categories' => __( 'Help center category slugs', 'shopglut' ), 'id' => __( 'Product ID', 'shopglut' ), 'limit' => __( 'Limit', 'shopglut' ), 'per_page' => __( 'Per "Show more"', 'shopglut' ), 'width' => __( 'Width in px', 'shopglut' ), 'accent_color' => __( 'Accent (#hex)', 'shopglut' ), 'contact' => __( 'Contact page URL', 'shopglut' ) ) as $attr => $label ) {
-			echo '<label>' . esc_html( $label ) . '<br><input type="text" size="14" data-attr="' . esc_attr( $attr ) . '"></label>';
+			echo '<label class="sg-ui-field"><span>' . esc_html( $label ) . '</span><input type="text" size="14" data-attr="' . esc_attr( $attr ) . '"></label>';
 		}
-		echo '</p><p><button type="button" class="button button-primary" id="sg-qa-build">' . esc_html__( 'Preview', 'shopglut' ) . '</button> <input type="text" readonly class="regular-text code" id="sg-qa-code" style="width:60%" aria-label="' . esc_attr__( 'Shortcode', 'shopglut' ) . '"></p><div id="sg-qa-live" style="background:#fff;border:1px solid #dcdcde;padding:16px;max-width:820px;min-height:40px"></div></div>';
+		echo '</div><div class="sg-ui-row"><button type="button" class="button button-primary" id="sg-qa-build">' . esc_html__( 'Preview', 'shopglut' ) . '</button> <input type="text" readonly class="code" id="sg-qa-code" style="flex:1 1 280px" aria-label="' . esc_attr__( 'Shortcode', 'shopglut' ) . '"></div><div id="sg-qa-live" style="border:1px dashed #cbd5e1;border-radius:10px;padding:16px;min-height:56px"></div></div>';
 	}
 
 	private function help_section() {
 		$terms = taxonomy_exists( 'sg_faq_cat' ) ? get_terms( array( 'taxonomy' => 'sg_faq_cat', 'hide_empty' => false ) ) : array();
-		echo '<h2>' . esc_html__( 'Build a help center page', 'shopglut' ) . '</h2>';
+		ShopGlut_Screen::card( __( 'Build a help center page', 'shopglut' ), __( 'No topic ticked: all of them.', 'shopglut' ), 'is-half' );
 		$this->form( 'help' );
-		echo '<p><input type="text" name="title" class="regular-text" placeholder="' . esc_attr__( 'Help center', 'shopglut' ) . '" aria-label="' . esc_attr__( 'Page title', 'shopglut' ) . '"></p><p>';
+		echo '<label class="sg-ui-field"><span>' . esc_html__( 'Page title', 'shopglut' ) . '</span><input type="text" name="title" class="regular-text" placeholder="' . esc_attr__( 'Help center', 'shopglut' ) . '"></label><div class="sg-ui-checks">';
 		foreach ( is_wp_error( $terms ) ? array() : $terms as $term ) {
-			echo '<label style="margin-right:14px"><input type="checkbox" name="cats[]" value="' . esc_attr( $term->slug ) . '"> ' . esc_html( $term->name ) . '</label>';
+			echo '<label><input type="checkbox" name="cats[]" value="' . esc_attr( $term->slug ) . '"> ' . esc_html( $term->name ) . '</label>';
 		}
-		echo '<br><span class="description">' . esc_html__( 'No topic ticked: all of them.', 'shopglut' ) . '</span></p><p>';
+		echo '</div><div class="sg-ui-row">';
 		self::select( 'columns', array( 'list' => __( 'One list', 'shopglut' ), 'sidebar' => __( 'Topics at the side', 'shopglut' ), 'columns' => __( 'Topic columns', 'shopglut' ) ) );
 		echo ' ';
 		self::select( 'layout', self::layouts() );
-		echo ' <input type="url" name="contact" placeholder="' . esc_attr__( 'Contact page URL (optional)', 'shopglut' ) . '" class="regular-text"></p><p><button class="button">' . esc_html__( 'Create draft page', 'shopglut' ) . '</button></p></form>';
+		echo ' <input type="url" name="contact" placeholder="' . esc_attr__( 'Contact page URL (optional)', 'shopglut' ) . '" class="regular-text"></div><button class="button">' . esc_html__( 'Create draft page', 'shopglut' ) . '</button></form>';
 	}
 
 	private function write_section() {
-		echo '<h2>' . esc_html__( 'Write FAQs with AI from a page or a topic', 'shopglut' ) . '</h2>';
+		ShopGlut_Screen::card( __( 'Write FAQs with AI from a page or a topic', 'shopglut' ), __( 'The answers are drafts. Check each one before publishing.', 'shopglut' ), 'is-half' );
 		$this->form( 'write' );
-		echo '<p><label>' . esc_html__( 'Page', 'shopglut' ) . ' ';
+		echo '<label class="sg-ui-field"><span>' . esc_html__( 'Page', 'shopglut' ) . '</span>';
 		wp_dropdown_pages( array( 'name' => 'page_id', 'show_option_none' => esc_html__( '— none —', 'shopglut' ), 'option_none_value' => 0 ) );
-		echo '</label></p><p><textarea name="topic" rows="3" class="large-text" placeholder="' . esc_attr__( 'Or type a topic or paste text', 'shopglut' ) . '"></textarea></p><p><input type="text" name="language" placeholder="' . esc_attr__( 'Language (optional)', 'shopglut' ) . '"> <input type="text" name="focus" placeholder="' . esc_attr__( 'Focus, e.g. delivery', 'shopglut' ) . '"> <input type="text" name="category" placeholder="' . esc_attr__( 'FAQ category (optional)', 'shopglut' ) . '"> <select name="count"><option>3</option><option selected>5</option><option>10</option></select> <button class="button">' . esc_html__( 'Write drafts', 'shopglut' ) . '</button></p></form>';
+		echo '</label><p><textarea name="topic" rows="3" class="large-text" placeholder="' . esc_attr__( 'Or type a topic or paste text', 'shopglut' ) . '"></textarea></p><div class="sg-ui-row"><input type="text" name="language" placeholder="' . esc_attr__( 'Language (optional)', 'shopglut' ) . '"> <input type="text" name="focus" placeholder="' . esc_attr__( 'Focus, e.g. delivery', 'shopglut' ) . '"> <input type="text" name="category" placeholder="' . esc_attr__( 'FAQ category (optional)', 'shopglut' ) . '"> <select name="count" aria-label="' . esc_attr__( 'How many', 'shopglut' ) . '"><option>3</option><option selected>5</option><option>10</option></select></div><button class="button">' . esc_html__( 'Write drafts', 'shopglut' ) . '</button></form>';
 	}
 
 	private function import_section( $user ) {
-		echo '<h2>' . esc_html__( 'Import a settings and FAQ backup', 'shopglut' ) . '</h2>';
+		ShopGlut_Screen::card( __( 'Import a settings and FAQ backup', 'shopglut' ), __( 'You see the changes before anything is saved.', 'shopglut' ), 'is-half' );
 		$data = get_transient( 'sg_qa_import_' . $user );
 		$plan = $data ? self::preview( $data ) : false;
 		if ( $plan ) {
-			echo '<table class="widefat striped" style="max-width:820px"><thead><tr><th>' . esc_html__( 'Setting', 'shopglut' ) . '</th><th>' . esc_html__( 'Now', 'shopglut' ) . '</th><th>' . esc_html__( 'In the file', 'shopglut' ) . '</th></tr></thead><tbody>';
+			$rows = array();
 			foreach ( $plan['settings'] as $key => $pair ) {
-				echo '<tr><td>' . esc_html( $key ) . '</td><td>' . esc_html( wp_trim_words( is_scalar( $pair[0] ) ? (string) $pair[0] : wp_json_encode( $pair[0] ), 20 ) ) . '</td><td>' . esc_html( wp_trim_words( is_scalar( $pair[1] ) ? (string) $pair[1] : wp_json_encode( $pair[1] ), 20 ) ) . '</td></tr>';
+				$rows[] = array( esc_html( $key ), esc_html( wp_trim_words( is_scalar( $pair[0] ) ? (string) $pair[0] : wp_json_encode( $pair[0] ), 20 ) ), esc_html( wp_trim_words( is_scalar( $pair[1] ) ? (string) $pair[1] : wp_json_encode( $pair[1] ), 20 ) ) );
 			}
-			if ( ! $plan['settings'] ) {
-				echo '<tr><td colspan="3">' . esc_html__( 'No setting would change.', 'shopglut' ) . '</td></tr>';
-			}
-			echo '</tbody></table><p>' . esc_html__( 'FAQs to add:', 'shopglut' ) . ' ' . esc_html( $plan['faqs'] ? implode( ' · ', array_slice( $plan['faqs'], 0, 30 ) ) . ' (' . count( $plan['faqs'] ) . ')' : '0' ) . '</p>';
+			ShopGlut_Screen::table( array( __( 'Setting', 'shopglut' ), __( 'Now', 'shopglut' ), __( 'In the file', 'shopglut' ) ), $rows, __( 'No setting would change.', 'shopglut' ) );
+			echo '<p style="margin-top:16px">' . esc_html__( 'FAQs to add:', 'shopglut' ) . ' ' . esc_html( $plan['faqs'] ? implode( ' · ', array_slice( $plan['faqs'], 0, 30 ) ) . ' (' . count( $plan['faqs'] ) . ')' : '0' ) . '</p>';
 			$this->form( 'apply' );
 			echo '<button class="button button-primary">' . esc_html__( 'Apply', 'shopglut' ) . '</button></form>';
 			$this->form( 'cancel' );
 			echo '<button class="button-link">' . esc_html__( 'Cancel', 'shopglut' ) . '</button></form>';
 		} else {
 			$this->form( 'preview' );
-			echo '<input type="file" name="backup" accept=".json,application/json" required> <button class="button">' . esc_html__( 'Preview', 'shopglut' ) . '</button></form>';
+			echo '<p><input type="file" name="backup" accept=".json,application/json" required aria-label="' . esc_attr__( 'Backup file', 'shopglut' ) . '"></p><button class="button">' . esc_html__( 'Preview', 'shopglut' ) . '</button></form>';
 		}
 		if ( get_option( 'sg_qa_undo' ) ) {
 			$this->form( 'undo' );

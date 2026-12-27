@@ -154,8 +154,8 @@ export default function ModulesPanel({ request, onClose, onSaved }) {
       note.success({
         key,
         duration: 15,
-        message: __( 'Applied to your store.', 'shopglut' ),
-        description: __( 'Reload a store page to see it. Page caches may need clearing.', 'shopglut' ),
+        message: where ? __( 'Saved for this design.', 'shopglut' ) : __( 'Applied to your store.', 'shopglut' ),
+        description: where ? __( 'It shows on the pages this design is used on.', 'shopglut' ) : __( 'Reload a store page to see it. Page caches may need clearing.', 'shopglut' ),
         btn: (
           <Button size="small" onClick={async () => {
             note.destroy(key);

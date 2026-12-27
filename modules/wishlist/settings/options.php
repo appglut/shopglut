@@ -47,7 +47,7 @@ ShopGlut_Schema::createSection( $AGWISHGLUT_WISHLIST_OPTIONS, array(
 			'content' => sprintf(
 				/* translators: 1: setup link, 2: blocks and REST note */
 				__( 'New here? %1$s (also imports YITH, TI, MoreConvert and WPC wishlists). %2$s', 'shopglut' ),
-				'<a href="' . esc_url( admin_url( 'admin.php?page=shopglut-wishlist-setup' ) ) . '">' . esc_html__( 'Run the one-step setup', 'shopglut' ) . '</a>',
+				'<a href="' . esc_url( ShopGlut_Admin::tab_url( 'wishlist', 'setup' ) ) . '">' . esc_html__( 'Run the one-step setup', 'shopglut' ) . '</a>',
 				esc_html__( 'Blocks: Wishlist, Wishlist Counter, Add to Wishlist Button, Most Wishlisted Products. REST API: /wp-json/shopglut/v1/wishlist.', 'shopglut' )
 			),
 		),

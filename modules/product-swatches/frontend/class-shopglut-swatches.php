@@ -355,17 +355,6 @@ class ShopGlut_Swatches {
 	}
 
 	/**
-	 * Shape and size an attribute has of its own (Products › Attributes).
-	 *
-	 * @param string $attribute Attribute name.
-	 * @return array shape, width, height.
-	 */
-	public static function attribute_settings( $attribute ) {
-		$all = (array) get_option( 'shopglut_swatch_attributes', array() );
-		return (array) ( $all[ preg_replace( '/^pa_/', '', $attribute ) ] ?? array() );
-	}
-
-	/**
 	 * How the swatches of an attribute are drawn, or null for WooCommerce's dropdown.
 	 *
 	 * @param string     $attribute Attribute name.
@@ -424,7 +413,7 @@ class ShopGlut_Swatches {
 		if ( 9 === $n && ! $variant && ! shopglut_is_pro() ) {
 			$n = 5;
 		}
-		// The dropdown style with its dropdown switched off shows buttons.
+		// Saved by an older version: the dropdown template with its dropdown switched off shows buttons.
 		if ( 1 === $n && ! self::v( $box, 'product-swatches-settings', 'show_dropdown', true ) ) {
 			$n = 2;
 		}
@@ -439,7 +428,6 @@ class ShopGlut_Swatches {
 			'show_selected' => (bool) self::v( $box, 'swatch_behavior', 'show_selected', true ),
 			'unavailable'   => sanitize_key( (string) self::v( $box, 'swatch_behavior', 'unavailable', 'cross' ) ),
 			'deselect'      => (bool) self::v( $box, 'swatch_behavior', 'deselect', true ),
-			'label'         => 1 === $n ? '' : sanitize_key( (string) self::v( $box, 'swatch_behavior', 'label_position', '' ) ),
 			// Layout options of the style's appearance.
 			'own_per_row'   => absint( self::v( $box, 'swatch_style', 'per_row', 0 ) ),
 			'own_align'     => sanitize_key( (string) self::v( $box, 'swatch_style', 'align', '' ) ),
@@ -471,32 +459,59 @@ class ShopGlut_Swatches {
 		return $kind ? self::kind_config( $kind ) : null;
 	}
 
+	/** The template that stands for each swatch type. */
+	const KIND_TEMPLATES = array(
+		'color'  => 3,
+		'image'  => 5,
+		'button' => 2,
+		'radio'  => 7,
+	);
+
 	/**
-	 * Configuration of a swatch type, from the store-wide settings.
+	 * The ready-made template as adjusted under Templates, or null when it was left as it is.
+	 *
+	 * @param string $template Template ID.
+	 * @return array|null Layout.
+	 */
+	private static function adjusted_template( $template ) {
+		static $all = null;
+		if ( null === $all ) {
+			$all = ShopGlut_Layouts::query( 'product-swatches', array( 'per_page' => 200 ) )['items'];
+		}
+		foreach ( $all as $layout ) {
+			if ( $layout['template'] === $template && ! array_filter( (array) ( $layout['settings']['display']['attributes'] ?? array() ) ) ) {
+				return self::box( $layout ) ? $layout : null;
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * Configuration of a swatch type, for attributes without a template: the type's template when it was
+	 * adjusted under Templates, else a plain look.
 	 *
 	 * @param string $kind color | image | button | radio.
 	 * @return array
 	 */
 	public static function kind_config( $kind ) {
-		$n = array(
-			'color'  => 3,
-			'image'  => 5,
-			'button' => 2,
-			'radio'  => 7,
-		);
-		$kind = isset( $n[ $kind ] ) ? $kind : 'button';
+		$kind   = isset( self::KIND_TEMPLATES[ $kind ] ) ? $kind : 'button';
+		$n      = self::KIND_TEMPLATES[ $kind ];
+		$layout = self::$instance ? self::adjusted_template( 'template' . $n ) : null;
+		if ( $layout ) {
+			return self::$instance->style_config( $layout );
+		}
+		// The look options are gone from the settings; what a store saved there before still counts.
 		return array(
 			'auto'          => true,
 			'layout'        => null,
 			'box'           => array(),
-			'n'             => $n[ $kind ],
+			'n'             => $n,
 			'kind'          => $kind,
 			'variant'       => null,
 			'tooltip'       => (bool) self::opt( 'tooltip', true ),
 			'show_selected' => (bool) self::opt( 'show_selected', true ),
 			'unavailable'   => sanitize_key( (string) self::opt( 'unavailable', 'cross' ) ),
 			'deselect'      => (bool) self::opt( 'deselect', true ),
-			'label'         => '',
 		);
 	}
 
@@ -599,7 +614,11 @@ class ShopGlut_Swatches {
 			$picture = '';
 			if ( $config['tooltip'] ) {
 				if ( $tip_image ) {
-					$picture = isset( $images[ $value ] ) ? (string) wp_get_attachment_image_url( $images[ $value ], 'woocommerce_thumbnail' ) : $data['image'];
+					// A wide tooltip needs the larger file.
+					$file    = absint( self::opt( 'tip_image_size', 120 ) ) > 300 ? 'woocommerce_single' : 'woocommerce_thumbnail';
+					$own     = $t['term'] ? (int) get_term_meta( $t['term']->term_id, self::META_IMAGE, true ) : 0;
+					$own     = $images[ $value ] ?? $own;
+					$picture = $own ? (string) wp_get_attachment_image_url( $own, $file ) : $data['image'];
 				}
 				if ( 'color' === $kind || 'image' === $kind || $picture ) {
 					$tip = $t['name'];
@@ -678,13 +697,12 @@ class ShopGlut_Swatches {
 			'sgs-un-' . $config['unavailable'],
 			'sgs-oos-' . $oos,
 			'sgs-tip-' . sanitize_key( (string) self::opt( 'tip_position', 'top' ) ),
-			'tick' === self::opt( 'indicator', '' ) ? 'sgs-tick' : '',
+			$config['auto'] && 'tick' === self::opt( 'indicator', '' ) ? 'sgs-tick' : '',
 			! empty( $config['own_stretch'] ) ? 'sgs-stretch' : '',
 			! empty( $config['own_per_row'] ) ? 'sgs-rows' : '',
 			! empty( $config['own_ratio'] ) ? 'sgs-has-ratio' : '',
 			self::opt( 'disable_mobile', false ) ? 'sgs-nomobile' : '',
 			self::opt( 'preloader', false ) ? 'sgs-preload' : '',
-			'' !== $config['label'] ? 'sgs-label-' . $config['label'] : '',
 		);
 		/**
 		 * Classes of a swatch group.
@@ -998,23 +1016,8 @@ class ShopGlut_Swatches {
 				wp_enqueue_style( 'shopglut-swatch-looks', $config['variant']['style'], array( 'shopglut-swatches' ), SHOPGLUT_VERSION );
 			}
 		}
-		// Shape and size of this attribute, over the style's and the store's.
-		$vars   = '';
-		$radius = array(
-			'circle'  => '50%',
-			'rounded' => '8px',
-			'square'  => '2px',
-			'pill'    => '999px',
-		);
-		if ( ! empty( $config['own_shape'] ) && isset( $radius[ $config['own_shape'] ] ) ) {
-			$vars .= '--sgs-radius:' . $radius[ $config['own_shape'] ] . ';';
-		}
-		if ( ! empty( $config['own_width'] ) ) {
-			$vars .= '--sgs-size:' . absint( $config['own_width'] ) . 'px;';
-		}
-		if ( ! empty( $config['own_height'] ) ) {
-			$vars .= '--sgs-h:' . absint( $config['own_height'] ) . 'px;';
-		}
+		// Rows, alignment and picture ratio of the style (of the attribute when it has none).
+		$vars = '';
 		if ( ! empty( $config['own_per_row'] ) ) {
 			$vars .= '--sgs-per-row:' . min( 20, absint( $config['own_per_row'] ) ) . ';';
 		}
@@ -1026,8 +1029,9 @@ class ShopGlut_Swatches {
 			$vars .= '--sgs-ratio:' . round( $ratio[1] / $ratio[0], 4 ) . ';';
 		}
 		if ( $vars ) {
-			$class                    = sanitize_html_class( sanitize_title( $attribute ) );
-			$this->css[ 'a' . $class ] = '.sgs.sgs-a-' . $class . '.sgs-a-' . $class . '[class]{' . $vars . '}';
+			$class = $config['layout'] ? 'sgs-l' . (int) $config['layout']['id'] : 'sgs-a-' . sanitize_html_class( sanitize_title( $attribute ) );
+
+			$this->css[ 'v' . $class ] = '.sgs.' . $class . '.' . $class . '[class]{' . $vars . '}';
 		}
 	}
 
@@ -1186,7 +1190,7 @@ class ShopGlut_Swatches {
 		$ring  = self::color( $get( 'swatch_dropdown_focus_border_color' ) );
 		$css  .= $focus ? $sel . ' select:focus{box-shadow:0 0 0 ' . $focus . 'px color-mix(in srgb,' . ( $ring ? $ring : '#7c3aed' ) . ' 35%,transparent)}' : '';
 		$empty = self::color( $get( 'swatch_dropdown_placeholder_color' ) );
-		$css  .= $empty ? $sel . ' option[value=""]{color:' . $empty . '}' : '';
+		$css  .= $empty ? $sel . ' option[value=""],' . $sel . ' select:has(option[value=""]:checked){color:' . $empty . '}' : '';
 		$bg    = self::color( $get( 'swatch_dropdown_option_hover_bg' ) );
 		$fg    = self::color( $get( 'swatch_dropdown_option_hover_color' ) );
 		// Browsers draw open dropdown lists themselves; most honour these on the highlighted option.
@@ -1198,6 +1202,7 @@ class ShopGlut_Swatches {
 		$below = $get( 'swatch_wrapper_margin_bottom' );
 		$css  .= is_numeric( $below ) ? $sel . '{margin-bottom:' . absint( $below ) . 'px}' : '';
 
+		// Label position and visibility are store-wide settings now; what a style saved before still counts.
 		$position = (string) $get( 'swatch_attribute_label_position' );
 		$shown    = self::find( $box, 'show_label' );
 		if ( ( null !== $shown && ! $shown ) || 'none' === $position ) {
@@ -1242,7 +1247,8 @@ class ShopGlut_Swatches {
 				$css .= $property . ':' . ( is_numeric( $value ) ? $value . 'px' : $value ) . ';';
 			}
 		}
-		return $css ? $sel . ' .sgs-item{' . $css . '}' : '';
+		$css = $css ? $sel . ' .sgs-item{' . $css . '}' : '';
+		return $css . ( self::v( $box, 'button_active_section', 'button_active_tick', false ) ? self::tick_css( $sel . $sel ) : '' );
 	}
 
 	/**
@@ -1261,6 +1267,8 @@ class ShopGlut_Swatches {
 		$sel = '.sgs-l' . (int) $layout['id'];
 		if ( 1 === $n ) {
 			$p = 'swatch_dropdown_';
+			// WooCommerce and themes style selects through the variations table: this has to count for more.
+			$sel = '.sgs.sgs-t1' . $sel . $sel . $sel;
 			return $sel . ' select{'
 				. 'background-color:' . $c( self::v( $box, 'swatch_dropdown_container_section', $p . 'background', '#ffffff' ), '#ffffff' ) . ';'
 				. 'border:' . absint( self::v( $box, 'swatch_dropdown_container_section', $p . 'border_width', 1 ) ) . 'px solid ' . $c( self::v( $box, 'swatch_dropdown_container_section', $p . 'border_color', '#d1d5db' ), '#d1d5db' ) . ';'
@@ -1284,6 +1292,7 @@ class ShopGlut_Swatches {
 				. ';--sgs-py:' . absint( self::v( $box, $d, 'button_default_padding_y', 8 ) ) . 'px'
 				. ';--sgs-fs:' . absint( self::v( $box, $d, 'button_default_font_size', 14 ) ) . 'px'
 				. ';--sgs-min:' . absint( self::v( $box, $d, 'button_default_min_width', 44 ) ) . 'px'
+				. ';--sgs-gap:' . absint( self::v( $box, $d, 'button_default_gap', 8 ) ) . 'px'
 				. ';--sgs-hover-bg:' . $c( self::v( $box, $h, 'button_hover_background', '#f7fafc' ), '#f7fafc' )
 				. ';--sgs-hover-border:' . $c( self::v( $box, $h, 'button_hover_border_color', '#667eea' ), '#667eea' )
 				. ';--sgs-active-bg:' . $c( self::v( $box, $a, 'button_active_background', '#667eea' ), '#667eea' )
@@ -1305,7 +1314,7 @@ class ShopGlut_Swatches {
 			array(
 				'size'       => $design[1],
 				'shape'      => $design[0],
-				'gap'        => 8,
+				'gap'        => 7 === $n ? 6 : 8,
 				'background' => '#ffffff',
 				'text'       => '#1f2937',
 				'border'     => '#d1d5db',
@@ -1324,7 +1333,17 @@ class ShopGlut_Swatches {
 			. ';--sgs-text:' . $c( self::v( $box, $s, 'text_color', $start['text'] ), $start['text'] )
 			. ';--sgs-border:' . $c( self::v( $box, $s, 'border_color', $start['border'] ), $start['border'] )
 			. ';--sgs-active:' . $active . '}'
-			. $this->appearance_css( $sel, $box );
+			. $this->appearance_css( $sel, $box, 7 === $n && ! $variant );
+	}
+
+	/**
+	 * A tick on the selected swatch.
+	 *
+	 * @param string $sel Selector of the group.
+	 * @return string
+	 */
+	private static function tick_css( $sel ) {
+		return $sel . ' .sgs-item.is-on::after{content:"\\2713";position:absolute;top:-7px;right:-7px;left:auto;bottom:auto;width:16px;height:16px;border:0;border-radius:50%;background:var(--sgs-active);color:var(--sgs-tick,#fff);font-size:11px;line-height:16px;text-align:center;transform:none}';
 	}
 
 	/**
@@ -1333,9 +1352,10 @@ class ShopGlut_Swatches {
 	 *
 	 * @param string $sel Layout selector.
 	 * @param array  $box Settings.
+	 * @param bool   $dots Plain radio rows: border options go to the dot, the row has no border.
 	 * @return string
 	 */
-	private function appearance_css( $sel, $box ) {
+	private function appearance_css( $sel, $box, $dots = false ) {
 		$group  = (array) ( $box['swatch_style'] ?? array() );
 		$number = static function ( $key ) use ( $group ) {
 			return absint( is_scalar( $group[ $key ] ?? 0 ) ? $group[ $key ] ?? 0 : 0 );
@@ -1343,14 +1363,17 @@ class ShopGlut_Swatches {
 		$color  = static function ( $key ) use ( $group ) {
 			return self::color( is_scalar( $group[ $key ] ?? '' ) ? $group[ $key ] ?? '' : '' );
 		};
-		// Twice the class, so these win over a template's own rules.
-		$own = $sel . $sel;
+		// The class several times, so these win over a template's own rules.
+		$own = $sel . $sel . $sel . $sel;
 		$css = '';
 
 		$vars  = $number( 'height' ) ? '--sgs-h:' . $number( 'height' ) . 'px;' : '';
 		$vars .= $number( 'font_size' ) ? '--sgs-fs:' . $number( 'font_size' ) . 'px;' : '';
 		$css  .= $vars ? $own . '{' . $vars . '}' : '';
-		$css  .= $number( 'border_width' ) ? $own . ' .sgs-item{border-width:' . min( 8, $number( 'border_width' ) ) . 'px}' : '';
+		// Pictures and colours take the height from --sgs-h, everything else grows with its text.
+		$css  .= $number( 'height' ) ? $own . ' .sgs-item{min-height:' . $number( 'height' ) . 'px}' : '';
+		$css  .= $number( 'font_size' ) ? $own . ' .sgs-item{font-size:' . $number( 'font_size' ) . 'px}' : '';
+		$css  .= $number( 'border_width' ) ? $own . ( $dots ? ' .sgs-dot' : ' .sgs-item' ) . '{border-width:' . min( 8, $number( 'border_width' ) ) . 'px}' : '';
 
 		foreach ( array(
 			'hover'    => ' .sgs-item:hover',
@@ -1367,10 +1390,11 @@ class ShopGlut_Swatches {
 				$rules .= 'border-color:' . $color( 'hover_border' ) . ';';
 			}
 			$css .= $rules ? $own . $target . '{' . $rules . '}' : '';
+			$css .= $dots && 'hover' === $state && $color( 'hover_border' ) ? $own . $target . ' .sgs-dot{border-color:' . $color( 'hover_border' ) . '}' : '';
 		}
 
 		if ( ! empty( $group['tick'] ) ) {
-			$css .= $own . ' .sgs-item.is-on::after{content:"\\2713";position:absolute;top:-7px;right:-7px;left:auto;bottom:auto;width:16px;height:16px;border:0;border-radius:50%;background:var(--sgs-active);color:var(--sgs-tick,#fff);font-size:11px;line-height:16px;text-align:center;transform:none}';
+			$css .= self::tick_css( $own );
 		}
 		$name  = $color( 'name_color' ) ? 'color:' . $color( 'name_color' ) . ';' : '';
 		$name .= $number( 'name_size' ) ? 'font-size:' . $number( 'name_size' ) . 'px;' : '';
@@ -1386,7 +1410,7 @@ class ShopGlut_Swatches {
 	 * @return void
 	 */
 	public function register() {
-		$version = SHOPGLUT_VERSION . '.' . filemtime( __DIR__ . '/assets/swatches.js' );
+		$version = SHOPGLUT_VERSION . '.' . max( filemtime( __DIR__ . '/assets/swatches.js' ), filemtime( __DIR__ . '/assets/swatches.css' ) );
 		if ( self::opt( 'default_css', true ) ) {
 			wp_register_style( 'shopglut-swatches', $this->url . 'frontend/assets/swatches.css', array(), $version );
 		} else {

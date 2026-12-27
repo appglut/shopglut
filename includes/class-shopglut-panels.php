@@ -27,6 +27,15 @@ class ShopGlut_Options_Panel extends AppGlut_Options {
 	protected function setup() {}
 
 	/**
+	 * Fields that only work in an options panel (backup) ask for this name.
+	 *
+	 * @return string
+	 */
+	protected function where() {
+		return 'options';
+	}
+
+	/**
 	 * Load the framework assets for this panel's fields.
 	 *
 	 * @return void

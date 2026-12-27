@@ -273,12 +273,17 @@ class ShopGlut_Layouts {
 	 * priority order.
 	 *
 	 * @param array $layouts Layouts, highest priority first.
+	 * @param array $context Context.
 	 * @return array
 	 */
-	private static function narrowest_first( $layouts ) {
+	private static function narrowest_first( $layouts, $context = array() ) {
 		$groups = array( array(), array(), array() );
 		foreach ( $layouts as $layout ) {
 			$groups[ self::specificity( $layout ) ][] = $layout;
+		}
+		// Chosen categories say nothing about the shop, tag and search pages: there the design for every page wins.
+		if ( isset( $context['page'] ) && 'categories' !== $context['page'] ) {
+			return array_merge( $groups[2], $groups[0], $groups[1] );
 		}
 		return array_merge( $groups[2], $groups[1], $groups[0] );
 	}
@@ -296,7 +301,7 @@ class ShopGlut_Layouts {
 			return null;
 		}
 		$templates = $mod->get_templates();
-		foreach ( self::narrowest_first( self::active( $module ) ) as $layout ) {
+		foreach ( self::narrowest_first( self::active( $module ), $context ) as $layout ) {
 			// Neither does a layout of a removed template, and a Pro one stops when Pro is switched off.
 			if ( ! isset( $templates[ $layout['template'] ] ) || $templates[ $layout['template'] ]['locked'] ) {
 				continue;

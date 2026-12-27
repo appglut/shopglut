@@ -1,20 +1,22 @@
 .sg-search{position:relative}
+.sg-is-icon{width:-moz-fit-content;width:fit-content}
 .sg-search-bar{position:relative;display:flex;gap:6px;width:100%}
 .sg-search-field{position:relative;display:flex;flex:1;min-width:0}
 .sg-search .search-field{flex:1;width:100%;min-width:0;background:var(--sgs-input,revert-layer);padding-right:34px;border-radius:var(--sgs-field,8px)}
 .sg-search .search-field::-webkit-search-cancel-button{-webkit-appearance:none}
 .sg-search select{max-width:34%}
-.sg-search button[type=submit]{background:var(--sgs-button,revert-layer);color:var(--sgs-button-text,#fff);border-radius:var(--sgs-field,8px);cursor:pointer}
+.sg-search button[type=submit]{background:var(--sgs-button,var(--sgs-accent,#1f2937));color:var(--sgs-button-text,#fff);border-radius:var(--sgs-field,8px);cursor:pointer}
 .sg-search-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);background:none!important;border:0;padding:0 8px!important;font-size:20px;line-height:1;color:inherit!important;cursor:pointer;min-height:0;box-shadow:none}
 .sg-search-spin{position:absolute;right:32px;top:50%;width:14px;height:14px;margin-top:-7px;border:2px solid rgba(0,0,0,.15);border-top-color:rgba(0,0,0,.6);border-radius:50%;animation:sg-spin .7s linear infinite}
 @keyframes sg-spin{to{transform:rotate(360deg)}}
 .sg-search [hidden]{display:none!important}
 .sg-search-close,.sg-search-open{background:none!important;border:0;color:inherit!important;cursor:pointer;box-shadow:none}
-.sg-search-open{font-size:20px;padding:6px 10px!important}
+.sg-search-open{display:flex;font-size:20px;line-height:1;padding:9px!important}
+.sg-search-results del{opacity:.75}
 .sg-search-close{display:none;font-size:28px;padding:0 8px!important}
-.sg-is-icon>.sg-search-bar{display:none;position:absolute;right:0;top:100%;width:min(420px,90vw);z-index:9998;background:var(--sgs-bg,#fff);padding:8px;border-radius:var(--sgs-radius,10px);box-shadow:var(--sgs-shadow,0 8px 24px rgba(0,0,0,.15))}
+.sg-is-icon>.sg-search-bar{display:none;position:absolute;left:0;top:100%;width:min(420px,90vw);z-index:9998;background:var(--sgs-bg,#fff);padding:8px;border-radius:var(--sgs-radius,10px);box-shadow:var(--sgs-shadow,0 8px 24px rgba(0,0,0,.15))}
 .sg-is-icon.sg-open>.sg-search-bar{display:flex}
-.sg-search-results{position:absolute;top:100%;left:0;right:0;z-index:9999;background:var(--sgs-bg,#fff);color:var(--sgs-text,#111);border:1px solid var(--sgs-border,rgba(0,0,0,.12));border-radius:var(--sgs-radius,10px);box-shadow:var(--sgs-shadow,0 10px 30px rgba(0,0,0,.12));margin-top:6px;text-align:left;display:flex;max-height:var(--sgs-maxh,480px);font-size:var(--sgs-fs,14px);line-height:1.35;overflow:hidden}
+.sg-search-results{box-sizing:border-box;min-width:min(var(--sgs-minw,340px),90vw);position:absolute;top:100%;left:0;right:0;z-index:9999;background:var(--sgs-bg,#fff);color:var(--sgs-text,#111);border:1px solid var(--sgs-border,rgba(0,0,0,.12));border-radius:var(--sgs-radius,10px);box-shadow:var(--sgs-shadow,0 10px 30px rgba(0,0,0,.12));margin-top:6px;text-align:left;display:flex;max-height:var(--sgs-maxh,480px);font-size:var(--sgs-fs,14px);line-height:1.35;overflow:hidden}
 .sg-s-list{flex:1;min-width:0;overflow:auto;padding:6px 0;scrollbar-width:thin}
 .sg-search-results a{display:flex;align-items:center;gap:12px;padding:var(--sgs-space,10px) 14px;text-decoration:none;color:inherit;flex:1;min-width:0}
 .sg-s-row{display:flex;align-items:center;gap:6px}
@@ -35,11 +37,11 @@
 .sg-search.sg-full>.sg-search-bar{display:flex;position:fixed;inset:0;z-index:999999;width:auto;align-content:flex-start;align-items:flex-start;flex-wrap:wrap;background:var(--sgs-bg,#fff);color:var(--sgs-text,#111);padding:10px;border-radius:0}
 .sg-full .sg-search-close{display:block}
 .sg-full button[type=submit]{display:none}
-.sg-full .sg-search-results{position:static;flex-basis:100%;max-height:calc(100vh - 80px);box-shadow:none;border:0}
+.sg-full .sg-search-results{min-width:0;position:static;flex-basis:100%;max-height:calc(100vh - 80px);box-shadow:none;border:0}
 html.sg-search-lock{overflow:hidden}
 .sg-search-bar{flex-wrap:wrap}
 .sg-search-field{flex:1 1 180px}
-.sg-is-icon .sg-search-field{flex-basis:100%;order:-1}
+.sg-is-icon .sg-search-field{flex-basis:200px;order:-1}
 
 /* Theme search boxes with live results added, and the box a search icon opens. */
 .sg-search-attached{position:relative}
@@ -49,10 +51,10 @@ html.sg-search-lock{overflow:hidden}
 .sg-search-attached.sg-full{position:fixed!important;inset:0;z-index:999999;display:flex!important;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:6px;width:auto!important;max-width:none!important;margin:0!important;padding:10px!important;border:0!important;border-radius:0!important;background:var(--sgs-bg,#fff)!important;color:var(--sgs-text,#111)}
 .sg-search-attached.sg-full>.search-field{flex:1;min-width:0}
 .sg-search-attached.sg-full>.sg-search-close{display:block}
-.sg-search-attached.sg-full>.sg-search-results{position:static;flex-basis:100%;max-height:calc(100vh - 80px);box-shadow:none;border:0}
+.sg-search-attached.sg-full>.sg-search-results{min-width:0;position:static;flex-basis:100%;max-height:calc(100vh - 80px);box-shadow:none;border:0}
 #sg-search-popup{position:fixed;inset:0;z-index:99999;background:var(--sgs-overlay,rgba(0,0,0,.5));-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);padding:10vh 16px 0}
 #sg-search-popup>.sg-search{max-width:680px;margin:0 auto;background:var(--sgs-bg,#fff);color:var(--sgs-text,#111);padding:14px;border-radius:var(--sgs-radius,10px);box-shadow:var(--sgs-shadow,0 20px 60px rgba(0,0,0,.3))}
-#sg-search-popup .sg-search-results{position:static;flex:0 0 100%;width:100%;order:5;margin-top:10px;box-shadow:none;border-radius:calc(var(--sgs-radius,10px)*.8)}
+#sg-search-popup .sg-search-results{min-width:0;position:static;flex:0 0 100%;width:100%;order:5;margin-top:10px;box-shadow:none;border-radius:calc(var(--sgs-radius,10px)*.8)}
 #sg-search-popup .sg-search-close{display:block}
 #sg-search-popup .sg-full .sg-search-results{max-height:calc(100vh - 80px)}
 .sg-search-added{display:inline-flex;flex:none;align-items:center;justify-content:center;width:40px;height:40px;min-height:0;margin:0;padding:0!important;background:none!important;border:0;box-shadow:none;color:inherit!important;cursor:pointer}
@@ -78,3 +80,15 @@ html.sg-search-lock{overflow:hidden}
 @media(max-width:600px){#sg-search-popup{padding-top:6vh}.sg-search .search-field,.sg-search button[type=submit]{height:44px}}
 /* A theme box that cuts off what sticks out must not hide the results. */
 .sg-search-attached{overflow:visible!important}
+
+/* Buttons inside the results, and the details panel only where there is room for it. */
+.sg-search-results .sg-s-add,.sg-search-results .sg-s-more{background:var(--sgs-button,var(--sgs-accent,#111));color:var(--sgs-button-text,#fff);border:0;border-radius:var(--sgs-field,8px);padding:7px 12px;font:inherit;font-size:12px;font-weight:600;line-height:1.2}
+.sg-search-results .sg-s-add:hover,.sg-search-results .sg-s-more:hover{filter:brightness(1.08)}
+.sg-search-results .sg-s-add:disabled{opacity:.65;cursor:default}
+.sg-search-results{container-type:inline-size}
+@container(max-width:559px){.sg-s-panel{display:none}}
+/* Full screen: the field and its close button first, choosers under them. */
+.sg-search.sg-full .sg-search-field{order:-2;flex:1 1 calc(100% - 60px)}
+.sg-search.sg-full .sg-search-close{order:-1;height:44px;line-height:1}
+.sg-search.sg-full .sg-search-results{order:9}
+.sg-search.sg-full select{flex:1 1 auto;max-width:none}

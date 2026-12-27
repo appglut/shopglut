@@ -25,7 +25,7 @@ ShopGlut_Schema::createSection( $SHOPGLUT_SHOP_FILTERS_OPTIONS, array(
 		array( 'id' => 'canonical', 'type' => 'switcher', 'title' => __( 'Point filtered pages to the unfiltered address (canonical)', 'shopglut' ), 'default' => 0 ),
 		array( 'id' => 'schema', 'type' => 'switcher', 'title' => __( 'Add a product list for search engines (structured data)', 'shopglut' ), 'default' => 0 ),
 		array( 'id' => 'term_order', 'type' => 'select', 'title' => __( 'Order of the choices', 'shopglut' ), 'default' => '', 'options' => array( '' => __( 'As in WordPress', 'shopglut' ), 'name' => __( 'By name', 'shopglut' ), 'count' => __( 'Most products first', 'shopglut' ) ) ),
-		array( 'id' => 'loader', 'type' => 'text', 'title' => __( 'Own loading picture (address)', 'shopglut' ), 'desc' => sprintf( /* translators: %s: link. */ __( 'Automatic setup, duplicate and earlier versions: %s', 'shopglut' ), '<a href="' . esc_url( admin_url( 'admin.php?page=sgf-tools' ) ) . '">' . esc_html__( 'Filter tools', 'shopglut' ) . '</a>' ) ),
+		array( 'id' => 'loader', 'type' => 'text', 'title' => __( 'Own loading picture (address)', 'shopglut' ), 'desc' => sprintf( /* translators: %s: link. */ __( 'Automatic setup, duplicate and earlier versions: %s', 'shopglut' ), '<a href="' . esc_url( ShopGlut_Admin::tab_url( 'shop-filters', 'tools' ) ) . '">' . esc_html__( 'Filter tools', 'shopglut' ) . '</a>' ) ),
 		array( 'id' => 'css', 'type' => 'textarea', 'title' => __( 'Custom CSS', 'shopglut' ) ),
 		array( 'id' => 'noindex', 'type' => 'switcher', 'title' => __( 'Ask search engines not to list filtered pages', 'shopglut' ), 'default' => 1 ),
 	),

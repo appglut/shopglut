@@ -2,8 +2,8 @@
 /**
  * Variation Swatches: store-wide settings.
  *
- * Swatches that come from a swatch style (layout) follow that style. The settings here draw the swatches
- * that have no style, and add the options a style does not have.
+ * The look of swatches (size, shape, colors, tooltips on or off …) belongs to the templates, and which
+ * template an attribute uses to the Attributes tab. Here are only the options that hold for the whole store.
  *
  * @package ShopGlut
  */
@@ -75,7 +75,6 @@ ShopGlut_Schema::createSection(
 		'title'  => __( 'General', 'shopglut' ),
 		'icon'   => 'dashicons-admin-generic',
 		'fields' => array(
-			$shopglut_sgs_switch( 'without_style', __( 'Show swatches for swatch attributes', 'shopglut' ), true, __( 'Attributes of type Color, Image, Button or Radio get swatches even without a swatch style.', 'shopglut' ) ),
 			$shopglut_sgs_select(
 				'image_size',
 				__( 'Swatch image file', 'shopglut' ),
@@ -93,6 +92,7 @@ ShopGlut_Schema::createSection(
 			$shopglut_sgs_switch( 'simple_products', __( 'Show swatches on products without variations', 'shopglut' ), false, __( 'Display only, under the short description.', 'shopglut' ) ),
 			$shopglut_sgs_switch( 'default_css', __( 'Use the swatch stylesheet', 'shopglut' ), true, __( 'Turn off to style swatches in your theme.', 'shopglut' ) ),
 			$shopglut_sgs_switch( 'disable_mobile', __( 'Use plain dropdowns on phones', 'shopglut' ) ),
+			$shopglut_sgs_number( 'mobile_size', __( 'Swatch size on phones', 'shopglut' ), 0, 0, 200, __( '0 = same as desktop.', 'shopglut' ) ),
 			array(
 				'id'      => 'custom_css',
 				'type'    => 'textarea',
@@ -106,41 +106,17 @@ ShopGlut_Schema::createSection(
 ShopGlut_Schema::createSection(
 	$shopglut_sgs_box,
 	array(
-		'title'  => __( 'Look', 'shopglut' ),
-		'icon'   => 'dashicons-art',
-		'fields' => array(
-			$shopglut_sgs_number( 'mobile_size', __( 'Swatch size on phones', 'shopglut' ), 0, 0, 200, __( 'Also applies to styles. 0 = same as desktop.', 'shopglut' ) ),
-		),
-	)
-);
-
-ShopGlut_Schema::createSection(
-	$shopglut_sgs_box,
-	array(
-		'title'  => __( 'Swatches without a style', 'shopglut' ),
+		'title'  => __( 'Without a template', 'shopglut' ),
 		'icon'   => 'dashicons-screenoptions',
 		'fields' => array(
-			$shopglut_sgs_switch( 'auto_button', __( 'Turn every other dropdown into buttons', 'shopglut' ) ),
-			$shopglut_sgs_switch( 'auto_image', __( 'Use variation pictures as swatches', 'shopglut' ), false, __( 'For a choice where every value has its own picture.', 'shopglut' ) ),
-			$shopglut_sgs_select(
-				'shape',
-				__( 'Shape', 'shopglut' ),
-				array(
-					''        => __( 'Best for each type', 'shopglut' ),
-					'circle'  => __( 'Circle', 'shopglut' ),
-					'rounded' => __( 'Rounded', 'shopglut' ),
-					'square'  => __( 'Square', 'shopglut' ),
-					'pill'    => __( 'Pill', 'shopglut' ),
-				),
-				''
+			array(
+				'type'    => 'notice',
+				'style'   => 'info',
+				'content' => __( 'For attributes that have no template under Attributes. Their look follows the Round color, Image thumbnail, Buttons or Radio list template, as you adjust it under Templates.', 'shopglut' ),
 			),
-			$shopglut_sgs_number( 'width', __( 'Size', 'shopglut' ), 0, 0, 200, __( '0 = the size that suits each type.', 'shopglut' ) ),
-			$shopglut_sgs_number( 'gap', __( 'Space between swatches', 'shopglut' ), 8, 0, 60 ),
-			$shopglut_sgs_select( 'unavailable', __( 'Choices that do not fit', 'shopglut' ), array_diff_key( $shopglut_sgs_styles, array( 'none' => 0 ) ), 'cross' ),
-			$shopglut_sgs_select( 'indicator', __( 'Mark on the chosen swatch', 'shopglut' ), array( '' => __( 'Border', 'shopglut' ), 'tick' => __( 'Border and tick', 'shopglut' ) ), '' ),
-			$shopglut_sgs_switch( 'tooltip', __( 'Tooltips', 'shopglut' ), true ),
-			$shopglut_sgs_switch( 'show_selected', __( 'Show the chosen value beside the name', 'shopglut' ), true ),
-			$shopglut_sgs_switch( 'deselect', __( 'Clicking the chosen swatch again clears it', 'shopglut' ), true ),
+			$shopglut_sgs_switch( 'without_style', __( 'Swatches for attributes of a swatch type', 'shopglut' ), true, __( 'Attributes of type Color, Image, Button or Radio.', 'shopglut' ) ),
+			$shopglut_sgs_switch( 'auto_image', __( 'Use variation pictures as swatches', 'shopglut' ), false, __( 'For a choice where every value has its own picture.', 'shopglut' ) ),
+			$shopglut_sgs_switch( 'auto_button', __( 'Turn every other dropdown into buttons', 'shopglut' ) ),
 		),
 	)
 );
@@ -160,7 +136,7 @@ ShopGlut_Schema::createSection(
 			),
 			$shopglut_sgs_select(
 				'form_layout',
-				__( 'Variation form layout', 'shopglut' ),
+				__( 'Attribute name position', 'shopglut' ),
 				array(
 					''        => __( 'The theme’s table', 'shopglut' ),
 					'stacked' => __( 'Name above the swatches', 'shopglut' ),
@@ -180,7 +156,7 @@ ShopGlut_Schema::createSection(
 				'top'
 			),
 			$shopglut_sgs_switch( 'tip_image', __( 'Show the swatch or variation image in the tooltip', 'shopglut' ) ),
-			$shopglut_sgs_number( 'tip_image_size', __( 'Tooltip image width', 'shopglut' ), 120, 40, 400 ),
+			$shopglut_sgs_number( 'tip_image_size', __( 'Tooltip image width', 'shopglut' ), 120, 40, 600, __( 'Make it wide for a large preview of image swatches.', 'shopglut' ) ),
 			$shopglut_sgs_color( 'tip_bg', __( 'Tooltip background', 'shopglut' ) ),
 			$shopglut_sgs_color( 'tip_color', __( 'Tooltip text', 'shopglut' ) ),
 			$shopglut_sgs_number( 'tip_font', __( 'Tooltip text size', 'shopglut' ), 12, 10, 24 ),

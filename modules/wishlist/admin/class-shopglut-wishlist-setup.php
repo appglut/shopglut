@@ -1,6 +1,6 @@
 <?php
 /**
- * Wishlist setup wizard and importer (admin.php?page=shopglut-wishlist-setup).
+ * Wishlist setup wizard and importer (admin.php?page=shopglut-wishlist&tab=setup).
  *
  * The wizard writes the most-used settings into the Wishlist module option in one step. The importer
  * copies customers' wishlists from YITH, TI, MoreConvert and WPC Smart Wishlist (the tables or options
@@ -29,18 +29,6 @@ class ShopGlut_Wishlist_Setup {
 		add_action( 'admin_post_shopglut_wishlist_setup', array( $this, 'save' ) );
 		add_action( 'admin_post_shopglut_wishlist_import', array( $this, 'import' ) );
 		add_action( 'admin_post_shopglut_wishlist_setup_dismiss', array( $this, 'dismiss' ) );
-		add_action( 'current_screen', array( $this, 'page_title' ) );
-	}
-
-	/**
-	 * A page without a menu item has no <title>: give it one.
-	 *
-	 * @return void
-	 */
-	public function page_title() {
-		if ( isset( $_GET['page'] ) && self::SLUG === $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only reads the page name.
-			$GLOBALS['title'] = __( 'Wishlist Setup', 'shopglut' ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Read by admin-header.php.
-		}
 	}
 
 	/**
@@ -58,7 +46,7 @@ class ShopGlut_Wishlist_Setup {
 	 * @return void
 	 */
 	public function menu() {
-		ShopGlut_Admin::add_page( 'wishlist', __( 'Wishlist Setup', 'shopglut' ), self::cap(), self::SLUG, array( $this, 'render' ) );
+		ShopGlut_Admin::add_page( 'wishlist', __( 'Wishlist Setup', 'shopglut' ), self::cap(), self::SLUG, array( $this, 'render' ), 'setup' );
 	}
 
 	/**
@@ -75,7 +63,7 @@ class ShopGlut_Wishlist_Setup {
 			'<div class="notice notice-info"><p><strong>%1$s</strong> %2$s</p><p><a class="button button-primary" href="%3$s">%4$s</a> <a class="button-link" href="%5$s">%6$s</a></p></div>',
 			esc_html__( 'ShopGlut Wishlist is on.', 'shopglut' ),
 			esc_html__( 'Choose where the buttons go, or import the wishlists of another wishlist plugin, in one step.', 'shopglut' ),
-			esc_url( admin_url( 'admin.php?page=' . self::SLUG ) ),
+			esc_url( ShopGlut_Admin::tab_url( 'wishlist', 'setup' ) ),
 			esc_html__( 'Set up the wishlist', 'shopglut' ),
 			esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=shopglut_wishlist_setup_dismiss' ), 'shopglut_wishlist_setup_dismiss' ) ),
 			esc_html__( 'Dismiss', 'shopglut' )
@@ -149,25 +137,25 @@ class ShopGlut_Wishlist_Setup {
 		$saved    = ! empty( $_GET['saved'] );
 		$imported = isset( $_GET['imported'] ) ? sanitize_text_field( wp_unslash( $_GET['imported'] ) ) : '';
 		// phpcs:enable
+		ShopGlut_Screen::open( __( 'Wishlist Setup', 'shopglut' ), __( 'Choose where the buttons go, or import the wishlists of another wishlist plugin, in one step.', 'shopglut' ) );
 		?>
-		<div class="wrap sgwl-setup" style="max-width:860px">
-			<h1><?php esc_html_e( 'Wishlist Setup', 'shopglut' ); ?></h1>
 			<?php if ( $saved ) : ?>
-				<div class="notice notice-success"><p>
+				<div class="sg-ui-note">
 					<?php esc_html_e( 'Saved. Every other option is in the Wishlist settings.', 'shopglut' ); ?>
 					<a href="<?php echo esc_url( ShopGlut_Admin::url( ShopGlut_Admin::module_slug( 'wishlist' ), array( 'tab' => 'settings' ) ) ); ?>"><?php esc_html_e( 'Open the settings', 'shopglut' ); ?></a>
-				</p></div>
+				</div>
 			<?php endif; ?>
 			<?php if ( '' !== $imported ) : ?>
 				<?php $n = array_map( 'intval', explode( '-', $imported ) ) + array( 0, 0, 0 ); ?>
-				<div class="notice notice-success"><p>
+				<div class="sg-ui-note">
 					<?php
 					/* translators: 1: customers, 2: products, 3: lists */
 					echo esc_html( sprintf( __( 'Imported: %1$d customers, %2$d saved products, %3$d extra lists.', 'shopglut' ), $n[0], $n[1], $n[2] ) );
 					?>
-				</p></div>
+				</div>
 			<?php endif; ?>
 
+			<?php ShopGlut_Screen::card(); ?>
 			<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
 				<input type="hidden" name="action" value="shopglut_wishlist_setup">
 				<?php wp_nonce_field( 'shopglut_wishlist_setup' ); ?>
@@ -248,40 +236,20 @@ class ShopGlut_Wishlist_Setup {
 				<?php submit_button( __( 'Save and finish', 'shopglut' ) ); ?>
 			</form>
 
-			<hr>
-			<h2><?php esc_html_e( 'Import from another wishlist plugin', 'shopglut' ); ?></h2>
-			<p><?php esc_html_e( 'Copies the saved products of logged-in customers. Products already in a customer\'s wishlist are not duplicated, so running an import twice is safe. Guest lists are kept in browsers and cannot be imported.', 'shopglut' ); ?></p>
-			<?php $sources = self::sources(); ?>
-			<?php if ( ! array_filter( $sources ) ) : ?>
-				<p><em><?php esc_html_e( 'No YITH, TI, MoreConvert or WPC wishlist data was found on this site.', 'shopglut' ); ?></em></p>
-			<?php endif; ?>
-			<table class="widefat striped" style="max-width:640px">
-				<tbody>
-				<?php foreach ( self::labels() as $key => $label ) : ?>
-					<tr>
-						<td><strong><?php echo esc_html( $label ); ?></strong></td>
-						<td>
-							<?php
-							/* translators: %d: number of saved products */
-							echo $sources[ $key ] ? esc_html( sprintf( _n( '%d saved product found', '%d saved products found', $sources[ $key ], 'shopglut' ), $sources[ $key ] ) ) : esc_html__( 'Nothing found', 'shopglut' );
-							?>
-						</td>
-						<td style="text-align:right">
-							<?php if ( $sources[ $key ] ) : ?>
-								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
-									<input type="hidden" name="action" value="shopglut_wishlist_import">
-									<input type="hidden" name="source" value="<?php echo esc_attr( $key ); ?>">
-									<?php wp_nonce_field( 'shopglut_wishlist_import' ); ?>
-									<button class="button"><?php esc_html_e( 'Import', 'shopglut' ); ?></button>
-								</form>
-							<?php endif; ?>
-						</td>
-					</tr>
-				<?php endforeach; ?>
-				</tbody>
-			</table>
-		</div>
 		<?php
+		$sources = self::sources();
+		ShopGlut_Screen::card( __( 'Import from another wishlist plugin', 'shopglut' ), __( 'Copies the saved products of logged-in customers. Products already in a customer\'s wishlist are not duplicated, so running an import twice is safe. Guest lists are kept in browsers and cannot be imported.', 'shopglut' ) );
+		$rows = array();
+		foreach ( self::labels() as $key => $label ) {
+			$form = '';
+			if ( $sources[ $key ] ) {
+				$form = '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="shopglut_wishlist_import"><input type="hidden" name="source" value="' . esc_attr( $key ) . '">' . wp_nonce_field( 'shopglut_wishlist_import', '_wpnonce', true, false ) . '<button class="button">' . esc_html__( 'Import', 'shopglut' ) . '</button></form>';
+			}
+			/* translators: %d: number of saved products */
+			$rows[] = array( esc_html( $label ), $sources[ $key ] ? esc_html( sprintf( _n( '%d saved product found', '%d saved products found', $sources[ $key ], 'shopglut' ), $sources[ $key ] ) ) : esc_html__( 'Nothing found', 'shopglut' ), $form );
+		}
+		ShopGlut_Screen::table( array( __( 'Plugin', 'shopglut' ), __( 'On this site', 'shopglut' ), '' ), array_filter( $sources ) ? $rows : array(), __( 'No YITH, TI, MoreConvert or WPC wishlist data was found on this site.', 'shopglut' ) );
+		ShopGlut_Screen::close();
 	}
 
 	/**
@@ -350,7 +318,7 @@ class ShopGlut_Wishlist_Setup {
 
 		update_option( ShopGlut_Panels::module_option( 'wishlist' ), $o );
 		update_option( self::DONE, 1, false );
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG . '&saved=1' ) );
+		wp_safe_redirect( ShopGlut_Admin::tab_url( 'wishlist', 'setup', array( 'saved' => 1 ) ) );
 		exit;
 	}
 
@@ -524,7 +492,7 @@ class ShopGlut_Wishlist_Setup {
 				ShopGlut_Wishlist::save_user_lists( $user_id, $lists );
 			}
 		}
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG . '&imported=' . count( $by_user ) . '-' . $items_n . '-' . $lists_n ) );
+		wp_safe_redirect( ShopGlut_Admin::tab_url( 'wishlist', 'setup', array( 'imported' => count( $by_user ) . '-' . $items_n . '-' . $lists_n ) ) );
 		exit;
 	}
 }

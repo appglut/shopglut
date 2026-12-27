@@ -156,7 +156,7 @@ class ShopGlut_Review_Data {
 		}
 		fclose( $handle ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 		$done = $this->import( $rows, ! empty( $_POST['photos'] ) );
-		wp_safe_redirect( add_query_arg( array( 'sg_added' => count( $done['added'] ), 'sg_skipped' => $done['skipped'] ), admin_url( 'admin.php?page=sg-reviews-report' ) ) );
+		wp_safe_redirect( ShopGlut_Admin::tab_url( 'photo-reviews', 'reports', array( 'sg_added' => count( $done['added'] ), 'sg_skipped' => $done['skipped'] ) ) );
 		exit;
 	}
 
@@ -197,36 +197,43 @@ class ShopGlut_Review_Data {
 	}
 
 	public function menu() {
-		ShopGlut_Admin::add_page( 'photo-reviews', __( 'Review reports', 'shopglut' ), 'manage_woocommerce', 'sg-reviews-report', array( $this, 'screen' ) );
+		ShopGlut_Admin::add_page( 'photo-reviews', __( 'Review reports', 'shopglut' ), 'manage_woocommerce', 'sg-reviews-report', array( $this, 'screen' ), 'reports' );
 	}
 
 	public function screen() {
-		echo '<div class="wrap"><h1>' . esc_html__( 'Review reports', 'shopglut' ) . '</h1>';
+		ShopGlut_Screen::open( __( 'Review reports', 'shopglut' ), '', ShopGlut_Screen::button( wp_nonce_url( admin_url( 'admin-post.php?action=sg_reviews_export' ), 'sg_reviews_export' ), __( 'Download reviews (CSV)', 'shopglut' ), true ) );
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended
 		if ( isset( $_GET['sg_added'] ) ) {
 			/* translators: 1: added, 2: skipped. */
-			echo '<div class="notice notice-success"><p>' . esc_html( sprintf( __( 'Imported %1$d reviews, skipped %2$d. They wait for your approval under Comments.', 'shopglut' ), absint( $_GET['sg_added'] ), isset( $_GET['sg_skipped'] ) ? absint( $_GET['sg_skipped'] ) : 0 ) ) . '</p></div>';
+			ShopGlut_Screen::note( sprintf( __( 'Imported %1$d reviews, skipped %2$d. They wait for your approval under Comments.', 'shopglut' ), absint( $_GET['sg_added'] ), isset( $_GET['sg_skipped'] ) ? absint( $_GET['sg_skipped'] ) : 0 ) );
 		}
 		// phpcs:enable
 		$report = self::report();
-		$labels = array( 'reviews' => __( 'Published reviews', 'shopglut' ), 'average' => __( 'Average rating', 'shopglut' ), 'with_photos' => __( 'With photos or video', 'shopglut' ), 'verified' => __( 'From verified buyers', 'shopglut' ), 'rewarded' => __( 'Rewarded with a coupon', 'shopglut' ) );
-		echo '<table class="widefat striped" style="max-width:420px"><tbody>';
-		foreach ( $labels as $key => $label ) {
-			echo '<tr><td>' . esc_html( $label ) . '</td><td>' . esc_html( $report[ $key ] ) . '</td></tr>';
+		$cells  = array();
+		foreach ( array( 'reviews' => __( 'Published reviews', 'shopglut' ), 'average' => __( 'Average rating', 'shopglut' ), 'with_photos' => __( 'With photos or video', 'shopglut' ), 'verified' => __( 'From verified buyers', 'shopglut' ), 'rewarded' => __( 'Rewarded with a coupon', 'shopglut' ) ) as $key => $label ) {
+			$cells[] = array( $label, esc_html( number_format_i18n( $report[ $key ], 'average' === $key && $report['reviews'] ? 2 : 0 ) ) );
 		}
-		echo '</tbody></table><h2>' . esc_html__( 'Ratings', 'shopglut' ) . '</h2><table class="widefat" style="max-width:420px"><tbody>';
+		ShopGlut_Screen::stats( $cells );
+
+		$rows = array();
 		foreach ( $report['stars'] as $star => $n ) {
-			$percent = $report['reviews'] ? round( 100 * $n / $report['reviews'] ) : 0;
 			/* translators: %d: stars. */
-			echo '<tr><td style="width:80px">' . esc_html( sprintf( __( '%d stars', 'shopglut' ), $star ) ) . '</td><td><span style="display:block;height:10px;background:#f59e0b;width:' . (int) $percent . '%"></span></td><td style="width:50px">' . (int) $n . '</td></tr>';
+			$rows[] = array( esc_html( sprintf( _n( '%d star', '%d stars', $star, 'shopglut' ), $star ) ), (int) $n, (int) ( $report['reviews'] ? round( 100 * $n / $report['reviews'] ) : 0 ) . '%' );
 		}
-		echo '</tbody></table><h2>' . esc_html__( 'Requests', 'shopglut' ) . '</h2><table class="widefat striped" style="max-width:520px"><thead><tr><th>' . esc_html__( 'Month', 'shopglut' ) . '</th><th>' . esc_html__( 'Emails sent', 'shopglut' ) . '</th><th>' . esc_html__( 'Emails opened', 'shopglut' ) . '</th><th>' . esc_html__( 'Review page views', 'shopglut' ) . '</th><th>' . esc_html__( 'Referred orders', 'shopglut' ) . '</th></tr></thead><tbody>';
+		ShopGlut_Screen::card( __( 'Ratings', 'shopglut' ), '', 'is-half' );
+		ShopGlut_Screen::table( array( __( 'Rating', 'shopglut' ), __( 'Reviews', 'shopglut' ), __( 'Share', 'shopglut' ) ), $report['reviews'] ? $rows : array(), __( 'No published reviews yet.', 'shopglut' ), array( 1, 2 ), 1 );
+
+		$rows = array();
 		foreach ( array_reverse( (array) get_option( self::STATS, array() ), true ) as $month => $row ) {
-			echo '<tr><td>' . esc_html( $month ) . '</td><td>' . (int) ( $row['sent'] ?? 0 ) . '</td><td>' . (int) ( $row['opened'] ?? 0 ) . '</td><td>' . (int) ( $row['views'] ?? 0 ) . '</td><td>' . (int) ( $row['referred'] ?? 0 ) . '</td></tr>';
+			$rows[] = array( esc_html( $month ), (int) ( $row['sent'] ?? 0 ), (int) ( $row['opened'] ?? 0 ), (int) ( $row['views'] ?? 0 ), (int) ( $row['referred'] ?? 0 ) );
 		}
-		echo '</tbody></table><h2>' . esc_html__( 'Export your reviews', 'shopglut' ) . '</h2><p><a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=sg_reviews_export' ), 'sg_reviews_export' ) ) . '">' . esc_html__( 'Download CSV', 'shopglut' ) . '</a></p>';
-		echo '<h2>' . esc_html__( 'Import your reviews (CSV)', 'shopglut' ) . '</h2><p>' . esc_html__( 'Columns: product_id or sku, rating, author, email, review, date, title, photos (addresses separated by spaces). Import only reviews your own customers wrote. They are labelled as imported.', 'shopglut' ) . '</p><form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="sg_reviews_import">';
+		ShopGlut_Screen::card( __( 'Requests', 'shopglut' ), '', 'is-half' );
+		ShopGlut_Screen::table( array( __( 'Month', 'shopglut' ), __( 'Emails sent', 'shopglut' ), __( 'Emails opened', 'shopglut' ), __( 'Review page views', 'shopglut' ), __( 'Referred orders', 'shopglut' ) ), $rows, __( 'No request emails yet.', 'shopglut' ), array( 1, 2, 3, 4 ) );
+
+		ShopGlut_Screen::card( __( 'Import your reviews (CSV)', 'shopglut' ), __( 'Columns: product_id or sku, rating, author, email, review, date, title, photos (addresses separated by spaces). Import only reviews your own customers wrote. They are labelled as imported.', 'shopglut' ) );
+		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="sg_reviews_import">';
 		wp_nonce_field( 'sg_reviews_import' );
-		echo '<input type="file" name="csv" accept=".csv" required> <label><input type="checkbox" name="photos" value="1"> ' . esc_html__( 'Download the photos', 'shopglut' ) . '</label> <button class="button button-primary">' . esc_html__( 'Import', 'shopglut' ) . '</button></form></div>';
+		echo '<p><input type="file" name="csv" accept=".csv" required aria-label="' . esc_attr__( 'CSV file', 'shopglut' ) . '"></p><p><label><input type="checkbox" name="photos" value="1"> ' . esc_html__( 'Download the photos', 'shopglut' ) . '</label></p><button class="button button-primary">' . esc_html__( 'Import', 'shopglut' ) . '</button></form>';
+		ShopGlut_Screen::close();
 	}
 }

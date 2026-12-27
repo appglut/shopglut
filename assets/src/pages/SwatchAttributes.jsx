@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Button, Checkbox, Empty, Form, Input, Modal, Popconfirm, Segmented, Select, Spin, Table, Tag, message } from 'antd';
-import { AppstoreOutlined, BgColorsOutlined, DeleteOutlined, EditOutlined, PlusOutlined, UndoOutlined, UnorderedListOutlined } from '@ant-design/icons';
+import { AppstoreOutlined, BgColorsOutlined, DeleteOutlined, DownloadOutlined, EditOutlined, PlusOutlined, UndoOutlined, UnorderedListOutlined, UploadOutlined } from '@ant-design/icons';
 import { __, sprintf } from '@wordpress/i18n';
 import Header from '../components/Header';
 import DesignGrid from '../components/DesignGrid';
@@ -112,7 +112,7 @@ function Source({ attribute }) {
     note = <>{__( 'From the style', 'shopglut' )} <a href={attribute.style_url}>{attribute.style_name}</a></>;
   } else if (source === 'type') {
     title = __( 'Automatic', 'shopglut' );
-    note = __( 'Follows the attribute type.', 'shopglut' );
+    note = __( 'No template chosen: follows the attribute type and Settings › Without a template.', 'shopglut' );
   }
   return (
     <div className="sg-attr-template">
@@ -122,6 +122,75 @@ function Source({ attribute }) {
     </div>
   );
 }
+
+/** Open the media library and hand over the chosen picture. */
+function chooseImage(done) {
+  if (!window.wp || !window.wp.media) { message.error(__( 'The media library could not be opened.', 'shopglut' )); return; }
+  const frame = window.wp.media({ title: __( 'Choose an image for this value', 'shopglut' ), library: { type: 'image' }, multiple: false });
+  frame.on('select', () => {
+    const file = frame.state().get('selection').first().toJSON();
+    done({ id: file.id, url: file.sizes && file.sizes.thumbnail ? file.sizes.thumbnail.url : file.url });
+  });
+  frame.open();
+}
+
+/** A picture with buttons to choose, change and remove it. */
+function ImageInput({ value, onChange }) {
+  const url = value && value.url;
+  return (
+    <div className="sg-attr-imagepick">
+      {url ? <img className="sg-attr-bigthumb" src={url} alt="" /> : <span className="sg-attr-noimage">{__( 'No image', 'shopglut' )}</span>}
+      <Button icon={<PlusOutlined />} onClick={() => chooseImage(onChange)}>{url ? __( 'Change image', 'shopglut' ) : __( 'Upload / choose image', 'shopglut' )}</Button>
+      {url ? <Button danger icon={<DeleteOutlined />} onClick={() => onChange({ id: 0, url: '' })}>{__( 'Remove', 'shopglut' )}</Button> : null}
+    </div>
+  );
+}
+
+/** One color, which can also be empty. */
+function ColorInput({ value, onChange, id }) {
+  return (
+    <span className="sg-attr-colorpick">
+      <input id={id} type="color" className="sg-attr-color" value={value || '#ffffff'} onChange={(e) => onChange(e.target.value)} />
+      <span className="sg-muted">{value || __( 'Not set', 'shopglut' )}</span>
+      {value ? <Button size="small" type="text" icon={<DeleteOutlined />} aria-label={__( 'Remove color', 'shopglut' )} onClick={() => onChange('')} /> : null}
+    </span>
+  );
+}
+
+/** Up to five colors, kept as a comma separated text. */
+function ColorsInput({ value, onChange }) {
+  const list = (value || '').split(',').map((c) => c.trim()).filter(Boolean);
+  const set = (next) => onChange(next.join(', '));
+  return (
+    <span className="sg-attr-colorpick">
+      {list.map((color, i) => (
+        <span key={i} className="sg-attr-colorpick">
+          <input type="color" className="sg-attr-color" value={color} aria-label={sprintf( __( 'Further color %d', 'shopglut' ), i + 1 )} onChange={(e) => set(list.map((c, k) => (k === i ? e.target.value : c)))} />
+          <Button size="small" type="text" icon={<DeleteOutlined />} aria-label={__( 'Remove color', 'shopglut' )} onClick={() => set(list.filter((c, k) => k !== i))} />
+        </span>
+      ))}
+      {list.length < 5 ? <Button size="small" icon={<PlusOutlined />} onClick={() => set([...list, '#000000'])}>{__( 'Add color', 'shopglut' )}</Button> : null}
+    </span>
+  );
+}
+
+const INPUTS = {
+  text: <Input />,
+  textarea: <Input.TextArea rows={2} />,
+  number: <Input type="number" min={0} step="any" />,
+  colors: <ColorsInput />,
+  image: <ImageInput />,
+};
+
+/** Fields an extension adds to a value or an attribute. */
+function ExtraFields({ fields }) {
+  return fields.map((f) => (
+    <Form.Item key={f.key} name={['extra', f.key]} label={f.label} extra={f.help || undefined}>{INPUTS[f.type] || INPUTS.text}</Form.Item>
+  ));
+}
+
+/** What is sent for them: a picture as its number. */
+const extraValues = (extra) => (extra ? Object.fromEntries(Object.entries(extra).filter(([, v]) => v !== undefined && v !== null).map(([k, v]) => [k, typeof v === 'object' ? v.id : v])) : undefined);
 
 /** Add or edit an attribute, as WooCommerce's Products → Attributes screen does. */
 function AttributeForm({ attribute, data, onSave, onClose }) {
@@ -133,14 +202,14 @@ function AttributeForm({ attribute, data, onSave, onClose }) {
     if (!attribute) return;
     form.resetFields();
     form.setFieldsValue(editing
-      ? { name: attribute.label, slug: attribute.slug, orderby: attribute.orderby, archives: attribute.archives }
+      ? { name: attribute.label, slug: attribute.slug, orderby: attribute.orderby, archives: attribute.archives, extra: attribute.extra }
       : { orderby: 'menu_order', archives: false });
   }, [attribute]);
 
   const submit = async () => {
     const v = await form.validateFields();
     setSaving(true);
-    const ok = await onSave({ id: editing ? attribute.id : undefined, ...v, archives: v.archives ? 1 : 0 });
+    const ok = await onSave({ id: editing ? attribute.id : undefined, ...v, archives: v.archives ? 1 : 0, extra: extraValues(v.extra) });
     setSaving(false);
     if (ok) onClose();
   };
@@ -156,36 +225,44 @@ function AttributeForm({ attribute, data, onSave, onClose }) {
         <Form.Item name="orderby" label={__( 'Default sort order', 'shopglut' )}>
           <Select options={Object.entries(data.orderbys).map(([value, label]) => ({ value, label }))} />
         </Form.Item>
+        <ExtraFields fields={data.fields} />
       </Form>
     </Modal>
   );
 }
 
 /** The values of one attribute: list, add, edit, delete. */
-function TermsManager({ attribute, onClose, onChanged }) {
+function TermsManager({ attribute, tools, onClose, onChanged }) {
   const [terms, setTerms] = useState(null);
+  const [fields, setFields] = useState([]);
   const [editing, setEditing] = useState(null);
+  const [lines, setLines] = useState(null);
+  const [filling, setFilling] = useState('');
   const [form] = Form.useForm();
   const [saving, setSaving] = useState(false);
 
-  const load = () => call('terms', { attribute: attribute.taxonomy }, 'GET').then((d) => setTerms(d.terms)).catch((e) => { message.error(e.message); onClose(); });
+  const load = () => call('terms', { attribute: attribute.taxonomy }, 'GET').then((d) => { setTerms(d.terms); setFields(d.fields); }).catch((e) => { message.error(e.message); onClose(); });
   useEffect(() => {
     setTerms(null);
     setEditing(null);
+    setLines(null);
     if (attribute) load();
   }, [attribute && attribute.taxonomy]);
 
   const edit = (term) => {
+    setLines(null);
     setEditing(term);
     form.resetFields();
-    form.setFieldsValue(term);
+    form.setFieldsValue({ ...term, picture: { id: term.image_id || 0, url: term.image || '' } });
   };
 
   const save = async () => {
     const v = await form.validateFields();
     setSaving(true);
     try {
-      const r = await call('term_save', { attribute: attribute.taxonomy, id: editing.id || undefined, ...v, image_id: showImage ? (editing.image_id || 0) : undefined });
+      const r = await call('term_save', { attribute: attribute.taxonomy, id: editing.id || undefined,
+        name: v.name, slug: v.slug, description: v.description, color: v.color, label: v.label,
+        image_id: v.picture ? v.picture.id : undefined, extra: extraValues(v.extra) });
       onChanged(r.attribute);
       message.success(editing.id ? __( 'Value updated.', 'shopglut' ) : __( 'Value added.', 'shopglut' ));
       setEditing(null);
@@ -207,20 +284,43 @@ function TermsManager({ attribute, onClose, onChanged }) {
     }
   };
 
-  const showColor = attribute && attribute.type === 'color';
-  const showLabel = attribute && attribute.type === 'button';
-  const showImage = !!(attribute && attribute.wants_image);
-
-  const pickImage = () => {
-    if (!window.wp || !window.wp.media) { message.error(__( 'The media library could not be opened.', 'shopglut' )); return; }
-    const frame = window.wp.media({ title: __( 'Choose an image for this value', 'shopglut' ), library: { type: 'image' }, multiple: false });
-    frame.on('select', () => {
-      const file = frame.state().get('selection').first().toJSON();
-      const url = (file.sizes && file.sizes.thumbnail ? file.sizes.thumbnail.url : file.url);
-      setEditing((e) => ({ ...e, image: url, image_id: file.id }));
-    });
-    frame.open();
+  const fill = async (what, done) => {
+    setFilling(what);
+    try {
+      const r = await call('term_fill', { attribute: attribute.taxonomy, what });
+      onChanged(r.attribute);
+      message.success(done);
+      load();
+    } catch (e) {
+      message.error(e.message);
+    } finally {
+      setFilling('');
+    }
   };
+
+  const addMany = async () => {
+    setSaving(true);
+    try {
+      const r = await call('values_add', { attribute: attribute.taxonomy, lines });
+      const d = await call('attributes', {}, 'GET');
+      onChanged(d.attributes.find((a) => a.id === attribute.id));
+      message.success(r.message);
+      setLines(null);
+      load();
+    } catch (e) {
+      message.error(e.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // The fields the template in use needs, and any other that already holds something.
+  const kind = attribute ? attribute.kind : '';
+  const visual = ['color', 'image', 'color-label', 'image-label'].includes(kind);
+  const showColor = visual || !!(editing && editing.color);
+  const showImage = visual || !!(editing && editing.image_id);
+  const showLabel = ['button', 'underline'].includes(kind) || !!(attribute && attribute.name_inside) || !!(editing && editing.label);
+  const extras = fields.filter((f) => !f.kinds || f.kinds.includes(kind) || !!(editing && editing.extra && editing.extra[f.key]));
 
   return (
     <Modal open={!!attribute} onCancel={onClose} footer={null} width={820} destroyOnClose
@@ -229,25 +329,47 @@ function TermsManager({ attribute, onClose, onChanged }) {
         <>
           <div className="sg-attr-bar">
             <span className="sg-muted">{__( 'Terms are the values of an attribute, such as Red or Large.', 'shopglut' )}</span>
-            <Button type="primary" icon={<PlusOutlined />} onClick={() => edit({ id: 0, name: '', slug: '', description: '', color: '', label: '' })}>{__( 'Add value', 'shopglut' )}</Button>
+            <span className="sg-attr-rowactions">
+              {tools.add ? <Button icon={<UnorderedListOutlined />} onClick={() => { setEditing(null); setLines(''); }}>{__( 'Add many', 'shopglut' )}</Button> : null}
+              <Button type="primary" icon={<PlusOutlined />} onClick={() => edit({ id: 0, name: '', slug: '', description: '', color: '', label: '' })}>{__( 'Add value', 'shopglut' )}</Button>
+            </span>
           </div>
+          {terms.length && !editing && lines === null ? (
+            <div className="sg-attr-fill">
+              {visual ? (
+                <>
+                  <Button size="small" loading={filling === 'colors'} onClick={() => fill('colors', __( 'Values without a color got the color of their name, where it is known.', 'shopglut' ))}>{__( 'Fill colors from names', 'shopglut' )}</Button>
+                  <Button size="small" loading={filling === 'images'} onClick={() => fill('images', __( 'Values without an image got the picture of a variation, where there is one.', 'shopglut' ))}>{__( 'Take images from variations', 'shopglut' )}</Button>
+                </>
+              ) : null}
+              {terms.some((t) => t.color || t.image_id || t.label) ? (
+                <Popconfirm title={__( 'Remove the color, image and label of every value?', 'shopglut' )} description={__( 'The values themselves stay. This cannot be undone.', 'shopglut' )} okText={__( 'Remove', 'shopglut' )} okButtonProps={{ danger: true }} onConfirm={() => fill('clear', __( 'Removed.', 'shopglut' ))}>
+                  <Button size="small" danger loading={filling === 'clear'}>{__( 'Remove all colors, images and labels', 'shopglut' )}</Button>
+                </Popconfirm>
+              ) : null}
+            </div>
+          ) : null}
+          {lines !== null ? (
+            <div className="sg-attr-termform">
+              <label className="sg-attr-label" htmlFor="sg-attr-lines">{__( 'One value per line: name | color | second color', 'shopglut' )}</label>
+              <Input.TextArea id="sg-attr-lines" rows={7} value={lines} onChange={(e) => setLines(e.target.value)} placeholder={'Red\nNavy | #000080\nBlack and white | #000000 | #ffffff'} />
+              <p className="sg-muted">{__( 'Without a color, one is taken from the name when it is known. A value that exists gets the colors you write.', 'shopglut' )}</p>
+              <div className="sg-attr-actions">
+                <Button type="primary" loading={saving} disabled={!lines.trim()} onClick={addMany}>{__( 'Add values', 'shopglut' )}</Button>
+                <Button onClick={() => setLines(null)}>{__( 'Cancel', 'shopglut' )}</Button>
+              </div>
+            </div>
+          ) : null}
           {editing ? (
             <Form form={form} layout="vertical" className="sg-attr-termform" onFinish={save}>
               <div className="sg-attr-formrow">
                 <Form.Item name="name" label={__( 'Name', 'shopglut' )} rules={[{ required: true, message: __( 'Please enter a name.', 'shopglut' ) }]}><Input /></Form.Item>
                 <Form.Item name="slug" label={__( 'Slug', 'shopglut' )}><Input /></Form.Item>
-                {showColor ? <Form.Item name="color" label={__( 'Color', 'shopglut' )} getValueFromEvent={(e) => e.target.value}><input type="color" className="sg-attr-color" /></Form.Item> : null}
+                {showColor ? <Form.Item name="color" label={__( 'Color', 'shopglut' )}><ColorInput /></Form.Item> : null}
                 {showLabel ? <Form.Item name="label" label={__( 'Button text', 'shopglut' )}><Input /></Form.Item> : null}
               </div>
-              {showImage ? (
-                <Form.Item label={__( 'Image', 'shopglut' )} extra={__( 'Shown by image templates for this value.', 'shopglut' )}>
-                  <div className="sg-attr-imagepick">
-                    {editing.image ? <img className="sg-attr-bigthumb" src={editing.image} alt="" /> : <span className="sg-attr-noimage">{__( 'No image', 'shopglut' )}</span>}
-                    <Button icon={<PlusOutlined />} onClick={pickImage}>{editing.image ? __( 'Change image', 'shopglut' ) : __( 'Upload / choose image', 'shopglut' )}</Button>
-                    {editing.image ? <Button danger icon={<DeleteOutlined />} onClick={() => setEditing((e) => ({ ...e, image: '', image_id: 0 }))}>{__( 'Remove', 'shopglut' )}</Button> : null}
-                  </div>
-                </Form.Item>
-              ) : null}
+              {showImage ? <Form.Item name="picture" label={__( 'Image', 'shopglut' )} extra={__( 'Shown instead of the color.', 'shopglut' )}><ImageInput /></Form.Item> : null}
+              <ExtraFields fields={extras} />
               <Form.Item name="description" label={__( 'Description', 'shopglut' )}><Input.TextArea rows={2} /></Form.Item>
               <div className="sg-attr-actions">
                 <Button type="primary" loading={saving} htmlType="submit">{editing.id ? __( 'Update', 'shopglut' ) : __( 'Add value', 'shopglut' )}</Button>
@@ -261,7 +383,7 @@ function TermsManager({ attribute, onClose, onChanged }) {
               { title: __( 'Name', 'shopglut' ), dataIndex: 'name', render: (n, t) => <span>{t.color ? <i className="sg-attr-dot" style={{ background: t.color }} /> : null}{t.image ? <img className="sg-attr-thumb" src={t.image} alt="" /> : null}<strong>{n}</strong></span> },
               { title: __( 'Slug', 'shopglut' ), dataIndex: 'slug' },
               { title: __( 'Count', 'shopglut' ), dataIndex: 'count', width: 80 },
-              { title: '', width: 150, render: (_, t) => (
+              { title: '', width: 200, render: (_, t) => (
                 <span className="sg-attr-rowactions">
                   <Button size="small" icon={<EditOutlined />} onClick={() => edit(t)}>{__( 'Edit', 'shopglut' )}</Button>
                   <Popconfirm title={__( 'Delete this value?', 'shopglut' )} okText={__( 'Delete', 'shopglut' )} okButtonProps={{ danger: true }} onConfirm={() => remove(t)}>
@@ -270,7 +392,6 @@ function TermsManager({ attribute, onClose, onChanged }) {
                 </span>
               ) },
             ]} />
-          
         </>
       )}
     </Modal>
@@ -285,6 +406,7 @@ export default function SwatchAttributes() {
   const [form, setForm] = useState(null);
   const [terms, setTerms] = useState(null);
   const [busy, setBusy] = useState('');
+  const file = useRef(null);
 
   const load = useCallback(() => {
     call('attributes', {}, 'GET').then(setData).catch((e) => setError(e.message));
@@ -309,6 +431,20 @@ export default function SwatchAttributes() {
     } catch (e) {
       message.error(e.message);
       return null;
+    } finally {
+      setBusy('');
+    }
+  };
+
+  const importCsv = async (file) => {
+    if (!file) return;
+    setBusy('import');
+    try {
+      const r = await call('values_import', { csv: await file.text() });
+      message.success(r.message);
+      load();
+    } catch (e) {
+      message.error(e.message);
     } finally {
       setBusy('');
     }
@@ -345,8 +481,17 @@ export default function SwatchAttributes() {
         {data ? (
           <>
             <div className="sg-attr-bar">
-              <p className="sg-muted">{__( 'These are the store’s global attributes, the same ones as under Products → Attributes. Attributes typed on a single product are set in that product’s Swatches tab or under Settings.', 'shopglut' )}</p>
-              {data.can_manage ? <Button type="primary" icon={<PlusOutlined />} onClick={() => setForm({})}>{__( 'Add attribute', 'shopglut' )}</Button> : null}
+              <p className="sg-muted">{__( 'These are the store’s global attributes, the same ones as under Products → Attributes. Attributes typed on a single product follow Settings › Without a template.', 'shopglut' )}</p>
+              <span className="sg-attr-rowactions">
+                {data.tools.export ? <Button icon={<DownloadOutlined />} href={data.tools.export}>{__( 'Export CSV', 'shopglut' )}</Button> : null}
+                {data.tools.import ? (
+                  <>
+                    <Button icon={<UploadOutlined />} loading={busy === 'import'} title={__( 'A file exported here. Missing attributes and values are created; empty cells leave a value as it is.', 'shopglut' )} onClick={() => file.current.click()}>{__( 'Import CSV', 'shopglut' )}</Button>
+                    <input ref={file} type="file" accept=".csv,text/csv" hidden onChange={(e) => { importCsv(e.target.files[0]); e.target.value = ''; }} />
+                  </>
+                ) : null}
+                {data.can_manage ? <Button type="primary" icon={<PlusOutlined />} onClick={() => setForm({})}>{__( 'Add attribute', 'shopglut' )}</Button> : null}
+              </span>
             </div>
             {data.attributes.length ? (
               <ul className="sg-attr-grid">
@@ -381,6 +526,9 @@ export default function SwatchAttributes() {
                           <Button icon={<UndoOutlined />}>{__( 'Reset', 'shopglut' )}</Button>
                         </Popconfirm>
                       ) : null}
+                      {a.source === 'type' && a.type !== 'select' && data.can_manage ? (
+                        <Button icon={<UndoOutlined />} loading={busy === 'plain-' + a.taxonomy} onClick={() => run('plain-' + a.taxonomy, 'attribute_type', { attribute: a.taxonomy, type: 'select' }, __( 'This attribute now uses the plain dropdown.', 'shopglut' ))}>{__( 'Use plain dropdown', 'shopglut' )}</Button>
+                      ) : null}
                     </div>
                   </li>
                 ))}
@@ -391,7 +539,7 @@ export default function SwatchAttributes() {
           </>
         ) : null}
         {data ? <AttributeForm attribute={form} data={data} onSave={save} onClose={() => setForm(null)} /> : null}
-        <TermsManager attribute={terms} onClose={() => setTerms(null)} onChanged={replace} />
+        <TermsManager attribute={terms} tools={(data && data.tools) || {}} onClose={() => setTerms(null)} onChanged={replace} />
         <TemplatePicker attribute={picking} onApply={apply} onClose={() => setPicking(null)} />
       </div>
     </div>

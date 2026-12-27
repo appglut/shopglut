@@ -4,7 +4,9 @@
 	function all(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
 	function one(sel, root) { return (root || document).querySelector(sel); }
 
-	all('.sg-design').forEach(function (page) {
+	function start(page) {
+		if (page.sgdReady) { return; }
+		page.sgdReady = true;
 		/* gallery thumbnails */
 		var stage = one('[data-stage] img', page);
 		var stageLink = one('[data-stage] a', page);
@@ -29,7 +31,7 @@
 				if (drawer) { drawer.hidden = !drawer.hidden; t.setAttribute('aria-expanded', !drawer.hidden); }
 			} else if (t.hasAttribute('data-mobile-filters')) {
 				var side = one('.sfilters', page);
-				if (side) { side.classList.toggle('is-open'); }
+				if (side) { t.setAttribute('aria-expanded', side.classList.toggle('is-open')); }
 			} else if (t.hasAttribute('data-sticky-buy')) {
 				var button = one('.single_add_to_cart_button', page);
 				if (!button) { return; }
@@ -86,10 +88,12 @@
 		/* sticky buy bar once the main button is out of view */
 		var bar = one('.sgd-sticky', page);
 		var main = one('.single_add_to_cart_button', page);
-		if (bar && main && 'IntersectionObserver' in window) {
-			new IntersectionObserver(function (entries) {
-				bar.hidden = entries[0].isIntersecting || entries[0].boundingClientRect.top > 0;
-			}).observe(main);
+		if (bar && main) {
+			/* measured on scroll: an observer says nothing when a jump passes the button in one go */
+			var place = function () { bar.hidden = main.getBoundingClientRect().bottom > 0; };
+			window.addEventListener('scroll', place, { passive: true });
+			window.addEventListener('resize', place);
+			place();
 		}
 
 		/* load more products */
@@ -101,7 +105,7 @@
 
 		/* checkout in steps */
 		if (page.classList.contains('sgd-layout-wizard') && one('form.checkout', page)) { wizard(page); }
-	});
+	}
 
 	function loadMore(page, pager) {
 		var button = one('[data-load]', pager);
@@ -208,5 +212,37 @@
 		nav.lastChild.addEventListener('click', function () { if (valid()) { pick(at + 1); tabs.scrollIntoView({ block: 'nearest' }); } });
 		nav.firstChild.addEventListener('click', function () { pick(at - 1); });
 		pick(0);
+	}
+
+	function startAll() { all('.sg-design').forEach(start); }
+	startAll();
+	/* the Shop Filters module replaces the page's list, and the design with it */
+	document.addEventListener('shopglut:filtered', startAll);
+
+	/* WooCommerce redraws only the items and totals after a change; the blocks around them follow the cart too. */
+	if (window.jQuery && document.querySelector('.sg-design .sgd-cart')) {
+		var asked = 0;
+		window.jQuery(document.body).on('updated_wc_div wc_cart_emptied', function () {
+			var mine = ++asked;
+			/* without this WooCommerce forgets the removed product, and Undo has nothing to put back */
+			var url = new URL(window.location.href);
+			url.searchParams.set('removed_item', '1');
+			fetch(url, { credentials: 'same-origin' }).then(function (r) { return r.text(); }).then(function (html) {
+				if (mine !== asked) { return; }
+				var fresh = new DOMParser().parseFromString(html, 'text/html');
+				var page = document.querySelector('.sg-design:has(.sgd-cart)'), from = fresh.querySelector('.sg-design:has(.sgd-cart)');
+				if (!page || !from) { return; }
+				['.sgd-before', '.sgd-saved', '.sgd-cross'].forEach(function (name) {
+					var old = page.querySelector(name), now = from.querySelector(name);
+					if (old && now) {
+						if (old.innerHTML !== now.innerHTML) { old.replaceWith(now); }
+					} else if (old) {
+						old.remove();
+					} else if (now) {
+						if (name === '.sgd-before') { page.querySelector('.sgd-cart').prepend(now); } else { (page.querySelector('.sgd-saved') || page.querySelector('.sgd-cart')).after(now); }
+					}
+				});
+			}).catch(function () {});
+		});
 	}
 }());

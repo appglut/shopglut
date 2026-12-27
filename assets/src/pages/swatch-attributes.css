@@ -38,3 +38,7 @@
 .sg-attr-actions .ant-btn{height:36px}
 
 .sg-attr-imagepick{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.sg-attr-bigthumb{width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid #e5e7eb}.sg-attr-noimage{display:inline-flex;align-items:center;justify-content:center;width:64px;height:64px;border:1px dashed #d1d5db;border-radius:10px;font-size:11px;color:#9ca3af}
+
+.sg-attr-colorpick{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sg-attr-fill{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.sg-attr-termform .sg-attr-label{display:block;margin-bottom:6px}

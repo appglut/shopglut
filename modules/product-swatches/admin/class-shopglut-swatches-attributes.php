@@ -36,11 +36,28 @@ class ShopGlut_Swatches_Attributes {
 	 */
 	public function __construct( $module ) {
 		$this->module = $module;
-		foreach ( array( 'attributes', 'attribute_templates', 'attribute_apply', 'attribute_customize', 'attribute_reset', 'attribute_type', 'template_previews', 'term_image', 'attribute_save', 'attribute_delete', 'terms', 'term_save', 'term_delete', 'style_preview' ) as $action ) {
+		foreach ( array( 'attributes', 'attribute_templates', 'attribute_apply', 'attribute_customize', 'attribute_reset', 'attribute_type', 'template_previews', 'term_image', 'attribute_save', 'attribute_delete', 'terms', 'term_save', 'term_delete', 'term_fill', 'style_preview' ) as $action ) {
 			add_action( 'wp_ajax_shopglut_swatch_' . $action, array( $this, 'ajax_' . $action ) );
 		}
 		add_action( 'shopglut_admin_enqueue_scripts', array( $this, 'editor_assets' ) );
 		add_action( 'admin_init', array( $this, 'resolve_template_url' ), 1 );
+		add_action( 'admin_menu', array( $this, 'old_addresses' ), 1 );
+	}
+
+	/**
+	 * "Swatch setup" and "Swatch terms" were tabs of their own: their addresses lead here.
+	 *
+	 * @return void
+	 */
+	public function old_addresses() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only reads the address.
+		$page = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : '';
+		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
+		// phpcs:enable
+		if ( in_array( $page, array( 'sgs-wizard', 'shopglut-swatch-terms' ), true ) || ( 'shopglut-product-swatches' === $page && in_array( $tab, array( 'setup', 'terms' ), true ) ) ) {
+			wp_safe_redirect( ShopGlut_Admin::tab_url( self::MODULE, 'attributes' ) );
+			exit;
+		}
 	}
 
 	/**
@@ -290,13 +307,13 @@ class ShopGlut_Swatches_Attributes {
 			'slug'           => $attribute->attribute_name,
 			'type'           => $attribute->attribute_type,
 			'orderby'        => $attribute->attribute_orderby,
-			// Whether the template in use (or the attribute's type) draws pictures: values then take an image.
-			'wants_image'    => 'image' === $attribute->attribute_type || ( $config && in_array( $config['kind'] ?? '', array( 'image', 'image-label' ), true ) ),
+			// What the values need: the kind of swatch drawn now, else the attribute's type.
+			'kind'           => $config ? $config['kind'] : $attribute->attribute_type,
+			'name_inside'    => ! empty( $config['own_inside'] ),
 			'archives'       => (bool) $attribute->attribute_public,
 			'term_names'     => self::term_names( $taxonomy ),
 			'terms'          => is_wp_error( $count ) ? 0 : (int) $count,
 			'sample'         => $choices['sample'],
-			'terms_url'      => admin_url( 'edit-tags.php?taxonomy=' . $taxonomy . '&post_type=product' ),
 			'source'         => $source,
 			'style_name'     => $layout ? $layout['name'] : '',
 			'template'       => $layout ? $layout['template'] : '',
@@ -304,6 +321,13 @@ class ShopGlut_Swatches_Attributes {
 			'style_url'      => $layout ? ShopGlut_Admin::url( 'shopglut-layout', array( 'layout_id' => $layout['id'] ) ) : '',
 			// A saved style can say "keep WooCommerce's dropdown".
 			'preview'        => self::draw( $config, $taxonomy, $choices['terms'] ),
+			/**
+			 * Values of the further attribute fields (shopglut_swatch_attribute_fields).
+			 *
+			 * @param array  $extra Field key => value.
+			 * @param string $slug  Attribute slug.
+			 */
+			'extra'          => (object) apply_filters( 'shopglut_swatch_attribute_extra', array(), $attribute->attribute_name ),
 		);
 	}
 
@@ -393,12 +417,10 @@ class ShopGlut_Swatches_Attributes {
 		foreach ( wc_get_attribute_taxonomies() as $attribute ) {
 			$list[] = $this->card( $attribute, $templates );
 		}
-		$types = wc_get_attribute_types();
 		wp_send_json_success(
 			array(
 				'attributes' => $list,
 				'styles'     => $this->base_styles(),
-				'types'      => $types,
 				'orderbys'   => array(
 					'menu_order' => __( 'Custom ordering', 'shopglut' ),
 					'name'       => __( 'Name', 'shopglut' ),
@@ -406,8 +428,18 @@ class ShopGlut_Swatches_Attributes {
 					'id'         => __( 'Term ID', 'shopglut' ),
 				),
 				'can_manage' => current_user_can( 'manage_product_terms' ),
-				'add_url'    => admin_url( 'edit.php?post_type=product&page=product_attributes' ),
-				'can_terms'  => current_user_can( 'manage_product_terms' ),
+				/**
+				 * Further fields of the attribute form: key, label, type (text, textarea), help.
+				 *
+				 * @param array[] $fields Fields.
+				 */
+				'fields'     => array_values( (array) apply_filters( 'shopglut_swatch_attribute_fields', array() ) ),
+				/**
+				 * Tools for many values at once: add (bool), import (bool), export (address).
+				 *
+				 * @param array $tools Tools.
+				 */
+				'tools'      => (object) ( current_user_can( 'manage_product_terms' ) ? apply_filters( 'shopglut_swatch_value_tools', array() ) : array() ),
 			)
 		);
 	}
@@ -733,7 +765,53 @@ class ShopGlut_Swatches_Attributes {
 		if ( is_wp_error( $result ) ) {
 			wp_send_json_error( array( 'message' => $result->get_error_message() ) );
 		}
+		$saved = wc_get_attribute( (int) $result );
+		if ( ! empty( $current ) && $saved && $saved->slug !== $current->slug ) {
+			self::rename_in_styles( $current->slug, $saved->slug );
+		}
+		/**
+		 * An attribute was saved in the Attributes tab; the request is already checked.
+		 *
+		 * @param string $slug  Attribute slug without pa_.
+		 * @param array  $extra Values of the further fields that were sent.
+		 * @param string $old   Slug before saving ('' for a new attribute).
+		 */
+		do_action( 'shopglut_swatch_attribute_saved', $saved ? preg_replace( '/^pa_/', '', $saved->slug ) : '', self::extra(), empty( $current ) ? '' : preg_replace( '/^pa_/', '', $current->slug ) );
 		$this->answer( (int) $result );
+	}
+
+	/**
+	 * The further fields of a request, not sanitized.
+	 *
+	 * @return array
+	 */
+	private static function extra() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- checked in check(); each field is sanitized by whoever added it.
+		$extra = isset( $_POST['extra'] ) ? json_decode( wp_unslash( $_POST['extra'] ), true ) : array();
+		return is_array( $extra ) ? array_filter( $extra, 'is_scalar' ) : array();
+	}
+
+	/**
+	 * An attribute got a new slug: its styles follow.
+	 *
+	 * @param string $old Old taxonomy.
+	 * @param string $new New taxonomy.
+	 * @return void
+	 */
+	private static function rename_in_styles( $old, $new ) {
+		foreach ( ShopGlut_Layouts::query( self::MODULE, array( 'per_page' => 200 ) )['items'] as $layout ) {
+			$only = self::limited_to( $layout );
+			if ( in_array( $old, $only, true ) ) {
+				$settings                          = (array) $layout['settings'];
+				$settings['display']['attributes'] = array_map(
+					static function ( $name ) use ( $old, $new ) {
+						return $old === $name ? $new : $name;
+					},
+					$only
+				);
+				ShopGlut_Layouts::update( $layout['id'], array( 'settings' => $settings ) );
+			}
+		}
 	}
 
 	/**
@@ -767,7 +845,30 @@ class ShopGlut_Swatches_Attributes {
 			'label'       => (string) get_term_meta( $term->term_id, ShopGlut_Swatches::META_LABEL, true ),
 			'image'       => ShopGlut_Swatches::term_data( $term )['image'],
 			'image_id'    => (int) get_term_meta( $term->term_id, ShopGlut_Swatches::META_IMAGE, true ),
+			/**
+			 * Values of the further fields of a value (shopglut_swatch_value_fields).
+			 *
+			 * @param array   $extra Field key => value (an image field: array( id, url )).
+			 * @param WP_Term $term  Term.
+			 */
+			'extra'       => (object) apply_filters( 'shopglut_swatch_value_extra', array(), $term ),
 		);
+	}
+
+	/**
+	 * Every term of an attribute.
+	 *
+	 * @param object $attribute Attribute row.
+	 * @return WP_Term[]
+	 */
+	private static function all_terms( $attribute ) {
+		$terms = get_terms(
+			array(
+				'taxonomy'   => wc_attribute_taxonomy_name( $attribute->attribute_name ),
+				'hide_empty' => false,
+			)
+		);
+		return is_wp_error( $terms ) ? array() : $terms;
 	}
 
 	/**
@@ -777,14 +878,40 @@ class ShopGlut_Swatches_Attributes {
 	 */
 	public function ajax_terms() {
 		$attribute = self::check();
-		$taxonomy  = wc_attribute_taxonomy_name( $attribute->attribute_name );
-		$terms     = get_terms(
+		wp_send_json_success(
 			array(
-				'taxonomy'   => $taxonomy,
-				'hide_empty' => false,
+				'terms'  => array_map( array( __CLASS__, 'term_row' ), self::all_terms( $attribute ) ),
+				/**
+				 * Further fields of a value: key, label, type (text, number, colors, image), help, kinds (swatch kinds
+				 * that use it; none: all).
+				 *
+				 * @param array[] $fields Fields.
+				 */
+				'fields' => array_values( (array) apply_filters( 'shopglut_swatch_value_fields', array() ) ),
 			)
 		);
-		wp_send_json_success( array( 'terms' => array_map( array( __CLASS__, 'term_row' ), is_wp_error( $terms ) ? array() : $terms ) ) );
+	}
+
+	/**
+	 * Fill in or remove the swatches of every value of an attribute.
+	 *
+	 * @return void
+	 */
+	public function ajax_term_fill() {
+		$attribute = self::check();
+		self::manage();
+		$what  = isset( $_POST['what'] ) ? sanitize_key( wp_unslash( $_POST['what'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above.
+		$terms = self::all_terms( $attribute );
+		if ( 'colors' === $what ) {
+			ShopGlut_Swatches_Admin::fill_colors( $terms );
+		} elseif ( 'images' === $what ) {
+			ShopGlut_Swatches_Admin::fill_images( $terms );
+		} elseif ( 'clear' === $what ) {
+			foreach ( $terms as $term ) {
+				ShopGlut_Swatches_Admin::set_term( $term->term_id, array( 'color' => '', 'image' => 0, 'label' => '' ) );
+			}
+		}
+		$this->answer( (int) $attribute->attribute_id );
 	}
 
 	/**
@@ -802,12 +929,18 @@ class ShopGlut_Swatches_Attributes {
 			'slug'        => isset( $_POST['slug'] ) ? sanitize_title( wp_unslash( $_POST['slug'] ) ) : '',
 			'description' => isset( $_POST['description'] ) ? sanitize_textarea_field( wp_unslash( $_POST['description'] ) ) : '',
 		);
-		$name  = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
-		$color = isset( $_POST['color'] ) ? sanitize_hex_color( wp_unslash( $_POST['color'] ) ) : '';
-		$label = isset( $_POST['label'] ) ? sanitize_text_field( wp_unslash( $_POST['label'] ) ) : '';
-		$image = isset( $_POST['image_id'] ) ? absint( $_POST['image_id'] ) : 0;
-		if ( $image && ! wp_attachment_is_image( $image ) ) {
-			$image = 0;
+		$name = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
+		// Only what the form sent changes: it leaves out the fields the template does not use.
+		$swatch = array();
+		if ( isset( $_POST['color'] ) ) {
+			$swatch['color'] = sanitize_text_field( wp_unslash( $_POST['color'] ) );
+		}
+		if ( isset( $_POST['label'] ) ) {
+			$swatch['label'] = sanitize_text_field( wp_unslash( $_POST['label'] ) );
+		}
+		if ( isset( $_POST['image_id'] ) ) {
+			$image           = absint( $_POST['image_id'] );
+			$swatch['image'] = $image && wp_attachment_is_image( $image ) ? $image : 0;
 		}
 		// phpcs:enable
 		if ( '' === $name ) {
@@ -827,17 +960,14 @@ class ShopGlut_Swatches_Attributes {
 			wp_send_json_error( array( 'message' => $result->get_error_message() ) );
 		}
 		$term_id = (int) $result['term_id'];
-		foreach ( array(
-			ShopGlut_Swatches::META_COLOR => $color,
-			ShopGlut_Swatches::META_LABEL => $label,
-			ShopGlut_Swatches::META_IMAGE => $image,
-		) as $key => $value ) {
-			if ( $value ) {
-				update_term_meta( $term_id, $key, $value );
-			} else {
-				delete_term_meta( $term_id, $key );
-			}
-		}
+		ShopGlut_Swatches_Admin::set_term( $term_id, $swatch );
+		/**
+		 * A value was saved in the Attributes tab; the request is already checked.
+		 *
+		 * @param int   $term_id Term.
+		 * @param array $extra   Values of the further fields that were sent, not sanitized.
+		 */
+		do_action( 'shopglut_swatch_value_saved', $term_id, self::extra() );
 		$this->answer( (int) $attribute->attribute_id );
 	}
 
@@ -989,7 +1119,7 @@ class ShopGlut_Swatches_Attributes {
 					'back'    => __( 'All attributes', 'shopglut' ),
 					'unsaved' => __( 'Not saved yet', 'shopglut' ),
 					'saved'   => __( 'Saved', 'shopglut' ),
-					'sample'  => __( 'Sample values: this attribute has no terms yet.', 'shopglut' ),
+					'sample'  => __( 'Example values.', 'shopglut' ),
 					'off'     => __( 'This style keeps WooCommerce’s dropdown (“Replace the variation dropdowns” is off).', 'shopglut' ),
 					'failed'  => __( 'The preview could not be loaded.', 'shopglut' ),
 					'pictures' => __( 'Image for every value', 'shopglut' ),

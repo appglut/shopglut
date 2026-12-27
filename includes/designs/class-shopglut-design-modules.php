@@ -116,7 +116,7 @@ class ShopGlut_Design_Modules {
 				),
 			),
 			'file-preview'       => array(
-				'note'   => __( 'Shows on products that have files in their File Preview box.', 'shopglut' ),
+				'note'   => __( 'Shows on products that have preview files.', 'shopglut' ),
 				'fields' => array(
 					'position'  => $f(
 						'select',
@@ -205,7 +205,7 @@ class ShopGlut_Design_Modules {
 			),
 			'review-summary'     => array( 'note' => __( 'The “Customers say…” box above the reviews, once a summary exists for the product.', 'shopglut' ) ),
 			'measurement-price'  => array(
-				'note'   => __( 'Size fields before Add to cart, on simple products sold by measurement (set in Product data → General). They are part of the price, so they cannot be hidden here.', 'shopglut' ),
+				'note'   => __( 'Size fields before Add to cart, on simple products sold by measurement. They are part of the price, so they cannot be hidden here.', 'shopglut' ),
 				'hide'   => false,
 				'fields' => array(
 					'width_label'  => $f( 'text', __( 'Width label', 'shopglut' ), __( 'Width', 'shopglut' ) ),
@@ -442,6 +442,10 @@ class ShopGlut_Design_Modules {
 				'content' => $def['areas'][ $area ]['title'],
 			);
 			foreach ( $def['areas'][ $area ]['fields'] as $key => $info ) {
+				// On a design's product cards the button always sits on the picture.
+				if ( 'card_related' === $area && 'position' === $key ) {
+					continue;
+				}
 				$now   = (string) ( $info['store'] ?? '' );
 				$field = array(
 					'id'      => $area . '__' . $key,

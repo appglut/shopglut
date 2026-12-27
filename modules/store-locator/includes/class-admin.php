@@ -64,7 +64,7 @@ class ShopGlut_Store_Locator_Admin {
 
 	public function menu() {
 		ShopGlut_Admin::add_list( 'store-locator', __( 'Store categories', 'shopglut' ), 'manage_categories', 'edit-tags.php?taxonomy=' . ShopGlut_Module_Store_Locator::TAX . '&post_type=' . ShopGlut_Module_Store_Locator::POST_TYPE );
-		ShopGlut_Admin::add_page( 'store-locator', __( 'Import / export', 'shopglut' ), 'edit_others_pages', 'sg-stores-transfer', array( $this, 'page' ) );
+		ShopGlut_Admin::add_page( 'store-locator', __( 'Import / export', 'shopglut' ), 'edit_others_pages', 'sg-stores-transfer', array( $this, 'page' ), 'import-export' );
 	}
 
 	/** Stores as CSV rows, header first. */
@@ -158,13 +158,15 @@ class ShopGlut_Store_Locator_Admin {
 	}
 
 	public function page() {
-		echo '<div class="wrap"><h1>' . esc_html__( 'Import and export stores', 'shopglut' ) . '</h1>';
+		ShopGlut_Screen::open( __( 'Import and export stores', 'shopglut' ), '', ShopGlut_Screen::button( wp_nonce_url( admin_url( 'admin-post.php?action=sg_stores_export' ), 'sg_stores_export' ), __( 'Export CSV', 'shopglut' ), true ) );
 		if ( isset( $_POST['sg_stores_csv'] ) && current_user_can( 'edit_others_pages' ) && check_admin_referer( 'sg_stores_import' ) ) {
 			/* translators: %d: number of stores. */
-			echo '<div class="notice notice-success"><p>' . esc_html( sprintf( __( '%d stores added.', 'shopglut' ), count( $this->import( self::parse_csv( wp_unslash( $_POST['sg_stores_csv'] ) ) ) ) ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- import() sanitizes each cell.
+			ShopGlut_Screen::note( sprintf( __( '%d stores added.', 'shopglut' ), count( $this->import( self::parse_csv( wp_unslash( $_POST['sg_stores_csv'] ) ) ) ) ) ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- import() sanitizes each cell.
 		}
-		echo '<p><a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=sg_stores_export' ), 'sg_stores_export' ) ) . '">' . esc_html__( 'Export CSV', 'shopglut' ) . '</a></p><p>' . esc_html__( 'Paste CSV. The first line names the columns:', 'shopglut' ) . ' <code>' . esc_html( implode( ',', self::COLUMNS ) ) . '</code></p><form method="post">';
+		ShopGlut_Screen::card( __( 'Add stores from a CSV', 'shopglut' ), __( 'Paste CSV. The first line names the columns:', 'shopglut' ) );
+		echo '<p><code>' . esc_html( implode( ',', self::COLUMNS ) ) . '</code></p><form method="post">';
 		wp_nonce_field( 'sg_stores_import' );
-		echo '<textarea name="sg_stores_csv" rows="10" class="large-text code"></textarea><p><button class="button button-primary">' . esc_html__( 'Add these stores', 'shopglut' ) . '</button></p></form></div>';
+		echo '<p><textarea name="sg_stores_csv" rows="10" class="large-text code" aria-label="' . esc_attr__( 'Stores as CSV', 'shopglut' ) . '"></textarea></p><button class="button button-primary">' . esc_html__( 'Add these stores', 'shopglut' ) . '</button></form>';
+		ShopGlut_Screen::close();
 	}
 }

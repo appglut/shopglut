@@ -34,22 +34,22 @@ class ShopGlut_Design_Shop extends ShopGlut_Design_View {
 		$this->module_filters = ShopGlut_Slots::controls( 'filters' );
 		// A design without a filter place of its own can open a column for the module's filters.
 		if ( ! $side && $this->module_filters && $this->show( 'filters' ) ) {
-			// A layout with a filter drawer or dropdowns keeps its drawer; any other opens a column on the left.
-			$side = (string) $this->r( 'module_side', in_array( $this->r( 'toolbar', '' ), array( 'chips', 'drawer', 'dropdowns' ), true ) ? '' : 'left' );
+			// A layout with filter dropdowns gets a drawer; any other opens a column on the left.
+			$side = (string) $this->r( 'module_side', 'dropdowns' === $this->r( 'toolbar', '' ) ? '' : 'left' );
 		}
 
 		$body  = $this->promo( (string) $this->r( 'promo_in', '' ) );
 		$body .= $this->toolbar();
-		$body .= $this->applied();
 		if ( $this->has_drawer( $side ) ) {
-			$body .= '<div class="drawer" hidden>' . $this->filter_area( array( 'cats', 'price', 'rating', 'colour' ) ) . '</div>';
+			$body .= '<div class="drawer" hidden>' . ShopGlut_Slots::draw( 'filters' ) . '</div>';
 		}
 		$body .= $this->listing();
 
 		$html  = $this->open();
 		$html .= $this->title_area( $title, $sub, $image );
-		$html .= '<div class="wrap">' . $notices . ShopGlut_Slots::draw( 'brand_header' ) . ShopGlut_Slots::draw( 'custom_fields', null, 'archive_top' ) . '</div>';
-		if ( $this->r( 'hero', '' ) ) {
+		$html .= '<div class="wrap">' . $notices . ShopGlut_Slots::draw( 'brand_header' ) . self::fields( 'archive_top' ) . '</div>';
+		// A design without a banner place of its own shows the owner's banner above the products.
+		if ( $this->r( 'hero', '' ) || ! $this->r( 'promo_in', '' ) ) {
 			$hero  = $this->promo( 'wide' );
 			$html .= $hero ? '<div class="wrap herobox">' . $hero . '</div>' : '';
 		}
@@ -60,9 +60,9 @@ class ShopGlut_Design_Shop extends ShopGlut_Design_View {
 		if ( 'left' === $side || 'right' === $side ) {
 			$aside   = '<aside class="sfilters sf-' . esc_attr( $this->r( 'sidestyle', 'plain' ) ) . '">' . $this->filter_area( $filters ) . '</aside>';
 			$content = '<div>' . $body . '</div>';
-			$html   .= '<div class="wrap shop withfilters ' . esc_attr( $side ) . '"><button type="button" class="fbtn sgd-mobile-filters" data-mobile-filters>' . esc_html__( 'Filters', 'shopglut' ) . '</button>' . ( 'left' === $side ? $aside . $content : $content . $aside ) . '</div>';
+			$html   .= '<div class="wrap shop withfilters ' . esc_attr( $side ) . '">' . self::filter_button() . ( 'left' === $side ? $aside . $content : $content . $aside ) . '</div>';
 		} elseif ( 'menu' === $side ) {
-			$html .= '<div class="wrap shop withfilters left"><aside class="' . ( $this->module_filters ? 'sfilters sf-plain' : 'catmenu' ) . '">' . ( $this->module_filters ? ShopGlut_Slots::draw( 'filters' ) : $this->category_menu() ) . '</aside><div>' . $body . '</div></div>';
+			$html .= '<div class="wrap shop withfilters left">' . ( $this->module_filters ? self::filter_button() : '' ) . '<aside class="' . ( $this->module_filters ? 'sfilters sf-plain' : 'catmenu' ) . '">' . ( $this->module_filters ? ShopGlut_Slots::draw( 'filters' ) : $this->category_menu() ) . '</aside><div>' . $body . '</div></div>';
 		} elseif ( 'top' === $side ) {
 			$html .= '<div class="wrap shop"><div class="topfilters' . ( $this->module_filters ? ' sgd-module-filters' : '' ) . '">' . $this->filter_area( array_slice( $filters, 0, 4 ) ) . '</div>' . $body . '</div>';
 		} else {
@@ -71,10 +71,41 @@ class ShopGlut_Design_Shop extends ShopGlut_Design_View {
 		foreach ( (array) $this->r( 'below', array() ) as $block ) {
 			if ( 'perks' === $block ) {
 				$html .= $this->perks( 'row' );
+			} elseif ( 'brands' === $block ) {
+				$html .= self::brand_strip();
 			}
 		}
-		$fields = ShopGlut_Slots::draw( 'custom_fields', null, 'archive_bottom' );
+		$fields = self::fields( 'archive_bottom' );
 		return $html . ( $fields ? '<div class="wrap">' . $fields . '</div>' : '' ) . $this->perks_default() . $this->close();
+	}
+
+	/** Opens the filters on a phone. @return string */
+	private static function filter_button() {
+		return '<button type="button" class="fbtn sgd-mobile-filters" data-mobile-filters aria-expanded="false">' . esc_html__( 'Filters', 'shopglut' ) . '</button>';
+	}
+
+	/** The Custom Fields module's part of a list page. @param string $spot Place. @return string */
+	private static function fields( $spot ) {
+		$html = ShopGlut_Slots::draw( 'custom_fields', null, $spot );
+		return $html ? '<div class="sgd-slot sgd-slot-custom_fields">' . $html . '</div>' : '';
+	}
+
+	/** The store's brands, with their logos. @return string */
+	private static function brand_strip() {
+		$terms = taxonomy_exists( 'product_brand' ) ? get_terms(
+			array(
+				'taxonomy'   => 'product_brand',
+				'hide_empty' => true,
+				'number'     => 12,
+			)
+		) : array();
+		$out = '';
+		foreach ( is_wp_error( $terms ) ? array() : $terms as $term ) {
+			$logo = (int) get_term_meta( $term->term_id, 'thumbnail_id', true );
+			$logo = $logo ? wp_get_attachment_image( $logo, 'medium', false, array( 'alt' => $term->name ) ) : '';
+			$out .= '<a href="' . esc_url( get_term_link( $term ) ) . '">' . ( $logo ? $logo : esc_html( $term->name ) ) . '</a>';
+		}
+		return $out ? '<div class="wrap"><nav class="sgd-brandstrip" aria-label="' . esc_attr__( 'Brands', 'shopglut' ) . '">' . $out . '</nav></div>' : '';
 	}
 
 	/**
@@ -85,18 +116,13 @@ class ShopGlut_Design_Shop extends ShopGlut_Design_View {
 	private $module_filters = false;
 
 	/**
-	 * Whether the filters sit in a drawer opened from the toolbar.
+	 * Whether the filters sit in a drawer opened from the toolbar: filter dropdowns cannot hold the module's panel.
 	 *
 	 * @param string $side Side of the design's filters ('' for none).
 	 * @return bool
 	 */
 	private function has_drawer( $side ) {
-		if ( $side || ! $this->show( 'filters' ) ) {
-			return false;
-		}
-		$toolbar = $this->r( 'toolbar', '' );
-		// Filter dropdowns cannot hold the module's panel, so it goes into a drawer.
-		return in_array( $toolbar, array( 'chips', 'drawer' ), true ) || ( 'dropdowns' === $toolbar && $this->module_filters );
+		return ! $side && $this->module_filters && $this->show( 'filters' ) && 'dropdowns' === $this->r( 'toolbar', '' );
 	}
 
 	/**
@@ -131,7 +157,8 @@ class ShopGlut_Design_Shop extends ShopGlut_Design_View {
 		}
 		$text = (string) $this->opt( 'promo', 'promo_text' );
 		if ( 'text' === $kind ) {
-			return '<div class="introtext sgd-promo"><h2>' . esc_html( $title ) . '</h2><p>' . esc_html( $text ) . '</p></div>';
+			$link = esc_url( (string) $this->opt( 'promo', 'promo_link' ) );
+			return '<div class="introtext sgd-promo"><h2>' . ( $link ? '<a href="' . $link . '">' . esc_html( $title ) . '</a>' : esc_html( $title ) ) . '</h2><p>' . esc_html( $text ) . '</p></div>';
 		}
 		$link    = esc_url( (string) $this->opt( 'promo', 'promo_link', wc_get_page_permalink( 'shop' ) ) );
 		$feature = wc_get_products(
@@ -182,6 +209,11 @@ class ShopGlut_Design_Shop extends ShopGlut_Design_View {
 			$out .= '<a class="' . ( is_product_category( $term->term_id ) ? 'on' : '' ) . '" href="' . esc_url( get_term_link( $term ) ) . '">' . esc_html( $term->name ) . '</a>';
 		}
 		return $out;
+	}
+
+	/** The first page of this listing, without filters. @return string */
+	private static function list_url() {
+		return strtok( preg_replace( '#/page/\d+/?#', '/', remove_query_arg( array( 'paged', 'product-page' ) ) ), '?' );
 	}
 
 	/**
@@ -274,7 +306,7 @@ class ShopGlut_Design_Shop extends ShopGlut_Design_View {
 					break;
 				case 'price':
 					$title = __( 'Filter by price', 'shopglut' );
-					$body  = '<form method="get" class="sgd-price">' . self::keep_fields( array( 'min_price', 'max_price' ) )
+					$body  = '<form method="get" action="' . esc_url( self::list_url() ) . '" class="sgd-price">' . self::keep_fields( array( 'min_price', 'max_price' ) )
 						. '<div class="minmax"><input type="number" min="0" name="min_price" value="' . esc_attr( self::arg( 'min_price' ) ) . '" placeholder="' . esc_attr__( 'Min', 'shopglut' ) . '" aria-label="' . esc_attr__( 'Lowest price', 'shopglut' ) . '">'
 						. '<input type="number" min="0" name="max_price" value="' . esc_attr( self::arg( 'max_price' ) ) . '" placeholder="' . esc_attr__( 'Max', 'shopglut' ) . '" aria-label="' . esc_attr__( 'Highest price', 'shopglut' ) . '"></div>'
 						. '<button type="submit" class="btn sm">' . esc_html__( 'Apply', 'shopglut' ) . '</button></form>';
@@ -340,61 +372,31 @@ class ShopGlut_Design_Shop extends ShopGlut_Design_View {
 
 	/** Result count and sorting, in the design's toolbar style. @return string */
 	private function toolbar() {
-		if ( ! $this->show( 'toolbar' ) || ! woocommerce_product_loop() ) {
+		$kind = $this->r( 'toolbar', 'plain' );
+		$some = woocommerce_product_loop();
+		// With no product found, filters that live in the toolbar must stay, or they could not be changed.
+		if ( ! $this->show( 'toolbar' ) || ( ! $some && ( 'dropdowns' !== $kind || ! $this->show( 'filters' ) ) ) ) {
 			return '';
 		}
-		ob_start();
-		woocommerce_result_count();
-		$count = ob_get_clean();
-		ob_start();
-		woocommerce_catalog_ordering();
-		$sort = ob_get_clean();
-		$kind = $this->r( 'toolbar', 'plain' );
-		$mid  = '';
-		if ( 'chips' === $kind ) {
-			$mid = '<a class="' . ( is_shop() ? 'on' : '' ) . '" href="' . esc_url( wc_get_page_permalink( 'shop' ) ) . '">' . esc_html__( 'All', 'shopglut' ) . '</a>';
-			foreach ( self::categories( 6 ) as $term ) {
-				$mid .= '<a class="' . ( is_product_category( $term->term_id ) ? 'on' : '' ) . '" href="' . esc_url( get_term_link( $term ) ) . '">' . esc_html( $term->name ) . '</a>';
-			}
-			$mid = '<div class="pickchips">' . $mid . '</div>';
+		$count = '';
+		$sort  = '';
+		if ( $some ) {
+			ob_start();
+			woocommerce_result_count();
+			$count = ob_get_clean();
+			ob_start();
+			woocommerce_catalog_ordering();
+			$sort = ob_get_clean();
 		}
-		if ( 'dropdowns' === $kind && ! $this->module_filters ) {
+		$mid  = '';
+		if ( 'dropdowns' === $kind && ! $this->module_filters && $this->show( 'filters' ) ) {
 			foreach ( array( 'cats', 'price', 'rating' ) as $name ) {
 				$mid .= '<details class="dd"><summary>' . esc_html( array( 'cats' => __( 'Category', 'shopglut' ), 'price' => __( 'Price', 'shopglut' ), 'rating' => __( 'Rating', 'shopglut' ) )[ $name ] ) . '</summary><div>' . $this->filters( array( $name ) ) . '</div></details>';
 			}
 			$mid = '<div class="dds">' . $mid . '</div>';
 		}
 		$drawer = $this->has_drawer( (string) $this->r( 'side', '' ) ) ? '<button type="button" class="fbtn" data-drawer aria-expanded="false">' . esc_html__( 'Filters', 'shopglut' ) . '</button>' : '';
-		return '<div class="toolbar' . ( in_array( $kind, array( 'boxed', 'drawer', 'dropdowns' ), true ) ? ' boxed' : '' ) . '">' . ( $mid ? $mid : '<span class="count">' . $count . '</span>' ) . $drawer . $sort . '</div>';
-	}
-
-	/** Filters in use, each removable. @return string */
-	private function applied() {
-		if ( ! $this->r( 'applied', false ) || ! $this->show( 'toolbar' ) ) {
-			return '';
-		}
-		$chips = array();
-		if ( '' !== self::arg( 'min_price' ) || '' !== self::arg( 'max_price' ) ) {
-			$chips[] = array( __( 'Price', 'shopglut' ), remove_query_arg( array( 'min_price', 'max_price' ) ) );
-		}
-		if ( '' !== self::arg( 'rating_filter' ) ) {
-			/* translators: %s: stars */
-			$chips[] = array( sprintf( __( '%s stars', 'shopglut' ), self::arg( 'rating_filter' ) ), remove_query_arg( 'rating_filter' ) );
-		}
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		foreach ( array_keys( $_GET ) as $key ) {
-			if ( 0 === strpos( $key, 'filter_' ) ) {
-				$chips[] = array( self::arg( $key ), remove_query_arg( array( $key ) ) );
-			}
-		}
-		if ( ! $chips ) {
-			return '';
-		}
-		$out = '<div class="applied"><span>' . esc_html__( 'Active:', 'shopglut' ) . '</span>';
-		foreach ( $chips as $chip ) {
-			$out .= '<a href="' . esc_url( $chip[1] ) . '">' . esc_html( $chip[0] ) . ' ✕</a>';
-		}
-		return $out . '</div>';
+		return '<div class="toolbar' . ( in_array( $kind, array( 'boxed', 'dropdowns' ), true ) ? ' boxed' : '' ) . '">' . ( $mid ? $mid : '<span class="count">' . $count . '</span>' ) . $drawer . $sort . '</div>';
 	}
 
 	/** The products of the main query, in the design's listing style, with pagination. @return string */

@@ -1340,6 +1340,10 @@ class ShopGlut_Wishlist {
 		if ( ! empty( $view['area'] ) ) {
 			$classes = trim( $classes . ' shopglut-wl-area-' . $view['area'] );
 		}
+		// Themes give the heart on a photo a colour of their own; one chosen in the settings of a design wins.
+		if ( ! empty( $set['icon_color'] ) ) {
+			$classes = trim( $classes . ' has-icon-color' );
+		}
 		$html    = sprintf(
 			'<button type="button" class="shopglut-wl-btn shopglut-wl-btn--%1$s shopglut-wl-btn--%2$s%3$s%4$s%5$s" data-product="%6$d"%7$s data-second="%8$s" aria-pressed="%9$s" title="%10$s"%12$s>%11$s</button>',
 			esc_attr( $context ),

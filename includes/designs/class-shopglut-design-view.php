@@ -213,6 +213,9 @@ class ShopGlut_Design_View {
 		foreach ( $vars as $var => $value ) {
 			$css .= $var . ':' . $value . ';';
 		}
+		// The WooCommerce default pages leave these two to the theme until the owner sets them.
+		$css .= isset( $vars['--paper'] ) ? 'background:var(--paper);' : '';
+		$css .= isset( $vars['--ink'] ) ? 'color:var(--ink);' : '';
 		if ( $this->opt( 'page', 'font_size' ) ) {
 			$css .= 'font-size:' . (int) $this->opt( 'page', 'font_size' ) . 'px;';
 		}
@@ -289,11 +292,12 @@ class ShopGlut_Design_View {
 			if ( $this->opt( $key, 'size' ) ) {
 				$rules .= 'font-size:' . (int) $this->opt( $key, 'size' ) . 'px!important;';
 				$css   .= implode( ',', array_map( static function ( $s ) {
-					return $s . ' :is(h1,h2,h3,p,a,li,dt,dd,td,th,label,button,.price,.amount,span)';
+					return $s . ' :is(h1,h2,h3,p,a,li,dt,dd,td,th,label,button,.price,.amount,span,.product_meta,.share)';
 				}, $base ) ) . '{font-size:inherit!important}';
 			}
 			if ( '' !== $this->opt( $key, 'pad' ) ) {
-				$rules .= 'padding:' . (int) $this->opt( $key, 'pad' ) . 'px!important;';
+				// The title keeps the page's side space.
+				$rules .= ( 'title_area' === $key ? 'padding-block:' : 'padding:' ) . (int) $this->opt( $key, 'pad' ) . 'px!important;';
 			}
 			if ( '' !== $this->opt( $key, 'gap' ) ) {
 				$rules .= 'margin-top:' . (int) $this->opt( $key, 'gap' ) . 'px!important;';
@@ -303,6 +307,14 @@ class ShopGlut_Design_View {
 			}
 			if ( $rules ) {
 				$css .= $target . '{' . $rules . '}';
+			}
+			// The Urgency module colours its own lines; a colour chosen for the section wins.
+			if ( 'urgency' === $key && ( $text || $accent ) ) {
+				$css .= $target . ' :is(.sg-countdown,.sg-low-stock){color:' . ( $text ? $text : $accent ) . '!important}';
+			}
+			// Page numbers look as the theme draws them until the owner picks a colour.
+			if ( $accent && 'pager' === $key ) {
+				$css .= $target . ' .page-numbers.current{background:' . $accent . '!important;border-color:' . $accent . '!important;color:#fff!important}' . $target . ' a.page-numbers:hover{color:' . $accent . '!important}';
 			}
 		}
 		return $css ? '<style>' . wp_strip_all_tags( $css ) . '</style>' : '';
@@ -361,19 +373,21 @@ class ShopGlut_Design_View {
 			);
 			$crumbs = ob_get_clean();
 		}
-		if ( 'crumbs' === $kind ) {
-			return '<div class="wrap crumbline">' . $crumbs . '</div>';
-		}
-		if ( 'woo' === $kind ) {
-			return '<div class="wrap pagehead">' . $crumbs . '<h1>' . esc_html( $title ) . '</h1></div>';
-		}
-		if ( 'none' === $kind ) {
-			return '<div class="wrap pagehead"><h1>' . esc_html( $title ) . '</h1></div>';
-		}
 		$h = '<h1>' . esc_html( $title ) . '</h1>';
 		$s = $sub ? '<p>' . esc_html( $sub ) . '</p>' : '';
+		if ( 'crumbs' === $kind ) {
+			// The breadcrumb is the title to look at; a product prints its name itself, other pages need a heading for search engines and screen readers.
+			$name = 'product' === $this->design['kind'] ? '' : '<h1 class="sgd-sr">' . esc_html( $title ) . '</h1>';
+			return '<div class="wrap crumbline">' . $name . $crumbs . $s . '</div>';
+		}
+		if ( 'woo' === $kind ) {
+			return '<div class="wrap pagehead">' . $crumbs . $h . $s . '</div>';
+		}
+		if ( 'none' === $kind ) {
+			return '<div class="wrap pagehead">' . $h . $s . '</div>';
+		}
 		if ( 'split' === $kind ) {
-			return '<header class="ta ta-split"><div class="wrap">' . $h . $crumbs . '</div></header>';
+			return '<header class="ta ta-split"><div class="wrap">' . ( $s ? '<div>' . $h . $s . '</div>' : $h ) . $crumbs . '</div></header>';
 		}
 		if ( 'photo' === $kind ) {
 			$img = $image ? '<img src="' . esc_url( $image ) . '" alt="">' : '';
@@ -382,7 +396,7 @@ class ShopGlut_Design_View {
 		if ( 'band' === $kind || 'soft' === $kind ) {
 			return '<header class="ta ta-' . $kind . '"><div class="wrap">' . $crumbs . $h . $s . '</div></header>';
 		}
-		return '<header class="ta ta-centre"><div class="wrap">' . $h . $crumbs . '</div></header>';
+		return '<header class="ta ta-centre"><div class="wrap">' . $h . $s . $crumbs . '</div></header>';
 	}
 
 	/**

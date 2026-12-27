@@ -39,14 +39,14 @@ class ShopGlut_Module_Product_Swatches extends ShopGlut_Module {
 			'features'     => array(
 				__( '9 free swatch templates', 'shopglut' ),
 				__( 'Color, image, button, radio and dropdown swatches, with tooltips', 'shopglut' ),
-				__( 'Works from the attribute type alone, or from a swatch style per attribute', 'shopglut' ),
+				__( 'A template and its own appearance for each attribute', 'shopglut' ),
 				__( 'Unavailable and out of stock styles, address bar and auto select options', 'shopglut' ),
-				__( 'Quick swatch editing, tools, shortcode, block and REST API', 'shopglut' ),
+				__( 'Colors and images filled in for you, shortcode, block and REST API', 'shopglut' ),
 			),
 			'pro_features' => array(
 				__( '41 more swatch templates (9 and 11 – 50)', 'shopglut' ),
 				__( 'Swatches and add to cart on shop and archive cards', 'shopglut' ),
-				__( 'Dual and multi colour swatches, image zoom', 'shopglut' ),
+				__( 'Dual and multi colour swatches, own tooltip text and picture', 'shopglut' ),
 				__( 'Show more, slider and accordion layouts, groups, stock left, extra fees', 'shopglut' ),
 				__( 'Cart swatches, swatch filter, bulk terms, import and export', 'shopglut' ),
 			),
@@ -57,7 +57,6 @@ class ShopGlut_Module_Product_Swatches extends ShopGlut_Module {
 					'items' => array(
 						__( '41 more swatch templates (9 and 11 – 50)', 'shopglut' ),
 						__( 'Two-color and multi-color swatches', 'shopglut' ),
-						__( 'Larger preview of image swatches on hover', 'shopglut' ),
 						__( 'Your own tooltip text and picture for each value', 'shopglut' ),
 					),
 				),
@@ -66,7 +65,7 @@ class ShopGlut_Module_Product_Swatches extends ShopGlut_Module {
 					'text'  => __( 'Keep long option lists tidy and help shoppers choose faster.', 'shopglut' ),
 					'items' => array(
 						__( '“+N more”, side scroll, up-down scroll, slider, accordion and dropdown of swatches', 'shopglut' ),
-						__( 'One chosen attribute shown larger, or the first attribute as image swatches', 'shopglut' ),
+						__( 'One chosen attribute shown larger', 'shopglut' ),
 						__( 'Values shown in named groups', 'shopglut' ),
 						__( 'A description above each attribute’s swatches', 'shopglut' ),
 						__( 'The product photo changes from one attribute, on click or hover', 'shopglut' ),
@@ -183,13 +182,33 @@ class ShopGlut_Module_Product_Swatches extends ShopGlut_Module {
 		$sections = $this->template_sections( $template, $layout );
 
 		// The template a style is built on (an added look names the one it builds on).
-		$n = (int) preg_replace( '/\D/', '', $template );
+		$n      = (int) preg_replace( '/\D/', '', $template );
+		$number = $n;
 		if ( $n > 10 ) {
 			$variant = apply_filters( 'shopglut_swatch_variant', null, (string) $template );
 			$n       = is_array( $variant ) && ! empty( $variant['base'] ) ? (int) $variant['base'] : $n;
 		}
 		// Pictures only (template 5): label colours, text size and per-value colours do not apply to them.
 		$drop = 5 === $n ? array( 'background', 'text_color', 'hover_background', 'hover_text', 'selected_background', 'selected_text', 'font_size', 'per_term_styling' ) : array();
+		// Options a look has no place for: its rows have no border, its shape is its idea, and so on.
+		$line   = array( 'size', 'shape', 'background', 'border_color' );
+		$fixed  = array(
+			7  => array( 'shape', 'background' ),
+			10 => $line,
+			15 => array( 'gap', 'background', 'border_width', 'hover_border' ),
+			27 => array( 'shape' ),
+			28 => array( 'shape' ),
+			29 => array_merge( $line, array( 'gap' ) ),
+			33 => array( 'shape' ),
+			34 => array( 'gap', 'shape', 'background', 'border_color', 'border_width', 'hover_border' ),
+			35 => array( 'gap' ),
+			38 => array( 'shape' ),
+			39 => array( 'shape' ),
+			41 => array( 'shape' ),
+			46 => array( 'size', 'shape', 'background', 'border_color', 'border_width', 'hover_border' ),
+			49 => array( 'shape' ),
+		);
+		$drop   = array_merge( $drop, $fixed[ $number ] ?? array() );
 
 		// Per-value colours only for the attribute the style is for.
 		$labels = null;
@@ -212,9 +231,6 @@ class ShopGlut_Module_Product_Swatches extends ShopGlut_Module {
 		$out = array();
 		foreach ( $items as $key => $item ) {
 			if ( ! is_array( $item ) ) {
-				if ( 'content' === $key && is_string( $item ) && 0 === strpos( $item, 'Colors, images and short labels' ) ) {
-					$item = __( 'Colors, images and labels of each value are set under Attributes › Configure terms (or in the picture row above the settings for image templates).', 'shopglut' );
-				}
 				$out[ $key ] = $item;
 				continue;
 			}
@@ -240,7 +256,7 @@ class ShopGlut_Module_Product_Swatches extends ShopGlut_Module {
 	}
 
 	/**
-	 * Front end: swatches instead of variation dropdowns; swatch fields on attribute terms.
+	 * Front end: swatches instead of variation dropdowns; the Attributes tab in the admin.
 	 *
 	 * @return void
 	 */
@@ -251,7 +267,7 @@ class ShopGlut_Module_Product_Swatches extends ShopGlut_Module {
 		require_once $this->dir . 'frontend/class-shopglut-swatches.php';
 		require_once $this->dir . 'admin/class-shopglut-swatches-admin.php';
 		new ShopGlut_Swatches( $this->url );
-		new ShopGlut_Swatches_Admin( $this->url );
+		new ShopGlut_Swatches_Admin();
 		require_once $this->dir . 'admin/class-shopglut-swatches-extras.php';
 		new ShopGlut_Swatches_Extras();
 		if ( is_admin() ) {

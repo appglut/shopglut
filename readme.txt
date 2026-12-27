@@ -32,7 +32,7 @@ Turn variation dropdowns into **color, image, button, label and radio swatches**
 * Cross out, fade, blur or hide choices that are unavailable or out of stock.
 * Tooltips, the chosen value beside the attribute name, auto select and the choice kept in the address bar.
 * Quick editing, tools that fill missing colors and take images from variations, a shortcode, a block and a REST API.
-* ⭐ **Pro:** 41 more templates, swatches and add to cart on shop cards, dual and multi color swatches, image zoom, groups, slider and accordion layouts, stock left, extra fees, cart swatches and import / export.
+* ⭐ **Pro:** 41 more templates, swatches and add to cart on shop cards, dual and multi color swatches, groups, slider and accordion layouts, stock left, extra fees, cart swatches and import / export.
 
 = ❤️ Wishlist =
 

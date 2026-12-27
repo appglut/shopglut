@@ -39,8 +39,8 @@ class ShopGlut_Subscribers_Admin {
 	 * @return void
 	 */
 	public function menu( $parent ) {
-		add_submenu_page( $parent, __( 'Subscribers', 'shopglut' ), __( 'Subscribers', 'shopglut' ), self::cap(), self::SLUG, array( $this, 'page' ) );
-		ShopGlut_Admin::add_list( 'popups', __( 'Subscribers', 'shopglut' ), self::cap(), 'admin.php?page=' . self::SLUG );
+		add_submenu_page( $parent, __( 'Subscribers', 'shopglut' ), __( 'Subscribers', 'shopglut' ), self::cap(), 'admin.php?page=' . ShopGlut_Admin::module_slug( 'popups' ) . '&tab=subscribers' );
+		ShopGlut_Admin::add_page( 'popups', __( 'Subscribers', 'shopglut' ), self::cap(), self::SLUG, array( $this, 'page' ), 'subscribers' );
 	}
 
 	/**
@@ -69,56 +69,30 @@ class ShopGlut_Subscribers_Admin {
 			$rows  = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY id DESC LIMIT %d OFFSET %d', $table, $per, ( $paged - 1 ) * $per ), ARRAY_A );
 		}
 		// phpcs:enable
-		$base = admin_url( 'admin.php?page=' . self::SLUG );
-		?>
-		<div class="wrap">
-			<h1 class="wp-heading-inline"><?php esc_html_e( 'Subscribers', 'shopglut' ); ?></h1>
-			<a class="page-title-action" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=shopglut_subscribers_export' ), 'shopglut_subscribers_export' ) ); ?>"><?php esc_html_e( 'Export CSV', 'shopglut' ); ?></a>
-			<p><?php esc_html_e( 'People who subscribed through a ShopGlut subscribe popup.', 'shopglut' ); ?></p>
-			<form method="get">
-				<input type="hidden" name="page" value="<?php echo esc_attr( self::SLUG ); ?>">
-				<p class="search-box"><input type="search" name="s" value="<?php echo esc_attr( $search ); ?>"> <button class="button"><?php esc_html_e( 'Search', 'shopglut' ); ?></button></p>
-			</form>
-			<table class="widefat striped">
-				<thead><tr><th><?php esc_html_e( 'Email', 'shopglut' ); ?></th><th><?php esc_html_e( 'Name', 'shopglut' ); ?></th><th><?php esc_html_e( 'Popup', 'shopglut' ); ?></th><th><?php esc_html_e( 'Consent', 'shopglut' ); ?></th><th><?php esc_html_e( 'Page', 'shopglut' ); ?></th><th><?php esc_html_e( 'Date', 'shopglut' ); ?></th><th></th></tr></thead>
-				<tbody>
-				<?php if ( ! $rows ) : ?>
-					<tr><td colspan="7"><?php esc_html_e( 'No subscribers yet.', 'shopglut' ); ?></td></tr>
-				<?php endif; ?>
-				<?php
-				foreach ( $rows as $row ) :
-					$popup = ShopGlut_Layouts::get( (int) $row['popup_id'] );
-					?>
-					<tr>
-						<td><?php echo esc_html( $row['email'] ); ?></td>
-						<td><?php echo esc_html( $row['name'] ); ?></td>
-						<td><?php echo $popup ? esc_html( $popup['name'] ) : '&ndash;'; ?></td>
-						<td><?php echo $row['consent'] ? esc_html__( 'Yes', 'shopglut' ) : esc_html__( 'No', 'shopglut' ); ?></td>
-						<td><?php echo $row['page_url'] ? '<a href="' . esc_url( $row['page_url'] ) . '" target="_blank" rel="noopener">' . esc_html( wp_parse_url( $row['page_url'], PHP_URL_PATH ) ) . '</a>' : '&ndash;'; ?></td>
-						<td><?php echo esc_html( get_date_from_gmt( $row['created_at'], get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) ); ?></td>
-						<td><a class="submitdelete" href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=shopglut_subscribers_delete&id=' . (int) $row['id'] ), 'shopglut_subscribers_delete_' . (int) $row['id'] ) ); ?>" onclick="return confirm('<?php echo esc_js( __( 'Delete this subscriber?', 'shopglut' ) ); ?>')"><?php esc_html_e( 'Delete', 'shopglut' ); ?></a></td>
-					</tr>
-				<?php endforeach; ?>
-				</tbody>
-			</table>
-			<?php
-			$pages = (int) ceil( $total / $per );
-			if ( $pages > 1 ) {
-				echo '<p>' . wp_kses_post(
-					paginate_links(
-						array(
-							'base'    => add_query_arg( 'paged', '%#%', $base ),
-							'current' => $paged,
-							'total'   => $pages,
-						)
-					)
-				) . '</p>';
-			}
-			/* translators: %d: number of subscribers */
-			echo '<p>' . esc_html( sprintf( _n( '%d subscriber', '%d subscribers', $total, 'shopglut' ), $total ) ) . '</p>';
-			?>
-		</div>
-		<?php
+		$cells = array();
+		foreach ( $rows as $row ) {
+			$popup   = ShopGlut_Layouts::get( (int) $row['popup_id'] );
+			$cells[] = array(
+				esc_html( $row['email'] ),
+				esc_html( $row['name'] ),
+				$popup ? esc_html( $popup['name'] ) : '&ndash;',
+				$row['consent'] ? '<span class="sg-ui-tag is-good">' . esc_html__( 'Yes', 'shopglut' ) . '</span>' : '<span class="sg-ui-tag">' . esc_html__( 'No', 'shopglut' ) . '</span>',
+				$row['page_url'] ? '<a href="' . esc_url( $row['page_url'] ) . '" target="_blank" rel="noopener">' . esc_html( (string) wp_parse_url( $row['page_url'], PHP_URL_PATH ) ) . '</a>' : '&ndash;',
+				esc_html( get_date_from_gmt( $row['created_at'], get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) ),
+				'<a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=shopglut_subscribers_delete&id=' . (int) $row['id'] ), 'shopglut_subscribers_delete_' . (int) $row['id'] ) ) . '" onclick="return confirm(\'' . esc_js( __( 'Delete this subscriber?', 'shopglut' ) ) . '\')">' . esc_html__( 'Delete', 'shopglut' ) . '</a>',
+			);
+		}
+		ShopGlut_Screen::open( __( 'Subscribers', 'shopglut' ), __( 'People who subscribed through a ShopGlut subscribe popup.', 'shopglut' ), ShopGlut_Screen::button( wp_nonce_url( admin_url( 'admin-post.php?action=shopglut_subscribers_export' ), 'shopglut_subscribers_export' ), __( 'Export CSV', 'shopglut' ), true ) );
+		/* translators: %d: number of subscribers */
+		ShopGlut_Screen::card( sprintf( _n( '%d subscriber', '%d subscribers', $total, 'shopglut' ), $total ) );
+		echo '<form method="get" class="sg-ui-row"><input type="hidden" name="page" value="' . esc_attr( ShopGlut_Admin::module_slug( 'popups' ) ) . '"><input type="hidden" name="tab" value="subscribers"><input type="search" name="s" aria-label="' . esc_attr__( 'Search', 'shopglut' ) . '" value="' . esc_attr( $search ) . '"> <button class="button">' . esc_html__( 'Search', 'shopglut' ) . '</button></form>';
+		ShopGlut_Screen::table( array( __( 'Email', 'shopglut' ), __( 'Name', 'shopglut' ), __( 'Popup', 'shopglut' ), __( 'Consent', 'shopglut' ), __( 'Page', 'shopglut' ), __( 'Date', 'shopglut' ), '' ), $cells, '' !== $search ? __( 'Nobody matches this search.', 'shopglut' ) : __( 'No subscribers yet.', 'shopglut' ) );
+		$pages = (int) ceil( $total / $per );
+		if ( $pages > 1 ) {
+			$base = ShopGlut_Admin::tab_url( 'popups', 'subscribers', '' !== $search ? array( 's' => rawurlencode( $search ) ) : array() );
+			echo '<div class="sg-ui-pages">' . wp_kses_post( paginate_links( array( 'base' => add_query_arg( 'paged', '%#%', $base ), 'format' => '', 'current' => $paged, 'total' => $pages ) ) ) . '</div>';
+		}
+		ShopGlut_Screen::close();
 	}
 
 	/**
@@ -166,7 +140,7 @@ class ShopGlut_Subscribers_Admin {
 		}
 		global $wpdb;
 		$wpdb->delete( ShopGlut_Popups::table(), array( 'id' => $id ), array( '%d' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		wp_safe_redirect( admin_url( 'admin.php?page=' . self::SLUG ) );
+		wp_safe_redirect( ShopGlut_Admin::tab_url( 'popups', 'subscribers' ) );
 		exit;
 	}
 }

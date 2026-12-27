@@ -27,7 +27,7 @@ $sg_section( __( 'Search box', 'shopglut' ), array(
 	$sg_f( 'switcher', 'replace_form', __( 'Use it for the theme product search form', 'shopglut' ), 1 ),
 	$sg_f( 'switcher', 'theme_boxes', __( 'Live results in the theme\'s own search boxes and search icons', 'shopglut' ), 1 ),
 	$sg_f( 'switcher', 'add_icon', __( 'Add a search icon to a header that has no search', 'shopglut' ), 1, array( 'desc' => __( 'Needs the theme search boxes and icons option above.', 'shopglut' ) ) ),
-	$sg_f( 'text', 'menu_location', __( 'Add to menu locations (IDs, comma separated)', 'shopglut' ), '', array( 'desc' => implode( ', ', array_keys( get_registered_nav_menus() ) ) ) ),
+	$sg_f( 'text', 'menu_location', __( 'Add to menu locations (IDs, comma separated)', 'shopglut' ), '', array( 'desc' => sprintf( /* translators: %s: menu location names */ __( 'Locations of the active theme: %s. Works where the theme shows a WordPress menu there.', 'shopglut' ), get_registered_nav_menus() ? implode( ', ', array_keys( get_registered_nav_menus() ) ) : '–' ) ) ),
 ) );
 
 $sg_section( __( 'What is searched', 'shopglut' ), array(
@@ -110,7 +110,7 @@ $sg_section( __( 'Design', 'shopglut' ), array(
 $sg_section( __( 'Leave out, and reports', 'shopglut' ), array(
 	$sg_f( 'switcher', 'hide_out', __( 'Leave out out-of-stock products', 'shopglut' ), 0 ),
 	$sg_f( 'text', 'exclude_ids', __( 'Leave out these product or page IDs', 'shopglut' ), '' ),
-	$sg_f( 'text', 'exclude_cats', __( 'Leave out these product category IDs', 'shopglut' ), '' ),
+	$sg_f( 'text', 'exclude_cats', __( 'Leave out these product category IDs', 'shopglut' ), '', array( 'desc' => __( 'Their subcategories are left out too.', 'shopglut' ) ) ),
 	$sg_f( 'switcher', 'log', __( 'Count searches for the report (the Search report tab above)', 'shopglut' ), 0, array( 'desc' => __( 'Keeps the words and counts only; nothing about who searched.', 'shopglut' ) ) ),
 	$sg_f( 'switcher', 'analytics', __( 'Send search events to Google Analytics, if the site already loads it', 'shopglut' ), 0 ),
 ) );

@@ -145,6 +145,8 @@
 		function load(url) {
 			screen.classList.add('is-loading');
 			try { scroll = url ? 0 : frame.contentWindow.scrollY; } catch (e) { scroll = 0; }
+			/* before the demo page has opened there is nothing to reload yet */
+			if (!url) { try { if (frame.contentWindow.location.href === 'about:blank') { url = pick.value; } } catch (e) { url = pick.value; } }
 			if (url) { frame.src = url; return; }
 			try { frame.contentWindow.location.reload(); } catch (e) { frame.src = pick.value; }
 		}

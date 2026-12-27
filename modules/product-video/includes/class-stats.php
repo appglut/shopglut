@@ -101,16 +101,17 @@ class ShopGlut_Product_Video_Stats {
 	}
 
 	public function menu() {
-		ShopGlut_Admin::add_page( 'product-video', __( 'Product videos', 'shopglut' ), 'manage_woocommerce', 'sg-videos', array( $this, 'page' ) );
+		ShopGlut_Admin::add_page( 'product-video', __( 'Product videos', 'shopglut' ), 'manage_woocommerce', 'sg-videos', array( $this, 'page' ), 'videos' );
 	}
 
 	public function page() {
 		$tabs = (array) apply_filters( 'shopglut_video_admin_tabs', array( 'videos' => __( 'All videos', 'shopglut' ), 'reports' => __( 'Views and plays', 'shopglut' ), 'maker' => __( 'Make a video', 'shopglut' ) ) );
-		$tab  = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : 'videos'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$tab  = isset( $_GET['view'] ) ? sanitize_key( $_GET['view'] ) : 'videos'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$tab  = isset( $tabs[ $tab ] ) ? $tab : 'videos';
-		echo '<div class="wrap"><h1>' . esc_html__( 'Product videos', 'shopglut' ) . '</h1><nav class="nav-tab-wrapper">';
+		ShopGlut_Screen::open( __( 'Product videos', 'shopglut' ) );
+		echo '<nav class="sg-ui-parts" aria-label="' . esc_attr__( 'Product videos', 'shopglut' ) . '">';
 		foreach ( $tabs as $key => $label ) {
-			echo '<a class="nav-tab' . ( $key === $tab ? ' nav-tab-active' : '' ) . '" href="' . esc_url( admin_url( 'admin.php?page=sg-videos&tab=' . $key ) ) . '">' . esc_html( $label ) . '</a>';
+			echo '<a' . ( $key === $tab ? ' aria-current="page"' : '' ) . ' href="' . esc_url( ShopGlut_Admin::tab_url( 'product-video', 'videos', array( 'view' => $key ) ) ) . '">' . esc_html( $label ) . '</a>';
 		}
 		echo '</nav>';
 		if ( 'reports' === $tab ) {
@@ -120,7 +121,7 @@ class ShopGlut_Product_Video_Stats {
 		} else {
 			do_action( 'shopglut_video_admin_tab_' . $tab );
 		}
-		echo '</div>';
+		ShopGlut_Screen::close();
 	}
 
 	private function listing() {
@@ -139,7 +140,7 @@ class ShopGlut_Product_Video_Stats {
 				),
 			)
 		);
-		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Entry', 'shopglut' ) . '</th><th>' . esc_html__( 'Videos', 'shopglut' ) . '</th></tr></thead><tbody>';
+		$rows = array();
 		foreach ( $query->posts as $post ) {
 			$urls = array();
 			if ( 'product' === $post->post_type && ( $product = wc_get_product( $post->ID ) ) ) {
@@ -152,39 +153,31 @@ class ShopGlut_Product_Video_Stats {
 			// A variation is edited from its parent.
 			$edit = 'product_variation' === $post->post_type ? $post->post_parent : $post->ID;
 			$url  = (string) get_edit_post_link( $edit, 'raw' );
-			echo '<tr><td><a href="' . esc_url( $url ) . '">' . esc_html( get_the_title( $post ) ) . '</a></td><td>' . implode( '<br>', array_map( 'esc_html', array_filter( $urls ) ) ) . '</td></tr>';
+			$rows[] = array( '<a href="' . esc_url( $url ) . '">' . esc_html( get_the_title( $post ) ) . '</a>', implode( '<br>', array_map( 'esc_html', array_filter( $urls ) ) ) );
 		}
-		if ( ! $query->posts ) {
-			echo '<tr><td colspan="2">' . esc_html__( 'No videos yet.', 'shopglut' ) . '</td></tr>';
-		}
-		echo '</tbody></table><div class="tablenav"><div class="tablenav-pages">' . wp_kses_post( (string) paginate_links( array( 'base' => add_query_arg( 'paged', '%#%' ), 'format' => '', 'current' => $paged, 'total' => max( 1, $query->max_num_pages ) ) ) ) . '</div></div>';
+		ShopGlut_Screen::card( __( 'Everything with a video', 'shopglut' ) );
+		ShopGlut_Screen::table( array( __( 'Entry', 'shopglut' ), __( 'Videos', 'shopglut' ) ), $rows, __( 'No videos yet.', 'shopglut' ) );
+		$links = (string) paginate_links( array( 'base' => add_query_arg( 'paged', '%#%' ), 'format' => '', 'current' => $paged, 'total' => max( 1, $query->max_num_pages ) ) );
+		echo $links ? '<div class="sg-ui-pages">' . wp_kses_post( $links ) . '</div>' : '';
 	}
 
 	private function reports() {
 		if ( ! $this->module->opt( 'stats', 0 ) ) {
-			echo '<div class="notice notice-info inline"><p>' . esc_html__( 'Counting is off. Switch it on in the Product Video settings.', 'shopglut' ) . '</p></div>';
+			ShopGlut_Screen::note( __( 'Counting is off. Switch it on in the Product Video settings.', 'shopglut' ), 'info', '<a href="' . esc_url( ShopGlut_Admin::tab_url( 'product-video', 'settings' ) ) . '">' . esc_html__( 'Open Settings', 'shopglut' ) . '</a>' );
 		}
 		/* translators: %d: days. */
-		echo '<p>' . esc_html( sprintf( __( 'Last %d days. A view is a player seen on screen; a play is a visitor starting it.', 'shopglut' ), self::days() ) ) . '</p>';
+		ShopGlut_Screen::card( __( 'Views and plays', 'shopglut' ), sprintf( __( 'Last %d days. A view is a player seen on screen; a play is a visitor starting it.', 'shopglut' ), self::days() ) );
 		$columns = (array) apply_filters( 'shopglut_video_report_columns', array( 'views' => __( 'Views', 'shopglut' ), 'plays' => __( 'Plays', 'shopglut' ) ) );
 		do_action( 'shopglut_video_report_tools' );
-		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'Entry', 'shopglut' ) . '</th><th>' . esc_html__( 'Video', 'shopglut' ) . '</th>';
-		foreach ( $columns as $label ) {
-			echo '<th>' . esc_html( $label ) . '</th>';
-		}
-		echo '</tr></thead><tbody>';
-		$rows = self::report();
-		foreach ( $rows as $row ) {
-			echo '<tr><td>' . esc_html( get_the_title( (int) $row['post_id'] ) ) . '</td><td>' . esc_html( self::address( (int) $row['post_id'], $row['video'] ) ) . '</td>';
+		$rows = array();
+		foreach ( self::report() as $row ) {
+			$cells = array( esc_html( get_the_title( (int) $row['post_id'] ) ), esc_html( self::address( (int) $row['post_id'], $row['video'] ) ) );
 			foreach ( array_keys( $columns ) as $key ) {
-				echo '<td>' . (int) $row[ $key ] . '</td>';
+				$cells[] = (int) $row[ $key ];
 			}
-			echo '</tr>';
+			$rows[] = $cells;
 		}
-		if ( ! $rows ) {
-			echo '<tr><td colspan="' . (int) ( count( $columns ) + 2 ) . '">' . esc_html__( 'Nothing counted yet.', 'shopglut' ) . '</td></tr>';
-		}
-		echo '</tbody></table>';
+		ShopGlut_Screen::table( array_merge( array( __( 'Entry', 'shopglut' ), __( 'Video', 'shopglut' ) ), array_values( $columns ) ), $rows, __( 'Nothing counted yet.', 'shopglut' ), range( 2, count( $columns ) + 1 ) );
 	}
 
 	/** The video address a report key stands for. */

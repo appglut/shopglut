@@ -25,23 +25,25 @@ export default function ModuleHeader({ module, actions = null }) {
   const m = _modules[module] || { title: module };
   const hasAttributes = module === 'product-swatches';
   let tab = _admin.tab === 'settings' || !m.layouts ? 'settings' : 'layouts';
-  if (hasAttributes && _admin.tab !== 'settings') tab = /-templates$/.test(_admin.page) ? 'templates' : 'attributes';
+  if (hasAttributes && _admin.tab !== 'settings') tab = _admin.tab === 'templates' || /-templates$/.test(_admin.page) ? 'templates' : 'attributes';
 
   const screens = m.screens || [];
   if (screens.some((s) => s.key === _admin.tab)) tab = _admin.tab;
   const asTab = (s) => ({ key: s.key, label: s.label, href: s.url });
-  // The module's own list comes first, reports and tools after its templates.
+  // Settings first, then the module's own list, reports and tools after its templates.
   const isMain = (s) => !!m.list_label && s.url === m.url;
 
+  const settingsTab = m.has_settings && !_admin.limited ? [{ key: 'settings', label: __( 'Settings', 'shopglut' ), href: m.settings_url }] : [];
+
   const tabs = applyFilters('shopglut.module.tabs', [
+    ...settingsTab,
     ...(hasAttributes ? [
-      { key: 'attributes', label: __( 'Attributes', 'shopglut' ), href: m.url },
-      { key: 'templates', label: __( 'Templates', 'shopglut' ), href: m.url + '-templates' },
+      { key: 'attributes', label: __( 'Attributes', 'shopglut' ), href: m.module_url + '&tab=attributes' },
+      { key: 'templates', label: __( 'Templates', 'shopglut' ), href: m.module_url + '&tab=templates' },
     ] : []),
     ...screens.filter(isMain).map(asTab),
-    ...(m.layouts && !hasAttributes ? [{ key: 'layouts', label: __( 'Templates', 'shopglut' ), href: m.module_url }] : []),
+    ...(m.layouts && !hasAttributes ? [{ key: 'layouts', label: __( 'Templates', 'shopglut' ), href: m.module_url + '&tab=templates' }] : []),
     ...screens.filter((s) => !isMain(s)).map(asTab),
-    ...(m.has_settings && !_admin.limited ? [{ key: 'settings', label: __( 'Settings', 'shopglut' ), href: m.settings_url }] : []),
   ], { module });
 
   // No title section: only what is needed to move around the module, and nothing at all without it.

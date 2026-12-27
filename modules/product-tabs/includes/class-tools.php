@@ -25,7 +25,7 @@ class ShopGlut_Product_Tabs_Tools {
 	}
 
 	public function menu() {
-		ShopGlut_Admin::add_page( 'product-tabs', __( 'Tab order and tools', 'shopglut' ), 'manage_woocommerce', 'sg-tab-order', array( $this, 'page' ) );
+		ShopGlut_Admin::add_page( 'product-tabs', __( 'Tab order and tools', 'shopglut' ), 'manage_woocommerce', 'sg-tab-order', array( $this, 'page' ), 'tab-order' );
 	}
 
 	/** Standard and saved tabs in their current order: key => array( name, position ). */
@@ -85,20 +85,23 @@ class ShopGlut_Product_Tabs_Tools {
 	public function page() {
 		wp_enqueue_script( 'jquery-ui-sortable' );
 		$action = esc_url( admin_url( 'admin-post.php' ) );
-		echo '<div class="wrap"><h1>' . esc_html__( 'Tab order and tools', 'shopglut' ) . '</h1>';
-		echo '<p>' . esc_html__( 'Drag the tabs into the order you want and save. This order replaces the position settings.', 'shopglut' ) . '</p>';
+		ShopGlut_Screen::open( __( 'Tab order and tools', 'shopglut' ) );
+		ShopGlut_Screen::card( __( 'Order of the tabs', 'shopglut' ), __( 'Drag the tabs into the order you want and save. This order replaces the position settings.', 'shopglut' ) );
 		echo '<form method="post" action="' . $action . '"><input type="hidden" name="action" value="sg_tabs_order">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		wp_nonce_field( 'sg_tabs_order' );
-		echo '<ul id="sg-order" style="max-width:480px">';
+		echo '<ul id="sg-order" class="sg-ui-sort">';
 		foreach ( self::rows() as $key => $row ) {
-			echo '<li style="background:#fff;border:1px solid #c3c4c7;padding:10px;cursor:move"><span class="dashicons dashicons-menu"></span> ' . esc_html( $row[0] ) . '<input type="hidden" name="order[]" value="' . esc_attr( $key ) . '"></li>';
+			echo '<li><span class="dashicons dashicons-menu" aria-hidden="true"></span> ' . esc_html( $row[0] ) . '<input type="hidden" name="order[]" value="' . esc_attr( $key ) . '"></li>';
 		}
-		echo '</ul><p><button class="button button-primary">' . esc_html__( 'Save order', 'shopglut' ) . '</button> <button class="button" name="reset" value="1">' . esc_html__( 'Use the position settings for the standard tabs', 'shopglut' ) . '</button></p></form>';
+		echo '</ul><div class="sg-ui-row"><button class="button button-primary">' . esc_html__( 'Save order', 'shopglut' ) . '</button> <button class="button" name="reset" value="1">' . esc_html__( 'Use the position settings for the standard tabs', 'shopglut' ) . '</button></div></form>';
 		echo '<script>jQuery(function($){$("#sg-order").sortable();});</script>';
-		echo '<h2>' . esc_html__( 'Export and import saved tabs', 'shopglut' ) . '</h2><p><a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=sg_tabs_export' ), 'sg_tabs_export' ) ) . '">' . esc_html__( 'Export saved tabs', 'shopglut' ) . '</a></p>';
+		ShopGlut_Screen::card( __( 'Export saved tabs', 'shopglut' ), __( 'A file with every tab you made.', 'shopglut' ), 'is-half' );
+		echo '<p><a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=sg_tabs_export' ), 'sg_tabs_export' ) ) . '">' . esc_html__( 'Export saved tabs', 'shopglut' ) . '</a></p>';
+		ShopGlut_Screen::card( __( 'Import saved tabs', 'shopglut' ), __( 'Imported tabs are drafts. Category and tag choices match only on the same store.', 'shopglut' ), 'is-half' );
 		echo '<form method="post" enctype="multipart/form-data" action="' . $action . '"><input type="hidden" name="action" value="sg_tabs_import">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		wp_nonce_field( 'sg_tabs_import' );
-		echo '<p><input type="file" name="sg_tabs_file" accept=".json"> <button class="button">' . esc_html__( 'Import', 'shopglut' ) . '</button> ' . esc_html__( 'Imported tabs are drafts. Category and tag choices match only on the same store.', 'shopglut' ) . '</p></form></div>';
+		echo '<p><input type="file" name="sg_tabs_file" accept=".json" aria-label="' . esc_attr__( 'File with tabs', 'shopglut' ) . '"></p><button class="button">' . esc_html__( 'Import', 'shopglut' ) . '</button></form>';
+		ShopGlut_Screen::close();
 	}
 
 	private static function guard( $action ) {
@@ -109,7 +112,7 @@ class ShopGlut_Product_Tabs_Tools {
 	}
 
 	private static function back() {
-		wp_safe_redirect( admin_url( 'admin.php?page=sg-tab-order' ) );
+		wp_safe_redirect( ShopGlut_Admin::tab_url( 'product-tabs', 'tab-order' ) );
 		exit;
 	}
 

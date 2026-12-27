@@ -84,7 +84,7 @@ class ShopGlut_Admin {
 		 *
 		 * @param string[] $pages Page slugs.
 		 */
-		return (array) apply_filters( 'shopglut_plain_admin_pages', array( 'shopglut-subscribers', 'shopglut-wishlist-setup', 'shopglut-wishlist-insights' ) );
+		return (array) apply_filters( 'shopglut_plain_admin_pages', array() );
 	}
 
 	/**
@@ -114,8 +114,9 @@ class ShopGlut_Admin {
 	 */
 	public function hidden_page_title() {
 		$page = $this->page();
-		if ( isset( self::$screens[ $page ] ) ) {
-			$GLOBALS['title'] = self::$screens[ $page ]['label']; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Read by admin-header.php.
+		$key  = '' !== $page ? $this->screen_key() : '';
+		if ( $key ) {
+			$GLOBALS['title'] = self::$screens[ $key ]['label']; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Read by admin-header.php.
 			return;
 		}
 		if ( 'shopglut-layout' === $page ) {
@@ -318,19 +319,88 @@ class ShopGlut_Admin {
 	private static $screens = array();
 
 	/**
-	 * Add a page to a module. It opens under the ShopGlut header as a tab of that module, and is not
-	 * listed in any WordPress menu. Call it on admin_menu.
+	 * Earlier page addresses of the tabs.
+	 *
+	 * @var string[] Page slug => key in $screens.
+	 */
+	private static $aliases = array();
+
+	/**
+	 * Add a page to a module, as a tab of the module's own page. Its page slug goes on working as an
+	 * address: it leads to the tab. Call it on admin_menu.
 	 *
 	 * @param string   $module   Module ID.
 	 * @param string   $label    Tab and page title.
 	 * @param string   $cap      Capability.
 	 * @param string   $slug     Page slug.
 	 * @param callable $callback Prints the page.
+	 * @param string   $tab      Tab name in the address. Default: the page slug without its prefix.
 	 * @return void
 	 */
-	public static function add_page( $module, $label, $cap, $slug, $callback ) {
-		add_submenu_page( '', $label, '', $cap, $slug, $callback );
-		self::add_list( $module, $label, $cap, 'admin.php?page=' . $slug );
+	public static function add_page( $module, $label, $cap, $slug, $callback, $tab = '' ) {
+		$tab = $tab ? $tab : preg_replace( '/^(sg|shopglut)-/', '', $slug );
+		self::add_tab( $module, $label, $cap, $tab, $callback );
+		self::$aliases[ $slug ] = $module . ':' . $tab;
+	}
+
+	/**
+	 * Add a tab to a module's own page: admin.php?page=shopglut-{module}&tab={tab}. Call it on admin_menu.
+	 *
+	 * @param string   $module   Module ID. It needs a page of its own (settings or layouts).
+	 * @param string   $label    Tab and page title.
+	 * @param string   $cap      Capability. People who have only this one can open this tab and not the others.
+	 * @param string   $tab      Tab name in the address.
+	 * @param callable $callback Prints the tab.
+	 * @return void
+	 */
+	public static function add_tab( $module, $label, $cap, $tab, $callback ) {
+		self::$screens[ $module . ':' . $tab ] = array(
+			'module'   => $module,
+			'label'    => $label,
+			'cap'      => $cap,
+			'file'     => 'admin.php?page=' . self::module_slug( $module ) . '&tab=' . $tab,
+			'count'    => 0,
+			'callback' => $callback,
+		);
+	}
+
+	/**
+	 * Address of a tab of a module.
+	 *
+	 * @param string $module Module ID.
+	 * @param string $tab    Tab name.
+	 * @param array  $args   More query args.
+	 * @return string
+	 */
+	public static function tab_url( $module, $tab, $args = array() ) {
+		return self::url( self::module_slug( $module ), array( 'tab' => $tab ) + $args );
+	}
+
+	/**
+	 * Whether a tab of a module is the page that is open.
+	 *
+	 * @param string $module Module ID.
+	 * @param string $tab    Tab name.
+	 * @return bool
+	 */
+	public static function is_tab( $module, $tab ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only reads the address.
+		return isset( $_GET['page'], $_GET['tab'] ) && self::module_slug( $module ) === $_GET['page'] && $tab === $_GET['tab'];
+	}
+
+	/**
+	 * Key of the open tab added with add_tab(), or an empty string.
+	 *
+	 * @return string
+	 */
+	private function tab_key() {
+		$page = $this->page();
+		$tab  = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+		if ( '' === $tab || 0 !== strpos( $page, 'shopglut-' ) ) {
+			return '';
+		}
+		$key = substr( $page, strlen( 'shopglut-' ) ) . ':' . $tab;
+		return isset( self::$screens[ $key ] ) ? $key : '';
 	}
 
 	/**
@@ -347,6 +417,11 @@ class ShopGlut_Admin {
 	public static function add_list( $module, $label, $cap, $file, $count = 0 ) {
 		wp_parse_str( (string) wp_parse_url( $file, PHP_URL_QUERY ), $args );
 		$key = $args['page'] ?? ( $args['taxonomy'] ?? ( $args['comment_type'] ?? ( $args['post_type'] ?? basename( $file, '.php' ) ) ) );
+		if ( isset( self::$aliases[ $key ] ) ) {
+			// A tab that was added as a page: only its count is new.
+			self::$screens[ self::$aliases[ $key ] ]['count'] = (int) $count;
+			return;
+		}
 		self::$screens[ $key ] = array(
 			'module' => $module,
 			'label'  => $label,
@@ -364,7 +439,7 @@ class ShopGlut_Admin {
 	private function screen_key() {
 		$page = $this->page();
 		if ( '' !== $page ) {
-			return isset( self::$screens[ $page ] ) ? $page : '';
+			return isset( self::$screens[ $page ] ) ? $page : $this->tab_key();
 		}
 		$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 		if ( ! $screen ) {
@@ -398,6 +473,24 @@ class ShopGlut_Admin {
 			unset( $args['post_type'] );
 			wp_safe_redirect( add_query_arg( urlencode_deep( $args ), admin_url( 'admin.php' ) ) );
 			exit;
+		}
+		if ( isset( self::$aliases[ $page ] ) && isset( $_SERVER['REQUEST_METHOD'] ) && 'GET' === $_SERVER['REQUEST_METHOD'] ) {
+			$args = map_deep( wp_unslash( $_GET ), 'sanitize_text_field' ); // phpcs:ignore WordPress.Security.NonceVerification
+			if ( isset( $args['tab'] ) ) {
+				// Tabs inside the old page.
+				$args['view'] = $args['tab'];
+			}
+			unset( $args['page'], $args['tab'], $args['post_type'] );
+			wp_safe_redirect( add_query_arg( urlencode_deep( $args ), admin_url( self::$screens[ self::$aliases[ $page ] ]['file'] ) ) );
+			exit;
+		}
+		foreach ( self::$screens as $one ) {
+			$slug = self::module_slug( $one['module'] );
+			if ( isset( $one['callback'] ) && ! current_user_can( self::cap( 'module:' . $one['module'] ) ) && current_user_can( $one['cap'] ) ) {
+				// WordPress has noted the module page as refused for this person: open it, render_module() guards the other tabs.
+				unset( $GLOBALS['_wp_submenu_nopriv'][''][ $slug ] );
+				add_submenu_page( '', $one['label'], '', $one['cap'], $slug, array( $this, 'render_module' ) );
+			}
 		}
 		if ( ! current_user_can( self::cap( 'menu' ) ) ) {
 			$mine = array_filter( self::$screens, static function ( $one ) {
@@ -543,7 +636,7 @@ class ShopGlut_Admin {
 	 * @return string
 	 */
 	public function body_class( $classes ) {
-		return $this->is_shopglut_page() ? $classes . ' shopglut-admin-page' : $classes;
+		return $this->is_shopglut_page() ? $classes . ' shopglut-admin-page' . ( $this->screen_key() && ! $this->tab_key() ? ' sg-list-screen' : '' ) : $classes;
 	}
 
 	/**
@@ -609,7 +702,7 @@ class ShopGlut_Admin {
 			$id = isset( $_GET['layout_id'] ) ? absint( $_GET['layout_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification
 			return $id ? ShopGlut_Panels::layout_panel( $id ) : null;
 		}
-		$module = $this->page_module( $page );
+		$module = $this->tab_key() ? null : $this->page_module( $page );
 		if ( $module && ! $this->module_shows_layouts( $module ) ) {
 			return AppGlut::container( ShopGlut_Panels::module_option( $module->id() ) );
 		}
@@ -642,6 +735,11 @@ class ShopGlut_Admin {
 		}
 		foreach ( $this->entry_css( $entry ) as $css ) {
 			wp_enqueue_style( 'shopglut-' . sanitize_key( pathinfo( $css, PATHINFO_FILENAME ) ), SHOPGLUT_URL . 'resources/' . $css, array(), $this->asset_version( $css ) );
+		}
+
+		if ( $this->screen_key() ) {
+			$css = 'global-assets/css/screens.css';
+			wp_enqueue_style( 'shopglut-screens', SHOPGLUT_URL . $css, array( 'dashicons' ), SHOPGLUT_VERSION . '.' . filemtime( SHOPGLUT_PATH . $css ) );
 		}
 
 		$panel = $this->current_panel();
@@ -784,6 +882,7 @@ class ShopGlut_Admin {
 		$module = $this->page_module( $page );
 		if ( $module ) {
 			$data['module'] = $module->id();
+			$data['tab']    = $this->tab_key() ? 'screen:' . $this->tab_key() : $data['tab'];
 		} elseif ( $this->screen_key() ) {
 			$data['module'] = self::$screens[ $this->screen_key() ]['module'];
 			$data['tab']    = 'screen:' . $this->screen_key();
@@ -869,6 +968,15 @@ class ShopGlut_Admin {
 		$module = $this->page_module( $this->page() );
 		if ( ! $module ) {
 			wp_die( esc_html__( 'Unknown module.', 'shopglut' ) );
+		}
+		$key = $this->tab_key();
+		if ( $key ) {
+			if ( ! current_user_can( self::$screens[ $key ]['cap'] ) ) {
+				wp_die( esc_html__( 'Sorry, you are not allowed to access this page.', 'shopglut' ), 403 );
+			}
+			// The header is already printed by plain_page_header().
+			call_user_func( self::$screens[ $key ]['callback'] );
+			return;
 		}
 		$this->guard( 'module:' . $module->id() );
 		if ( $this->module_shows_layouts( $module ) ) {
