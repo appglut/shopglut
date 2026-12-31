@@ -16,6 +16,8 @@ foreach ( array( 'fields', 'guard', 'forms', 'auth', 'social' ) as $shopglut_fil
  */
 class ShopGlut_Module_Login_Register extends ShopGlut_Module {
 
+	use ShopGlut_Kit_Module;
+
 	/** @var ShopGlut_Login_Forms */
 	public $forms;
 
@@ -35,6 +37,11 @@ class ShopGlut_Module_Login_Register extends ShopGlut_Module {
 			'description'  => __( 'Sign in, register and reset a password in a popup, a side panel or inside any page.', 'shopglut' ),
 			'icon'         => 'faUser',
 			'category'     => 'engagement',
+			'layouts'      => true,
+			'single_design' => true,
+			'wide_cards'   => true,
+			'layout_label' => __( 'Template', 'shopglut' ),
+			'layouts_label' => __( 'Templates', 'shopglut' ),
 			'order'        => 60,
 			'default_on'   => false,
 			'features'     => array(
@@ -43,7 +50,7 @@ class ShopGlut_Module_Login_Register extends ShopGlut_Module {
 				__( 'Your own registration fields: turn on, rename, reorder and add', 'shopglut' ),
 				__( 'Google and Facebook sign-in', 'shopglut' ),
 				__( 'Limited tries, CAPTCHA, spam trap, email confirmation and password rules', 'shopglut' ),
-				__( 'Five designs, account menu and a WordPress login page in your colors', 'shopglut' ),
+				__( '15 free templates, account menu and a WordPress login page in your colors', 'shopglut' ),
 			),
 			'pro_features' => array(
 				__( 'Sign in with an emailed code or link, and a second step for chosen roles', 'shopglut' ),
@@ -51,13 +58,9 @@ class ShopGlut_Module_Login_Register extends ShopGlut_Module {
 				__( 'New accounts wait for your approval', 'shopglut' ),
 				__( 'Registration in steps, fields that depend on each other, checkout fields', 'shopglut' ),
 				__( 'A coupon for registering, put in the cart', 'shopglut' ),
-				__( 'Redirects by role, own login address and five more designs', 'shopglut' ),
+				__( 'Redirects by role, own login address and 20 more templates', 'shopglut' ),
 			),
 		);
-	}
-
-	public function settings_sections() {
-		return $this->schema( $this->dir . 'settings/options.php', 'options' );
 	}
 
 	public function opt( $key, $default = '' ) {
@@ -84,6 +87,7 @@ class ShopGlut_Module_Login_Register extends ShopGlut_Module {
 	}
 
 	public function boot() {
+		$this->kit()->boot();
 		ShopGlut_Login_Guard::init( $this );
 		$this->forms  = new ShopGlut_Login_Forms( $this );
 		$this->auth   = new ShopGlut_Login_Auth( $this );

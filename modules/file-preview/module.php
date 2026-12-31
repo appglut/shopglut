@@ -18,6 +18,8 @@ require_once __DIR__ . '/includes/class-layoutglut.php';
  */
 class ShopGlut_Module_File_Preview extends ShopGlut_Module {
 
+	use ShopGlut_Kit_Module;
+
 	/** @var array Viewer files by product ID. */
 	private $files = array();
 
@@ -34,6 +36,11 @@ class ShopGlut_Module_File_Preview extends ShopGlut_Module {
 			'description' => __( 'Customers look inside a product\'s PDF, Word, Excel, image, video and other files before they buy.', 'shopglut' ),
 			'icon'        => 'faEye',
 			'category'    => 'product',
+			'layouts'      => true,
+			'single_design' => true,
+			'wide_cards'   => true,
+			'layout_label' => __( 'Template', 'shopglut' ),
+			'layouts_label' => __( 'Templates', 'shopglut' ),
 			'order'       => 77,
 			'default_on'  => false,
 			'features'    => array(
@@ -41,12 +48,9 @@ class ShopGlut_Module_File_Preview extends ShopGlut_Module {
 				__( 'In a product tab, under add to cart, or together with the product pictures in one gallery', 'shopglut' ),
 				__( 'Preview button on product cards that opens a popup', 'shopglut' ),
 				__( 'Show only the first pages of a PDF', 'shopglut' ),
+				__( '15 free templates with Preview and Customize, 20 more in Pro', 'shopglut' ),
 			),
 		);
-	}
-
-	public function settings_sections() {
-		return $this->schema( $this->dir . 'settings/options.php', 'options' );
 	}
 
 	public function opt( $key, $default = '' ) {
@@ -62,6 +66,7 @@ class ShopGlut_Module_File_Preview extends ShopGlut_Module {
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			return;
 		}
+		$this->kit()->boot();
 		add_shortcode( 'shopglut_file_preview', array( $this, 'shortcode' ) );
 		add_filter( 'woocommerce_product_tabs', array( $this, 'tab' ), 25 );
 		add_filter( 'shopglut_design_card_actions', array( $this, 'design_card' ), 20, 3 );
@@ -471,6 +476,35 @@ class ShopGlut_Module_File_Preview extends ShopGlut_Module {
 				echo 'button' === $atts['mode'] ? $this->button( $product, sanitize_text_field( $atts['text'] ) ) : $this->section( $product, $args ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in ShopGlut_File_Preview_View.
 			}
 		);
+	}
+
+	/** The file list with sample files, for the template's demo page. */
+	public function demo() {
+		if ( ! wp_script_is( 'sg-file-preview', 'registered' ) ) {
+			$this->register_assets();
+		}
+		$files = array();
+		foreach ( array( array( __( 'Assembly guide', 'shopglut' ), 'pdf', 'pdf', '2 MB' ), array( __( 'Sizes and weights', 'shopglut' ), 'xlsx', 'excel', '48 KB' ), array( __( 'Care instructions', 'shopglut' ), 'docx', 'word', '120 KB' ) ) as $i => $one ) {
+			$files[] = array( 'key' => 'f' . $i, 'label' => $one[0], 'ext' => $one[1], 'group' => $one[2], 'size' => $one[3], 'renderer' => 'image', 'url' => ShopGlut_Kit::sample_image( $i + 1 ), 'open_url' => '' );
+		}
+		// The viewer asks the server for the files of a product: the sample answers by itself.
+		wp_add_inline_script( 'sg-file-preview', 'window.fetch=function(){return Promise.resolve(new Response(' . wp_json_encode( wp_json_encode( array( 'success' => true, 'data' => array( 'product' => array( 'id' => 1 ), 'files' => $files ) ) ), JSON_HEX_TAG | JSON_HEX_AMP ) . '))};', 'before' );
+		wp_enqueue_style( 'sg-file-preview' );
+		wp_enqueue_script( 'sg-file-preview' );
+		$p    = ShopGlut_Kit::sample( 1 );
+		$html = ShopGlut_File_Preview_View::section(
+			$p,
+			$files,
+			array(
+				'look'    => (string) $this->opt( 'list_look', 'classic' ),
+				'mode'    => (string) $this->opt( 'open_mode', 'inline' ),
+				'heading' => (string) $this->opt( 'heading', __( 'Preview files', 'shopglut' ) ),
+				'icons'   => (bool) $this->opt( 'icons', 1 ),
+				'sizes'   => (bool) $this->opt( 'sizes', 1 ),
+			)
+		);
+		$text = (string) $this->opt( 'button_text', __( 'Preview', 'shopglut' ) );
+		return $html . '<h3 style="margin:28px 0 8px;font-size:16px">' . esc_html__( 'Button on product cards', 'shopglut' ) . '</h3>' . ShopGlut_File_Preview_View::button( $p, (string) $this->opt( 'button_look', 'solid' ), $text );
 	}
 }
 

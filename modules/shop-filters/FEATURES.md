@@ -1,7 +1,7 @@
 # Shop Filters: Feature Spec
 
 - **ID**: `shop-filters`
-- **Type**: builder. Each layout is one filter panel (a repeater of filters). Schema: `settings/filter.php`.
+- **Type**: builder. Each layout is one filter panel (a repeater of filters). Customize screen: `frontend/class-shopglut-filters-fields.php`; store settings: `settings/options.php`.
 - **Old code [O]**: `filterglut/src/enhancements/Filters/` (the newer copy; `shopfilter-glut` is older).
 - **Benchmarked against**:
   - HUSKY / WOOF (80k)
@@ -13,24 +13,18 @@ Tags: **[S]** the option exists in the schema · **[N]** new · **[O]** old code
 
 ---
 
-## 0. Known problems to fix first
-- Only **Product Categories** and **Product Tags** are enabled in `$shopglut_shopg_filter_options`.
-  These types are commented out, although their appearance options already exist in the schema:
-  - Price
-  - Rating
-  - Search
-  - Sort by
-  - Author
-  - Status (in stock, out of stock, on sale, discounted, purchased)
-  - Product type
-  - Order direction
-  - Product view
-  - Shipping class
-- The loop that adds **product attributes** (`pa_*`) as filter types is commented out too.
-- For Categories and Tags, only the *checkbox* and *radio* designs are enabled. These are commented out:
-  color-button, dropdown, grid, button, cloud, color, image, tree-view, icon.
-- Per-term colors and images are now stored as `value[term_id]`. The filter markup has to be adapted
-  (already noted in `SHOPGLUT-FREE.md`).
+## 0. How it is built now (2026-12-30)
+- Two tabs. **Templates**: cards with Preview, Customize, Reset and Apply. **Settings**: search engine options,
+  shortcodes, the Pro store options, and links to Filter tools and the Pro report.
+- **15 free templates** (1-7, 25-32) and **20 Pro** (8-24, 33-35, style sheets in ShopGlut Pro). The numbers are in
+  saved layouts: never renumber, a new template gets the next number.
+- **Customize** holds every other option. Filters, colors, place and texts belong to the template. Behavior, choices,
+  search box, product list and CSS are shared by all templates and stay in the module's option.
+- The stored layout keeps its old shape; `ShopGlut_Filters_Fields::to_editor()` and `from_editor()` convert.
+- **Demo page**: the shop address with `?sg_filter_demo=templateN`, for shop managers only. The card pictures in
+  `images/templates/` are shot from it.
+
+The lists below are the plan from before the build; where they differ, this section is right.
 
 ---
 
@@ -217,11 +211,6 @@ Tags: **[S]** the option exists in the schema · **[N]** new · **[O]** old code
 **Decided (2026-10-22):**
 - **Free**: AJAX filtering (the "Select And Ajax Filter" mode), and number pagination of the results.
 - **Pro**: **Load More and infinite scroll** of the filter results, the mobile drawer, chips, SEO URLs and everything in section 4.
-
-To do in code:
-- Remove `loadmore` and `infinite` from the free schema's "Filter Result Pagination" options (`settings/filter.php`).
-- Add them back from Pro through `shopglut_layout_sections`.
-- An existing layout that has Load More or infinite selected falls back to numbers when Pro is inactive.
 
 `pro_features` is updated.
 

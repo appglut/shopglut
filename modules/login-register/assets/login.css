@@ -110,3 +110,18 @@ html.sglr-open{overflow:hidden}
 /* The words beside a long form stay in view. */
 .sglr-dialog--popup .sglr{align-items:stretch}.sglr-dialog--popup .sglr-side{background-attachment:scroll}.sglr-dialog--popup .sglr-side>*{position:sticky;bottom:32px}.sglr-dialog--popup .sglr-side strong{bottom:110px}
 .sglr-dialog--panel .sglr-side{display:none}
+
+/* A template's box: on the forms in a page, on the window in the popup. */
+.sgk.sglr,.sglr-dialog.sgk,.sglr-dialog.sgk .sglr{--_l:var(--k-line,color-mix(in srgb,var(--_i) 18%,transparent));--_f:var(--k-soft,transparent)}
+.sglr.sgk.sgk{padding:0}.sglr-dialog.sgk.sgk{position:fixed;padding:0}.sglr-dialog.sgk .sglr{background:none;color:inherit}
+.sgk .sglr-main{padding:var(--k-pad,32px)}
+@media (max-width:640px){.sgk .sglr-main{padding:var(--k-pad,26px 20px)}}
+.sgk .sglr--tabs .sglr-main:has(.sglr-tabs:not([hidden])),.sgk.sglr--tabs .sglr-main:has(.sglr-tabs:not([hidden])){padding-top:0}
+.sgk .sglr--soft .sglr-field :is(input,select):not(.x):not(.y):not(.z),.sgk.sglr--soft .sglr-field :is(input,select):not(.x):not(.y):not(.z){background-color:var(--k-soft)}
+.sgk :is(.sglr-title,.sglr-side strong){font-family:var(--k-font,var(--head,inherit))}
+.sgk h2.sglr-title.sglr-title{font-size:var(--k-heading,24px)}
+.sgk.sgk .sglr-tabs button{border-radius:0}
+.sglr.sgk:not(.sglr--split){overflow:clip}
+.sgk-notebook .sglr-main.sglr-main{padding-left:44px}
+.sgk .sglr--minimal,.sgk.sglr--minimal{--_f:transparent}
+.sgk .sglr-side,.sgk .sglr-side p{color:#fff}.sgk .sglr-side{box-shadow:inset 0 -200px 90px -70px rgba(0,0,0,.5)}

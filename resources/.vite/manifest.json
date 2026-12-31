@@ -1,45 +1,45 @@
 {
-  "_DesignGrid-C9w6G33H.js": {
-    "file": "chunks/DesignGrid-C9w6G33H.js",
+  "_DesignGrid-CME7YM5_.js": {
+    "file": "chunks/DesignGrid-CME7YM5_.js",
     "name": "DesignGrid",
     "imports": [
       "_vendor-fontawesome-saXMv7I2.js",
       "_vendor-antd-DLcZbXD8.js",
-      "_Root-BIw5TFYx.js",
-      "_OriginalPreview-DHguKEnB.js"
+      "_Root-BozFE9bK.js",
+      "_OriginalPreview-CmWKCxbG.js"
     ]
   },
   "_ModulesPanel-!~{006}~.js": {
     "file": "assets/ModulesPanel.css",
     "src": "_ModulesPanel-!~{006}~.js"
   },
-  "_ModulesPanel-BS4WjIsk.js": {
-    "file": "chunks/ModulesPanel-BS4WjIsk.js",
+  "_ModulesPanel-y_TMYlaX.js": {
+    "file": "chunks/ModulesPanel-y_TMYlaX.js",
     "name": "ModulesPanel",
     "imports": [
       "_vendor-fontawesome-saXMv7I2.js",
       "_vendor-antd-DLcZbXD8.js",
-      "_Root-BIw5TFYx.js"
+      "_Root-BozFE9bK.js"
     ],
     "css": [
       "assets/ModulesPanel.css"
     ]
   },
-  "_OriginalPreview-DHguKEnB.js": {
-    "file": "chunks/OriginalPreview-DHguKEnB.js",
+  "_OriginalPreview-CmWKCxbG.js": {
+    "file": "chunks/OriginalPreview-CmWKCxbG.js",
     "name": "OriginalPreview",
     "imports": [
       "_vendor-fontawesome-saXMv7I2.js",
       "_vendor-antd-DLcZbXD8.js",
-      "_Root-BIw5TFYx.js"
+      "_Root-BozFE9bK.js"
     ]
   },
   "_Root-!~{003}~.js": {
     "file": "assets/Root.css",
     "src": "_Root-!~{003}~.js"
   },
-  "_Root-BIw5TFYx.js": {
-    "file": "chunks/Root-BIw5TFYx.js",
+  "_Root-BozFE9bK.js": {
+    "file": "chunks/Root-BozFE9bK.js",
     "name": "Root",
     "imports": [
       "_vendor-fontawesome-saXMv7I2.js",
@@ -67,10 +67,10 @@
     "isEntry": true,
     "imports": [
       "_vendor-fontawesome-saXMv7I2.js",
-      "_Root-BIw5TFYx.js",
+      "_Root-BozFE9bK.js",
       "_vendor-antd-DLcZbXD8.js",
-      "_DesignGrid-C9w6G33H.js",
-      "_OriginalPreview-DHguKEnB.js"
+      "_DesignGrid-CME7YM5_.js",
+      "_OriginalPreview-CmWKCxbG.js"
     ]
   },
   "assets/src/pages/index-dashboard.jsx": {
@@ -80,7 +80,7 @@
     "isEntry": true,
     "imports": [
       "_vendor-fontawesome-saXMv7I2.js",
-      "_Root-BIw5TFYx.js",
+      "_Root-BozFE9bK.js",
       "_vendor-antd-DLcZbXD8.js"
     ]
   },
@@ -91,10 +91,10 @@
     "isEntry": true,
     "imports": [
       "_vendor-fontawesome-saXMv7I2.js",
-      "_Root-BIw5TFYx.js",
+      "_Root-BozFE9bK.js",
       "_vendor-antd-DLcZbXD8.js",
-      "_DesignGrid-C9w6G33H.js",
-      "_OriginalPreview-DHguKEnB.js"
+      "_DesignGrid-CME7YM5_.js",
+      "_OriginalPreview-CmWKCxbG.js"
     ],
     "css": [
       "assets/layouts.css"
@@ -107,7 +107,7 @@
     "isEntry": true,
     "imports": [
       "_vendor-fontawesome-saXMv7I2.js",
-      "_Root-BIw5TFYx.js",
+      "_Root-BozFE9bK.js",
       "_vendor-antd-DLcZbXD8.js"
     ]
   },
@@ -118,10 +118,10 @@
     "isEntry": true,
     "imports": [
       "_vendor-fontawesome-saXMv7I2.js",
-      "_Root-BIw5TFYx.js",
+      "_Root-BozFE9bK.js",
       "_vendor-antd-DLcZbXD8.js",
-      "_ModulesPanel-BS4WjIsk.js",
-      "_OriginalPreview-DHguKEnB.js"
+      "_ModulesPanel-y_TMYlaX.js",
+      "_OriginalPreview-CmWKCxbG.js"
     ]
   },
   "assets/src/pages/index-templates.jsx": {
@@ -131,9 +131,9 @@
     "isEntry": true,
     "imports": [
       "_vendor-fontawesome-saXMv7I2.js",
-      "_Root-BIw5TFYx.js",
+      "_Root-BozFE9bK.js",
       "_vendor-antd-DLcZbXD8.js",
-      "_ModulesPanel-BS4WjIsk.js"
+      "_ModulesPanel-y_TMYlaX.js"
     ],
     "css": [
       "assets/templates.css"
@@ -146,7 +146,7 @@
     "isEntry": true,
     "imports": [
       "_vendor-fontawesome-saXMv7I2.js",
-      "_Root-BIw5TFYx.js",
+      "_Root-BozFE9bK.js",
       "_vendor-antd-DLcZbXD8.js"
     ]
   }

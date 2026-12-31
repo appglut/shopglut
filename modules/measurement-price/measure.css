@@ -1,0 +1,53 @@
+/* Measurement Price calculator: what every template starts from. --m-c is the main color, --m-on the text on it. */
+.sg-measure{--m-c:var(--acc,var(--accent,#2271b1));--m-on:var(--on-accent,#fff);--m-line:rgba(128,128,128,.35);box-sizing:border-box;width:100%;flex:1 1 100%;margin:0 0 1em;line-height:1.45;text-align:left}
+.sg-measure *{box-sizing:border-box}
+.sg-measure p{margin:0 0 8px}
+.sg-measure .sgm-title{font-weight:700;font-size:1.15em;margin:0 0 12px}
+.sg-measure .sg-measure-help{font-size:.92em;margin-bottom:10px}
+.sg-measure .sgm-f{display:inline-block;margin:0 10px 8px 0;float:none;width:auto;max-width:100%}
+.sg-measure .sgm-in{display:inline-block;position:relative;max-width:100%}
+.sg-measure input[type=number]{width:110px!important;max-width:100%;display:inline-block;margin:0}
+.sg-measure input[type=number],.sg-measure input[type=text],.sg-measure select{min-height:42px;height:auto;padding:8px 12px;font:inherit;line-height:1.3}
+.sg-measure input[type=checkbox],.sg-measure input[type=radio],.sg-measure input[type=range]{accent-color:var(--m-c)}
+.sg-measure input[type=checkbox],.sg-measure input[type=radio]{width:auto;margin:0 4px 0 0}
+.sg-measure .sg-m-slide{display:block;width:100%!important;min-width:140px;margin:6px 0 0;padding:0;border:0;background:none;box-shadow:none}
+.sg-measure button.sg-m-minus,.sg-measure button.sg-m-plus{width:auto!important;min-width:38px;min-height:42px;display:inline-block;padding:6px 10px;margin:0}
+.sg-measure .sgm-step{display:inline-flex;gap:6px;align-items:center;max-width:100%}
+.sg-measure .sgm-step input[type=number]{width:80px!important;text-align:center}
+.sg-measure .sg-m-room{margin:0 0 8px}
+.sg-measure .sg-m-room summary{cursor:pointer;margin-bottom:8px}
+.sg-measure .sg-m-radios{border:0;padding:0;margin:0 0 10px;min-width:0}
+.sg-measure .sg-m-radios legend{font-weight:600;padding:0;margin:0 0 6px;border:0;float:none;width:auto;font-size:inherit}
+.sg-measure .sgm-choice{display:inline-block;margin:0 12px 6px 0}
+.sg-measure .is-cards{display:flex;flex-wrap:wrap;gap:8px}
+.sg-measure .is-cards .sgm-choice{position:relative;margin:0;padding:10px 14px;border:1px solid var(--m-line);border-radius:8px;cursor:pointer}
+.sg-measure .is-cards .sgm-choice input{position:absolute;opacity:0;pointer-events:none}
+.sg-measure .is-cards .sgm-choice:has(input:checked){border-color:var(--m-c);box-shadow:inset 0 0 0 1px var(--m-c)}
+.sg-measure .is-cards .sgm-choice:has(input:focus-visible){outline:2px solid var(--m-c);outline-offset:2px}
+.sg-measure .sgm-sizes{margin:0 0 12px}
+.sg-measure div.sgm-sizes[role=group]{display:flex;flex-wrap:wrap;gap:8px}
+.sg-measure .sgm-sizes button.sg-m-pick{width:auto;min-width:0;margin:0;padding:9px 16px;border:1px solid var(--m-line);border-radius:8px;background:transparent;color:inherit;font:inherit;line-height:1.3;text-transform:none;letter-spacing:0;cursor:pointer}
+.sg-measure .sgm-sizes button.sg-m-pick:hover{border-color:var(--m-c)}
+.sg-measure .sgm-sizes button.sg-m-pick[aria-pressed=true]{border-color:var(--m-c);background:var(--m-c);color:var(--m-on)}
+.sg-measure .sg-measure-lines{margin:0 0 8px;padding:0;list-style:none;font-size:.95em}
+.sg-measure .sg-measure-note:empty,.sg-measure .sg-measure-lines:empty{display:none}
+.sg-measure .sg-measure-total{margin:0}
+.sg-measure .sg-measure-total small{font-size:max(12px,.6em);font-weight:400;opacity:.85}
+.sg-measure.sgm-t0 .sg-measure-total small,.sg-measure.sgm-t1 .sg-measure-total small{font-size:inherit;font-weight:inherit;opacity:1}
+.sg-measure.has-unit-in .sgm-in input{padding-right:42px;appearance:textfield;-moz-appearance:textfield}
+.sg-measure.has-unit-in .sgm-in input::-webkit-inner-spin-button,.sg-measure.has-unit-in .sgm-in input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.sg-measure .sgm-in .sgm-u{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;opacity:.7;font-size:.9em}
+.sg-measure.has-unit-in .sgm-l{display:block;margin:0 0 4px;font-size:.92em}
+.sg-measure.is-stacked .sgm-f{display:block;margin:0 0 10px}
+.sg-measure.is-stacked:not(.sgm-t1) .sgm-in,.sg-measure.is-stacked:not(.sgm-t1) .sgm-in input,.sg-measure.is-stacked:not(.sgm-t1) select{display:block;width:100%!important}
+.sg-measure.is-columns .sgm-fields,.sg-measure.is-columns .sgm-more{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:12px;margin:0 0 14px}
+.sg-measure.is-columns .sgm-f{display:block;margin:0;min-width:0}
+.sg-measure.is-columns .sgm-l{display:block;margin:0 0 4px}
+.sg-measure.is-columns .sgm-in,.sg-measure.is-columns .sgm-in input,.sg-measure.is-columns select{display:block;width:100%!important;max-width:none}
+.sg-measure.is-columns :is(.is-check,.sg-m-radios,.sg-m-room){grid-column:1/-1;margin-bottom:0}
+.sg-measure-pop{width:100%;flex:1 1 100%;margin:0 0 1em}
+.sg-measure-pop .sg-measure-open{float:none}
+.sg-measure-chosen{display:block;clear:both;margin-top:6px;font-weight:600}
+.sg-measure-dialog{border:0;border-radius:12px;padding:30px 24px 20px;width:min(480px,92vw);max-height:90vh;overflow:auto;background:#fff;color:#1f2937;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.sg-measure-dialog::backdrop{background:rgba(12,14,20,.55)}
+.sg-measure-dialog .sg-measure-close{position:absolute;right:8px;top:6px;border:0;background:none;color:inherit;font-size:22px;line-height:1;cursor:pointer;padding:6px 10px;min-width:0;width:auto}

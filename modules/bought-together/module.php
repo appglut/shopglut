@@ -14,6 +14,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class ShopGlut_Module_Bought_Together extends ShopGlut_Module {
 
+	use ShopGlut_Kit_Module;
+
 	public function id() {
 		return 'bought-together';
 	}
@@ -24,11 +26,17 @@ class ShopGlut_Module_Bought_Together extends ShopGlut_Module {
 			'description'  => __( 'Show products often bought with this one and add them all to the cart with one click.', 'shopglut' ),
 			'icon'         => 'faCartShopping',
 			'category'     => 'cart',
+			'layouts'       => true,
+			'single_design' => true,
+			'wide_cards'    => true,
+			'layout_label'  => __( 'Box template', 'shopglut' ),
+			'layouts_label' => __( 'Box templates', 'shopglut' ),
 			'order'        => 115,
 			'features'     => array(
 				__( 'Suggestions by category or tag, or from past orders', 'shopglut' ),
 				__( 'Variable products, quantities, set and per-item discounts', 'shopglut' ),
 				__( 'List, grid or carousel; pop-up after add to cart', 'shopglut' ),
+				__( '15 free templates with Preview and Customize, 20 more in Pro', 'shopglut' ),
 			),
 			'pro_features' => array(
 				__( 'Bigger discount for bigger sets', 'shopglut' ),
@@ -36,10 +44,6 @@ class ShopGlut_Module_Bought_Together extends ShopGlut_Module {
 				__( 'Report: views, adds, sales and best pairs', 'shopglut' ),
 			),
 		);
-	}
-
-	public function settings_sections() {
-		return $this->schema( $this->dir . 'settings/options.php', 'options' );
 	}
 
 	public function opt( $key, $default = '' ) {
@@ -59,6 +63,7 @@ class ShopGlut_Module_Bought_Together extends ShopGlut_Module {
 	}
 
 	public function boot() {
+		$this->kit()->boot();
 		add_shortcode( 'shopglut_bought_together', array( $this, 'shortcode' ) );
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			return;

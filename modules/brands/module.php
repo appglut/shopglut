@@ -5,6 +5,9 @@
  * WooCommerce 9.6+ has its own product_brand taxonomy; ShopGlut uses it, and only registers the same
  * taxonomy on older WooCommerce versions.
  *
+ * The module has two tabs. Templates: a look for the brands, and in its Customize screen every option of how and
+ * where brands show. Settings: what belongs to the store, with the way to the list of brands.
+ *
  * @package ShopGlut
  */
 
@@ -27,14 +30,23 @@ class ShopGlut_Module_Brands extends ShopGlut_Module {
 			'description'  => __( 'Product brands with logos on product pages, shop cards, brand pages and a brands grid.', 'shopglut' ),
 			'icon'         => 'faStore',
 			'category'     => 'product',
-			'main_screen'  => self::TAX,
 			'order'        => 75,
+			'layouts'       => true,
+			'single_design' => true,
+			'template_url'  => true,
+			'wide_cards'    => true,
+			'layout_label'  => __( 'Brand template', 'shopglut' ),
+			'layouts_label' => __( 'Brand templates', 'shopglut' ),
 			'features'     => array(
 				__( 'Uses WooCommerce brands (adds them on older WooCommerce)', 'shopglut' ),
+				__( '14 ready templates or the look of your theme, with a live demo while you edit', 'shopglut' ),
 				__( 'Logo or name on product pages and shop cards, at the place you choose', 'shopglut' ),
 				__( 'Brand banner and website, brand tab, brand search data', 'shopglut' ),
 				__( 'Grid, carousel, A–Z list and brand product shortcodes, and a widget', 'shopglut' ),
 				__( 'Bring brands over from other brand plugins', 'shopglut' ),
+			),
+			'pro_features'  => array(
+				__( '20 more templates: gradient, glass, neon, ribbon, ticket, hexagon and others', 'shopglut' ),
 			),
 		);
 	}
@@ -43,7 +55,31 @@ class ShopGlut_Module_Brands extends ShopGlut_Module {
 		return $this->schema( $this->dir . 'settings/options.php', 'options' );
 	}
 
-	private function opt( $key, $default ) {
+	/** The templates. The Preview button shows each one on a page of the shop; a Pro one without Pro its picture. */
+	public function templates() {
+		require_once $this->dir . 'includes/class-templates.php';
+		require_once $this->dir . 'includes/class-preview.php';
+		$out  = array();
+		$defs = ShopGlut_Brands_Templates::defs();
+		foreach ( ShopGlut_Brands_Templates::names() as $n => $name ) {
+			$out[ 'template' . $n ] = array(
+				'title'       => $name[0],
+				'description' => $name[1],
+				'image'       => $this->url . 'images/templates/template' . $n . '.webp?v=1',
+				'pro'         => $n > ShopGlut_Brands_Templates::FREE,
+				'preview'     => ! $n || isset( $defs[ $n ] ) ? ShopGlut_Brands_Preview::url( 'template' . $n ) : '',
+			);
+		}
+		return $out;
+	}
+
+	/** The Customize screen. */
+	public function layout_sections( $template, $layout ) {
+		return ShopGlut_Brands_Fields::sections( $layout );
+	}
+
+	/** A setting of the module. */
+	public function opt( $key, $default ) {
 		return shopglut_get_module_setting( 'brands', $key, $default );
 	}
 
@@ -86,14 +122,24 @@ class ShopGlut_Module_Brands extends ShopGlut_Module {
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			return;
 		}
-		require_once $this->dir . 'includes/class-extras.php';
+		foreach ( array( 'templates', 'fields', 'preview', 'extras' ) as $file ) {
+			require_once $this->dir . 'includes/class-' . $file . '.php';
+		}
+		ShopGlut_Brands_Templates::init();
+		new ShopGlut_Brands_Preview( $this );
 		new ShopGlut_Brands_Extras( $this );
 		add_action( 'init', array( $this, 'register' ), 20 );
 		add_shortcode( 'shopglut_brands', array( $this, 'grid' ) );
 		add_shortcode( 'shopglut_brand_list', array( $this, 'az_list' ) );
 		add_shortcode( 'shopglut_brand_products', array( $this, 'brand_products' ) );
 		add_shortcode( 'shopglut_product_brand', array( $this, 'product_brand_shortcode' ) );
-		add_action( 'widgets_init', array( $this, 'widget' ) );
+		// The loader may boot modules after WordPress has set up its widgets.
+		if ( did_action( 'widgets_init' ) ) {
+			$this->widget();
+			$GLOBALS['wp_widget_factory']->widgets['ShopGlut_Brands_Widget']->_register();
+		} else {
+			add_action( 'widgets_init', array( $this, 'widget' ) );
+		}
 		if ( is_admin() ) {
 			require_once $this->dir . 'includes/class-admin.php';
 			new ShopGlut_Brands_Admin( $this );
@@ -298,7 +344,8 @@ class ShopGlut_Module_Brands extends ShopGlut_Module {
 	 */
 	public function brands( $product_id ) {
 		$terms = taxonomy_exists( $this->tax() ) ? get_the_terms( $product_id, $this->tax() ) : array();
-		return is_array( $terms ) ? $terms : array();
+		$terms = is_array( $terms ) ? $terms : array();
+		return ShopGlut_Brands_Preview::wants_samples( $terms ) ? array_slice( ShopGlut_Brands_Preview::samples( $this->tax() ), $product_id % 4, 1 ) : $terms;
 	}
 
 	/**
@@ -310,6 +357,10 @@ class ShopGlut_Module_Brands extends ShopGlut_Module {
 	 * @return string
 	 */
 	public function logo( $term, $size = 'medium', $fallback = false ) {
+		$sample = ShopGlut_Brands_Preview::sample_logo( $term->term_id );
+		if ( $sample ) {
+			return $sample;
+		}
 		$id = (int) get_term_meta( $term->term_id, 'thumbnail_id', true );
 		if ( $id ) {
 			return (string) wp_get_attachment_image_url( $id, $size );
@@ -453,15 +504,32 @@ class ShopGlut_Module_Brands extends ShopGlut_Module {
 			'priority' => 25,
 			'callback' => function () use ( $terms ) {
 				foreach ( $terms as $term ) {
-					$logo = $this->logo( $term, 'medium', true );
-					echo '<div class="sg-brand-about"><h3>' . esc_html( $term->name ) . '</h3>' . ( $logo ? '<img src="' . esc_url( $logo ) . '" alt="">' : '' ) . wp_kses_post( wpautop( $term->description ) );
-					$link = get_term_link( $term );
-					/* translators: %s: brand name. */
-					echo is_wp_error( $link ) ? '</div>' : '<p><a href="' . esc_url( $link ) . '">' . esc_html( sprintf( __( 'More from %s', 'shopglut' ), $term->name ) ) . '</a></p></div>';
+					echo $this->about( $term ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- about() escapes.
 				}
 			},
 		);
 		return $tabs;
+	}
+
+	/**
+	 * Name, logo and description of a brand, for the brand tab.
+	 *
+	 * @param WP_Term $term Brand.
+	 * @return string
+	 */
+	public function about( $term ) {
+		$logo = $this->logo( $term, 'medium', true );
+		$link = get_term_link( $term );
+		return '<div class="sg-brand-about"><h3>' . esc_html( $term->name ) . '</h3>' . ( $logo ? '<img src="' . esc_url( $logo ) . '" alt="">' : '' ) . wp_kses_post( wpautop( $term->description ) )
+			/* translators: %s: brand name. */
+			. ( is_wp_error( $link ) ? '' : '<p><a href="' . esc_url( $link ) . '">' . esc_html( sprintf( __( 'More from %s', 'shopglut' ), $term->name ) ) . '</a></p>' ) . '</div>';
+	}
+
+	/** The store's page with all brands: the one chosen in the settings, else the one ShopGlut made. 0: none. */
+	public function brands_page() {
+		$page = (int) $this->opt( 'brands_page', 0 );
+		$page = $page ? $page : (int) get_option( 'sg_brands_page_id' );
+		return $page && 'publish' === get_post_status( $page ) ? $page : 0;
 	}
 
 	/**
@@ -517,6 +585,16 @@ class ShopGlut_Module_Brands extends ShopGlut_Module {
 	 * @return WP_Term[]
 	 */
 	public function terms( $atts = array() ) {
+		$terms = $this->find_terms( $atts );
+		if ( ShopGlut_Brands_Preview::wants_samples( $terms ) ) {
+			$terms = ShopGlut_Brands_Preview::samples( $this->tax() );
+			$terms = empty( $atts['limit'] ) ? $terms : array_slice( $terms, 0, absint( $atts['limit'] ) );
+		}
+		return $terms;
+	}
+
+	/** Brands of the store for a list; terms() explains $atts. */
+	private function find_terms( $atts ) {
 		$tax = $this->tax();
 		if ( ! taxonomy_exists( $tax ) ) {
 			return array();
@@ -810,8 +888,10 @@ class ShopGlut_Module_Brands extends ShopGlut_Module {
 		$align = (string) $this->opt( 'logo_align', 'left' );
 		$css   = '.sg-brand img{max-height:' . $size . 'px;object-fit:' . $fit . ( $width ? ';width:' . $width . 'px;height:' . $size . 'px' : '' ) . '}';
 		if ( 'center' === $align || 'right' === $align ) {
-			$css .= '.sg-brand{text-align:' . $align . '}';
+			$css .= '.sg-brand{justify-content:' . ( 'right' === $align ? 'flex-end' : 'center' ) . '}';
 		}
+		$layout = ShopGlut_Brands_Templates::layout();
+		$css   .= $layout ? ShopGlut_Brands_Templates::css( $layout, $size ) : '';
 		if ( $this->opt( 'grayscale', 0 ) ) {
 			$css .= '.sg-brands img,.sg-brand img,.sg-brand-loop img{filter:grayscale(1);transition:filter .2s}a:hover img,a:focus img,.sg-brand-go:hover img{filter:none}';
 		}

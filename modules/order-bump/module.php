@@ -14,6 +14,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class ShopGlut_Module_Order_Bump extends ShopGlut_Module {
 
+	use ShopGlut_Kit_Module;
+
 	const POST_TYPE = 'sg_order_bump';
 	const META      = '_sg_bump_data';
 
@@ -41,6 +43,11 @@ class ShopGlut_Module_Order_Bump extends ShopGlut_Module {
 			'description'  => __( 'A one-click "add this to my order" offer on the checkout, with an optional checkout-only discount.', 'shopglut' ),
 			'icon'         => 'faCartShopping',
 			'category'     => 'cart',
+			'layouts'       => true,
+			'single_design' => true,
+			'wide_cards'    => true,
+			'layout_label'  => __( 'Offer template', 'shopglut' ),
+			'layouts_label' => __( 'Offer templates', 'shopglut' ),
 			'post_type'   => self::POST_TYPE,
 			'items_label' => __( 'Order bumps', 'shopglut' ),
 			'order'        => 116,
@@ -49,6 +56,7 @@ class ShopGlut_Module_Order_Bump extends ShopGlut_Module {
 				__( 'Classic and block checkout, eight places or a pop-up', 'shopglut' ),
 				__( 'Variable products, quantity, percent, amount, fixed or free', 'shopglut' ),
 				__( 'Rules by cart, coupon, role and date; limits and figures', 'shopglut' ),
+				__( '15 free templates with Preview and Customize, 20 more in Pro', 'shopglut' ),
 			),
 			'pro_features' => array(
 				__( 'A/B tests and automatic offer products', 'shopglut' ),
@@ -56,10 +64,6 @@ class ShopGlut_Module_Order_Bump extends ShopGlut_Module {
 				__( 'Pre-ticked offers and a daily report', 'shopglut' ),
 			),
 		);
-	}
-
-	public function settings_sections() {
-		return $this->schema( $this->dir . 'settings/options.php', 'options' );
 	}
 
 	public function opt( $key, $default = '' ) {
@@ -75,6 +79,7 @@ class ShopGlut_Module_Order_Bump extends ShopGlut_Module {
 	public $checkout;
 
 	public function boot() {
+		$this->kit()->boot();
 		// The offer's ID on order lines is for the store's figures, not for reading on the order screen.
 		add_filter(
 			'woocommerce_hidden_order_itemmeta',
@@ -129,7 +134,7 @@ class ShopGlut_Module_Order_Bump extends ShopGlut_Module {
 			'title'         => sanitize_text_field( (string) ( $raw['title'] ?? '' ) ),
 			'text'          => sanitize_textarea_field( (string) ( $raw['text'] ?? '' ) ),
 			'image'         => esc_url_raw( (string) ( $raw['image'] ?? '' ) ),
-			'design'        => $one( $raw['design'] ?? '', array( '', 'dashed', 'card', 'minimal', 'banner' ), '' ),
+			'design'        => $one( $raw['design'] ?? '', array( '', 'dashed', 'card', 'minimal', 'banner', 'picture', 'compact', 'button' ), '' ),
 			'position'      => $one( $raw['position'] ?? '', array_merge( array( '' ), array_keys( self::PLACES ) ), '' ),
 			'replace'       => empty( $raw['replace'] ) ? 0 : 1,
 			'min_total'     => $number( $raw['min_total'] ?? 0 ),

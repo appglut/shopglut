@@ -101,6 +101,12 @@ class ShopGlut_Bought_Together_Box {
 			return;
 		}
 		$items = $m->suggestions( $product );
+		$this->box( $product, $items );
+	}
+
+	/** The box with these products. */
+	public function box( $product, $items ) {
+		$m = $this->m;
 		if ( ! $items || count( $items ) < (int) $m->opt( 'min_items', 1 ) ) {
 			return;
 		}
@@ -110,13 +116,15 @@ class ShopGlut_Bought_Together_Box {
 		$discount = $m->discount_of( $product, count( $items ) );
 		$cuts     = $m->item_cuts( $product );
 		$layout   = (string) $m->opt( 'layout', 'list' );
-		$layout   = in_array( $layout, array( 'grid', 'carousel', 'compact' ), true ) ? $layout : 'list';
+		$layout   = in_array( $layout, array( 'grid', 'carousel', 'compact', 'split', 'table' ), true ) ? $layout : 'list';
 		$images   = (bool) $m->opt( 'show_thumbnail', 1 );
 		$badges   = (bool) $m->opt( 'badge', 0 );
 		$need     = (int) $m->opt( 'discount_min', 0 );
 		$need     = $need > 1 ? min( $need, count( $items ) ) : count( $items );
 
-		echo '<section class="sg-fbt sg-fbt-' . esc_attr( $layout ) . '"><h2>' . esc_html( $m->title_of( $product ) ) . '</h2>';
+		$wide = in_array( $layout, array( 'grid', 'carousel' ), true );
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- box() escapes the attributes it returns.
+		echo '<section ' . ShopGlut_Kit::box( 'bought-together', 'sg-fbt sg-fbt-' . $layout ) . '><h2>' . esc_html( $m->title_of( $product ) ) . '</h2>';
 		$above = (string) $product->get_meta( '_sg_fbt_text' );
 		$above = '' !== $above ? $above : trim( (string) $m->opt( 'text_above', '' ) );
 		if ( '' !== $above ) {
@@ -141,7 +149,7 @@ class ShopGlut_Bought_Together_Box {
 			$field    = 'sg-fbt-' . $this->n . '-' . $id;
 			echo '<li data-id="' . (int) $id . '"><input type="checkbox" id="' . esc_attr( $field ) . '" name="sg_fbt[]" value="' . esc_attr( $id ) . '" data-price="' . esc_attr( $price ) . '" data-main="' . ( $i ? '0' : '1' ) . '"' . ( $cut ? ' data-cut="' . esc_attr( wp_json_encode( $cut ) ) . '"' : '' ) . ( ( 0 === $i || $checked ) ? ' checked' : '' ) . '>';
 			if ( $images && ( 'list' !== $layout || ! $m->opt( 'images_row', 1 ) || $m->opt( 'list_thumbnail', 1 ) ) ) {
-				echo '<label class="sg-fbt-thumb" for="' . esc_attr( $field ) . '">' . wp_kses_post( $p->get_image( 'list' === $layout || 'compact' === $layout ? 'thumbnail' : 'woocommerce_thumbnail' ) ) . ( $badges ? self::badge( $cut ) : '' ) . '</label>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- badge() escapes.
+				echo '<label class="sg-fbt-thumb" for="' . esc_attr( $field ) . '">' . wp_kses_post( $p->get_image( $wide ? 'woocommerce_thumbnail' : 'thumbnail' ) ) . ( $badges ? self::badge( $cut ) : '' ) . '</label>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- badge() escapes.
 			}
 			echo '<span class="sg-fbt-name">';
 			if ( 0 === $i && $m->opt( 'show_this_item', 1 ) ) {
@@ -238,7 +246,7 @@ class ShopGlut_Bought_Together_Box {
 		if ( did_action( 'woocommerce_add_to_cart' ) && ! wp_doing_ajax() && isset( $_REQUEST['add-to-cart'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 			$body = $this->popup_body( wc_get_product( absint( wp_unslash( $_REQUEST['add-to-cart'] ) ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		}
-		echo '<div class="sg-fbt-pop" hidden role="dialog" aria-modal="true"><div class="sg-fbt-pop-box"><button type="button" class="sg-fbt-pop-close" aria-label="' . esc_attr__( 'Close', 'shopglut' ) . '">&times;</button><div class="sg-fbt-pop-body">' . $body . '</div></div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
+		echo '<div class="sg-fbt-pop" hidden role="dialog" aria-modal="true"><div ' . ShopGlut_Kit::box( 'bought-together', 'sg-fbt-pop-box' ) . '><button type="button" class="sg-fbt-pop-close" aria-label="' . esc_attr__( 'Close', 'shopglut' ) . '">&times;</button><div class="sg-fbt-pop-body">' . $body . '</div></div></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built from escaped parts.
 	}
 
 	public function popup_ajax() {

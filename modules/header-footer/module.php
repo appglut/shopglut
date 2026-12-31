@@ -21,6 +21,9 @@ class ShopGlut_Module_Header_Footer extends ShopGlut_Module {
 	/** @var ShopGlut_Site_Render */
 	public $render;
 
+	/** @var ShopGlut_Site_Templates|null */
+	private $store;
+
 	public function id() {
 		return 'header-footer';
 	}
@@ -33,9 +36,12 @@ class ShopGlut_Module_Header_Footer extends ShopGlut_Module {
 			'category'     => 'builders',
 			'order'        => 65,
 			'default_on'   => false,
+			'layouts'      => true,
+			'wide_cards'   => true,
 			'post_type'    => ShopGlut_Site_Parts::POST_TYPE,
 			'items_label'  => __( 'Headers & footers', 'shopglut' ),
 			'features'     => array(
+				__( '15 ready templates: headers, footers, sections above the footer and phone bars', 'shopglut' ),
 				__( 'Drag and drop headers and footers with a live preview, no page builder needed', 'shopglut' ),
 				__( 'Works with classic and block themes, and keeps the colors of your ShopGlut theme', 'shopglut' ),
 				__( 'Logo, menus, product search, account, wishlist, compare, cart, free delivery bar and more', 'shopglut' ),
@@ -48,9 +54,23 @@ class ShopGlut_Module_Header_Footer extends ShopGlut_Module {
 				__( 'Another header when sticky, with its own logo', 'shopglut' ),
 				__( 'Show by customer role, country, category and date', 'shopglut' ),
 				__( 'All-categories menu with pictures and products', 'shopglut' ),
-				__( 'Ten more header and footer designs', 'shopglut' ),
+				__( '20 more templates, also for the checkout, a mega menu and the phone bar', 'shopglut' ),
 			),
 		);
+	}
+
+	/** The ready designs and what is saved from them. */
+	public function template_store() {
+		if ( ! $this->store ) {
+			require_once $this->dir . 'includes/class-templates.php';
+			$this->store = new ShopGlut_Site_Templates( $this );
+		}
+		return $this->store;
+	}
+
+	/** @return array */
+	public function templates() {
+		return $this->template_store()->templates();
 	}
 
 	public function settings_sections() {
@@ -65,11 +85,13 @@ class ShopGlut_Module_Header_Footer extends ShopGlut_Module {
 		add_action( 'init', array( $this, 'register_type' ) );
 		$this->render = new ShopGlut_Site_Render( $this );
 		if ( is_admin() ) {
-			require_once $this->dir . 'includes/class-starters.php';
+			$this->template_store();
 			require_once $this->dir . 'includes/class-builder.php';
 			require_once $this->dir . 'includes/class-menus-screen.php';
 			new ShopGlut_Site_Builder( $this );
 			new ShopGlut_Site_Menus_Screen( $this );
+		} elseif ( isset( $_GET['sghf_design'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the preview page checks the user.
+			$this->template_store();
 		}
 	}
 

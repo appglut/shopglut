@@ -33,7 +33,7 @@
 		return parseInt( value, 10 ) || 0;
 	}
 	function select( props, key, label, choices ) {
-		var options = [ { value: '', label: __( 'As in the settings', 'shopglut' ) } ].concat( Object.keys( choices || {} ).map( function ( value ) {
+		var options = [ { value: '', label: __( 'As in the template', 'shopglut' ) } ].concat( Object.keys( choices || {} ).map( function ( value ) {
 			return { value: value, label: choices[ value ] };
 		} ) );
 		return el( wp.components.SelectControl, { key: key, label: label, value: props.attributes[ key ] || '', options: options, onChange: function ( value ) {

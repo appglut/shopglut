@@ -38,3 +38,13 @@
 - [x] 12-09 second round: admin name, quick place, sample-table button, dashicon names, Gutenberg block, Elementor widget, HPOS, and in Pro Google fonts and spinner.
 - [ ] Browser tests still open (see that file, section 4).
 - [x] 27 tab designs (10 Free, 17 Pro) with one settings form that works on all; Pro: per product / category / tag. See `shopglut-product-tabs-module.md` section 3b.
+
+## Admin screens (since 2026-12-30)
+Two tabs only: **Settings** (one tab per variation, import / export; Pro: product search, contact email) and **Templates**.
+Everything else is in **Customize** of a template, beside a live demo of a product page:
+- **Tabs:** one drag list for the whole store: WooCommerce's tabs, tabs of other plugins and modules, own tabs. The same list in every template (`includes/class-list.php`).
+- **Colors, sizes and icons / Behavior and phones / Content / Custom CSS:** saved per template (`includes/class-fields.php`).
+- **Theme tabs** (`template0`) keeps the theme's look and adds order, colors and behavior.
+Older notes about "Products > Product Tabs" and "Tab order and tools" are out of date: those addresses lead to Templates.
+Settings of 2.8.0 and earlier are moved once by `settings/upgrade.php` (option `shopglut_tabs_moved`).
+Pro adds its options through `shopglut_product_tabs_design_sections`, `shopglut_product_tab_row_panels`, `shopglut_product_tab_row`, `shopglut_product_tab_row_meta` and `shopglut_product_tab_starters`.

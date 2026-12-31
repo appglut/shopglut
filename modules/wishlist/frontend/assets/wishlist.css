@@ -47,6 +47,8 @@ a:not(.shopglut-wl-counter) :has(> .shopglut-wl-count[hidden]) { display: none !
 
 /* Wishlist page */
 .shopglut-wl-page { margin: 20px 0; }
+/* In a narrow column (account page, menu at the side) a wide table scrolls by itself, not the page. */
+.shopglut-wl-page.is-table { position: relative; max-width: 100%; overflow-x: auto; }
 .shopglut-wl-table { width: 100%; border-collapse: collapse; }
 .shopglut-wl-table th { background: var(--sgwl-th-bg); color: var(--sgwl-th-color); text-align: left; padding: 12px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; }
 .shopglut-wl-table td { padding: 12px; border-bottom: 1px solid #e5e7eb; vertical-align: middle; }

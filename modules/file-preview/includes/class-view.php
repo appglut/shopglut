@@ -20,6 +20,8 @@ class ShopGlut_File_Preview_View {
 			'pills'   => array( __( 'Pill buttons', 'shopglut' ), 'buttons', '' ),
 			'hero'    => array( __( 'Viewer first, files under it', 'shopglut' ), 'buttons', 'inline' ),
 			'sidebar' => array( __( 'Files on the left, viewer on the right', 'shopglut' ), 'list', 'inline' ),
+			'lines'   => array( __( 'Lines between the files', 'shopglut' ), 'list', '' ),
+			'tiles'   => array( __( 'Tiles with large icons', 'shopglut' ), 'grid', '' ),
 		);
 	}
 
@@ -75,7 +77,7 @@ class ShopGlut_File_Preview_View {
 				. '<span class="sgfp-file-main"><span class="sgfp-file-label">' . esc_html( $file['label'] ) . '</span><span class="sgfp-file-meta">' . esc_html( self::meta( $file, $args['sizes'] ) ) . '</span></span>'
 				. '<span class="sgfp-file-action">' . esc_html__( 'Preview', 'shopglut' ) . '</span></button></li>';
 		}
-		return '<div class="sgfp sgfp-section sgfp-tpl-' . esc_attr( $id ) . ' sgfp-layout-' . esc_attr( $look[1] ) . ' sgfp-mode-' . esc_attr( $mode ) . '" data-sgfp-product="' . (int) $product->get_id() . '" data-mode="' . esc_attr( $mode ) . '">'
+		return '<div ' . ShopGlut_Kit::box( 'file-preview', 'sgfp sgfp-section sgfp-tpl-' . $id . ' sgfp-layout-' . $look[1] . ' sgfp-mode-' . $mode ) . ' data-sgfp-product="' . (int) $product->get_id() . '" data-mode="' . esc_attr( $mode ) . '">'
 			. ( '' !== $args['heading'] ? '<h3 class="sgfp-heading">' . esc_html( $args['heading'] ) . '</h3>' : '' )
 			. '<ul class="sgfp-files" role="list">' . $items . '</ul>'
 			. ( 'inline' === $mode ? '<div class="sgfp-stage" hidden></div>' : '' ) . '</div>';
@@ -118,7 +120,7 @@ class ShopGlut_File_Preview_View {
 		foreach ( array_slice( $exts, 0, 4, true ) as $ext => $group ) {
 			$badges .= '<span class="sgfp-chip sgfp-chip-' . esc_attr( $group ) . '">' . esc_html( $ext ) . '</span>';
 		}
-		return '<div class="sgfp sgfp-section sgfp-gallery sgfp-gtpl-' . esc_attr( $look ) . '" data-sgfp-product="' . (int) $product->get_id() . '" data-mode="inline">'
+		return '<div ' . ShopGlut_Kit::box( 'file-preview', 'sgfp sgfp-section sgfp-gallery sgfp-gtpl-' . $look ) . ' data-sgfp-product="' . (int) $product->get_id() . '" data-mode="inline">'
 			. '<div class="sgfp-g-badges" aria-hidden="true">' . $badges . '</div><div class="sgfp-stage"></div>'
 			. '<div class="sgfp-g-caption"><b class="sgfp-g-title"></b><span class="sgfp-g-meta"></span></div>'
 			. '<div class="sgfp-g-actions"><button type="button" class="sgfp-g-act" data-act="full">' . esc_html__( 'Full screen', 'shopglut' ) . '</button><button type="button" class="sgfp-g-act" data-act="open">' . esc_html__( 'Open in new tab', 'shopglut' ) . '</button></div>'

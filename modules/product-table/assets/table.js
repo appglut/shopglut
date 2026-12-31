@@ -233,6 +233,10 @@
 				say( sgPtable.options, true );
 				return;
 			}
+			if ( sgPtable.demo ) {
+				say( sgPtable.demo );
+				return;
+			}
 			form.classList.add( 'is-busy' );
 			say( '' );
 			$.post( sgPtable.add, { nonce: form.querySelector( '[name=sg_ptable_nonce]' ).value, items: JSON.stringify( items ) } ).done( function ( r ) {

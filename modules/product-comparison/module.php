@@ -13,6 +13,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class ShopGlut_Module_Product_Comparison extends ShopGlut_Module {
 
+	use ShopGlut_Kit_Module;
+
 	/** Most products in one comparison. */
 	const MAX = 4;
 
@@ -26,12 +28,17 @@ class ShopGlut_Module_Product_Comparison extends ShopGlut_Module {
 			'description' => __( 'A floating compare bar and a side-by-side table with add to cart.', 'shopglut' ),
 			'icon'        => 'faScaleBalanced',
 			'category'    => 'engagement',
+			'layouts'       => true,
+			'single_design' => true,
+			'wide_cards'    => true,
+			'layout_label'  => __( 'Table template', 'shopglut' ),
+			'layouts_label' => __( 'Table templates', 'shopglut' ),
 			'order'       => 110,
 			'pro_features' => array(
-				__( '10 more templates', 'shopglut' ),
+				__( '20 more templates', 'shopglut' ),
 			),
 			'features'    => array(
-				__( '10 free table templates', 'shopglut' ),
+				__( '15 free templates with Preview and Customize', 'shopglut' ),
 				__( 'Price, rating, stock, SKU and attributes of up to 4 products', 'shopglut' ),
 				__( 'On standard shop and product pages, on page designs, and as a page by shortcode', 'shopglut' ),
 				__( 'Choose the rows, highlight or show only differences', 'shopglut' ),
@@ -61,6 +68,7 @@ class ShopGlut_Module_Product_Comparison extends ShopGlut_Module {
 	}
 
 	public function boot() {
+		$this->kit()->boot();
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			return;
 		}
@@ -80,10 +88,6 @@ class ShopGlut_Module_Product_Comparison extends ShopGlut_Module {
 		add_shortcode( 'shopglut_compare_link', array( $this, 'link_shortcode' ) );
 		add_action( 'wc_ajax_shopglut_compare_search', array( $this, 'ajax_search' ) );
 		add_action( 'wc_ajax_shopglut_compare_save', array( $this, 'ajax_save' ) );
-	}
-
-	public function settings_sections() {
-		return $this->schema( $this->dir . 'settings/options.php', 'options' );
 	}
 
 	private function opt( $key, $default = '' ) {
@@ -115,6 +119,8 @@ class ShopGlut_Module_Product_Comparison extends ShopGlut_Module {
 			'user'     => get_current_user_id(),
 			'design'   => isset( $designs[ $design ] ) ? $design : 'cmp-classic',
 			'accent'   => $accent,
+			'skin'     => $this->kit()->classes(),
+			'style'    => $this->kit()->style(),
 			'max'      => $this->limit(),
 			'page'     => $page && 'publish' === get_post_status( $page ) ? get_permalink( $page ) : '',
 			'toPage'   => 'page' === $this->opt( 'open_in', 'popup' ),
@@ -394,6 +400,14 @@ class ShopGlut_Module_Product_Comparison extends ShopGlut_Module {
 		return $tools . '<div class="sgcmp-scroll"><table class="sgcmp-table">' . $html . '</table></div><style>.sgcmp-table.only-different tr.is-same{display:none}.sgcmp-table tr.is-different td{background:rgba(234,179,8,.10)}.sgcmp-tools{margin:0 0 8px}</style>';
 	}
 
+	/** The comparison open with sample products, for the demo of a template. */
+	public function demo_window() {
+		$this->standard_assets();
+		$html = $this->table( array( ShopGlut_Kit::sample( 1 ), ShopGlut_Kit::sample( 3 ), ShopGlut_Kit::sample( 4 ) ) );
+		wp_add_inline_script( 'shopglut-compare', 'window.shopglutCompareDemo=' . wp_json_encode( $html, JSON_HEX_TAG ) . ';', 'before' );
+		return '<p style="min-height:90vh">' . $this->toggle( ShopGlut_Kit::sample( 1 ), 'button sgcmp-standard' ) . '</p>';
+	}
+
 	public function ajax() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$products = $this->visible_products( isset( $_GET['ids'] ) ? sanitize_text_field( wp_unslash( $_GET['ids'] ) ) : '' );
@@ -413,7 +427,7 @@ class ShopGlut_Module_Product_Comparison extends ShopGlut_Module {
 		$this->standard_assets();
 		$design = str_replace( 'cmp-', '', (string) $this->opt( 'design', 'cmp-classic' ) );
 		$accent = sanitize_hex_color( (string) $this->opt( 'accent' ) );
-		$open   = '<div class="sgcmp-page sgcmp-' . esc_attr( $design ) . '"' . ( $accent ? ' style="--acc:' . esc_attr( $accent ) . '"' : '' );
+		$open   = '<div ' . $this->kit()->attr( 'sgcmp-page sgcmp-' . $design, $accent ? '--acc:' . $accent : '' );
 		if ( ! $ids ) {
 			// The script fills this with the visitor's list.
 			return $open . ' data-sgcmp-page><p>' . esc_html__( 'No products to compare yet.', 'shopglut' ) . '</p></div>';

@@ -1,6 +1,6 @@
 <?php
 /**
- * Ready field groups for the "Start from" list.
+ * Ready field groups for the "Start from" list of the editor. Without a look a group follows the template.
  *
  * @package ShopGlut
  */
@@ -14,10 +14,9 @@ $sgcf = static function ( $type, $label, $name, $more = array() ) {
 return array(
 	'specs'    => array(
 		'name'  => __( 'Specifications', 'shopglut' ),
-		'about' => __( 'Model, size, power and warranty in the Additional information table.', 'shopglut' ),
+		'about' => __( 'Model, size, power and warranty in a tab of their own.', 'shopglut' ),
 		'data'  => array(
-			'place'  => 'spec',
-			'look'   => 'table',
+			'place'  => 'tab',
 			'fields' => array(
 				$sgcf( 'text', __( 'Model', 'shopglut' ), 'model' ),
 				$sgcf( 'text', __( 'Dimensions', 'shopglut' ), 'spec_dimensions', array( 'placeholder' => '30 × 20 × 10', 'suffix' => 'cm', 'width' => '50' ) ),
@@ -30,10 +29,9 @@ return array(
 	),
 	'clothing' => array(
 		'name'  => __( 'Material and care', 'shopglut' ),
-		'about' => __( 'Fabric, fit and washing as an icon list under the price area.', 'shopglut' ),
+		'about' => __( 'Fabric, fit and washing under the short description.', 'shopglut' ),
 		'data'  => array(
 			'place'  => 'after_excerpt',
-			'look'   => 'list',
 			'title'  => __( 'Material and care', 'shopglut' ),
 			'fields' => array(
 				$sgcf( 'text', __( 'Material', 'shopglut' ), 'material', array( 'icon' => 'tag', 'placeholder' => '80% cotton, 20% linen' ) ),
@@ -50,7 +48,6 @@ return array(
 			'place'     => 'after_price',
 			'look'      => 'badges',
 			'card'      => 1,
-			'card_look' => 'badges',
 			'fields'    => array(
 				$sgcf( 'switch', __( 'Vegan', 'shopglut' ), 'vegan', array( 'icon' => 'leaf', 'width' => '33' ) ),
 				$sgcf( 'switch', __( 'Organic', 'shopglut' ), 'organic', array( 'icon' => 'sun', 'width' => '33' ) ),

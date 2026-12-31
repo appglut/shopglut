@@ -295,3 +295,23 @@ html.sgfp-modal-open { overflow: hidden; }
 .sgwt-card-buttons .sgfp-card { display: inline-flex; margin: 0; }
 .sg-design .sgd-slot-file_preview { margin: 24px 0; }
 .sgd-files-gallery { position: relative; }
+
+/* Lines and tiles. */
+.sgfp-tpl-lines .sgfp-files { gap: 0; border-top: 1px solid var(--sgfp-line); }
+.sgfp-tpl-lines .sgfp-file.sgfp-file { border-width: 0 0 1px; border-radius: 0; background: none; box-shadow: none; padding: 12px 4px; }
+.sgfp-tpl-tiles .sgfp-files { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.sgfp-tpl-tiles .sgfp-file.sgfp-file { align-items: center; text-align: center; background: var(--sgfp-soft); border-color: transparent; }
+.sgfp-tpl-tiles .sgfp-file[aria-pressed="true"] { border-color: var(--sgfp-accent); }
+.sgfp-tpl-tiles .sgfp-icon svg { width: 48px; height: 60px; }
+.sgfp-tpl-tiles .sgfp-icon-ext { font-size: 12px; bottom: 12px; }
+.sgfp-tpl-tiles .sgfp-file-action { display: none; }
+
+/* Colors and shape of a template. */
+.sgfp.sgk { --sgfp-bg: var(--k-soft, #fff); --sgfp-soft: var(--k-soft, #f6f7fb); --sgfp-line: var(--k-line, #e6e8ef); --sgfp-text: var(--k-ink, inherit); --sgfp-muted: color-mix(in srgb, var(--k-ink, currentColor) 72%, transparent); }
+.sgfp.sgk .sgfp-heading { font-size: var(--k-heading, 1.15em); }
+.sgfp.sgk .sgfp-file:not(.x) { border-radius: min(var(--sgfp-radius), 16px); }
+.sgfp.sgk:is(.sgfp-tpl-pills, .sgfp-tpl-hero) .sgfp-file:not(.x) { border-radius: 999px; }
+.sgfp-tpl-lines.sgk .sgfp-file:not(.x) { border-radius: 0; }
+.sgfp.sgk .sgfp-viewer { border-radius: min(var(--sgfp-radius), 14px); }
+.sgfp.sgk > .sgfp-files:last-child, .sgfp.sgk > .sgfp-stage:last-child { margin-bottom: 0 !important; }
+.sgfp-gallery.sgk.sgk { padding: var(--k-pad, 12px); }

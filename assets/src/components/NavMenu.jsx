@@ -20,7 +20,7 @@ export default function NavMenu() {
     { key: 'shopglut', label: __( 'Dashboard', 'shopglut' ), icon: faGaugeHigh, href: _pg.dashboard },
     { key: 'shopglut-modules', label: __( 'Modules', 'shopglut' ), icon: faCubes, href: _pg.modules },
     { key: 'shopglut-setup', label: __( 'Store Setup', 'shopglut' ), icon: faHouse, href: _pg.setup },
-    { key: 'shopglut-templates', label: __( 'Woo Themes', 'shopglut' ), icon: faSwatchbook, href: _pg.templates },
+    { key: 'shopglut-themes', label: __( 'Woo Themes', 'shopglut' ), icon: faSwatchbook, href: _pg.templates },
   ]);
   const footer = [
     { key: 'shopglut-settings', label: __( 'Global Settings', 'shopglut' ), icon: faGear, href: _pg.settings },

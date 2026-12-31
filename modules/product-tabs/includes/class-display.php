@@ -22,98 +22,96 @@ class ShopGlut_Product_Tabs_Display {
 		add_shortcode( 'shopglut_tab_group', array( $this, 'group' ) );
 		add_shortcode( 'shopglut_product_meta', array( $this, 'meta' ) );
 		add_shortcode( 'shopglut_product_field', array( $this, 'field' ) );
-		if ( $this->opt( 'hide_headings', 0 ) ) {
-			add_filter( 'woocommerce_product_description_heading', '__return_empty_string' );
-			add_filter( 'woocommerce_product_additional_information_heading', '__return_empty_string' );
+		foreach ( array( 'description', 'additional_information' ) as $tab ) {
+			add_filter( 'woocommerce_product_' . $tab . '_heading', array( $this, 'heading' ) );
 		}
 	}
 
+	/** A setting of the design in use. */
 	private function opt( $key, $default = '' ) {
-		$layout = ShopGlut_Product_Tabs_Templates::active_layout();
-		if ( $layout ) {
-			// A tab design's settings replace the look settings of the module; its template draws the look.
-			$own = ShopGlut_Product_Tabs_Templates::values( $layout );
-			$map = array( 'layout' => 'layout', 'align' => 'align', 'tab_color' => 'text', 'tab_active_color' => 'on_text' );
-			if ( 'look' === $key ) {
-				return '';
-			}
-			if ( isset( $map[ $key ] ) ) {
-				return $own[ $map[ $key ] ] ?? '';
-			}
-		}
-		return shopglut_get_module_setting( 'product-tabs', $key, $default );
+		return ShopGlut_Product_Tabs_Templates::value( $key, $default );
 	}
 
-	/** CSS built from the display settings. */
+	/** Heading inside a standard tab. */
+	public function heading( $heading ) {
+		return $this->opt( 'hide_headings' ) ? '' : $heading;
+	}
+
+	/** Width up to which a screen counts as small. */
+	private function breakpoint() {
+		return max( 320, absint( $this->opt( 'breakpoint', 768 ) ) );
+	}
+
+	/** Screens on which the tabs take a form (accordion, expand, scroll), as a media query. Empty: none. */
+	private function screens( $form ) {
+		$wide  = $form === $this->opt( 'desktop' );
+		$small = $form === $this->opt( 'phone' );
+		$at    = $this->breakpoint();
+		if ( $wide && $small ) {
+			return 'all';
+		}
+		return $wide ? '(min-width:' . ( $at + 1 ) . 'px)' : ( $small ? '(max-width:' . $at . 'px)' : '' );
+	}
+
+	/** CSS built from the design's settings, for WooCommerce's tabs and for those a ShopGlut page design draws. */
 	public function css() {
-		$box    = '.woocommerce div.product .woocommerce-tabs';
+		$layout = ShopGlut_Product_Tabs_Templates::active_layout();
+		if ( ! $layout ) {
+			return '';
+		}
+		$drawn  = (bool) ShopGlut_Product_Tabs_Templates::active_design();
+		$box    = '.woocommerce div.product .woocommerce-tabs.woocommerce-tabs'; // Twice: over WooCommerce's and the theme's rules.
 		$tabs   = "$box ul.tabs";
-		$reset  = "$tabs{padding:0;border:0;overflow:visible}$tabs::before{display:none}$tabs li{margin:0;padding:0;border:0;border-radius:0;background:none}$tabs li::before,$tabs li::after{display:none}$tabs li a{display:block;padding:10px 18px}";
-		$looks  = array(
-			'connected' => "$reset$tabs li a{border:1px solid rgba(0,0,0,.15);margin-right:-1px}$tabs li.active a{border-bottom-color:transparent}$box .woocommerce-Tabs-panel{border:1px solid rgba(0,0,0,.15);padding:20px;margin-top:-1px}",
-			'contrast'  => "$reset$tabs li a{background:rgba(0,0,0,.06)}$tabs li.active a{background:#1d2327;color:#fff}",
-		);
-		$css    = $looks[ (string) $this->opt( 'look' ) ] ?? '';
-		$layout = (string) $this->opt( 'layout' );
-		if ( in_array( $layout, array( 'vertical-left', 'vertical-right' ), true ) ) {
-			$flip = 'vertical-right' === $layout ? 'flex-direction:row-reverse;' : '';
-			$css .= "@media(min-width:769px){{$box}{display:flex;{$flip}gap:24px;align-items:flex-start}$tabs{flex:0 0 220px;display:block!important;margin:0 0 20px}$tabs li{display:block;float:none;margin:0 0 4px}$tabs li a{display:block}$box .woocommerce-Tabs-panel{flex:1;min-width:0;margin:0;float:none;width:auto}}";
-		}
-		$align  = (string) $this->opt( 'align' );
-		if ( in_array( $align, array( 'flex-start', 'center', 'flex-end' ), true ) ) {
-			$css .= "$tabs{display:flex;flex-wrap:wrap;justify-content:$align}";
-		} elseif ( 'justify' === $align ) {
-			$css .= "$tabs{display:flex;flex-wrap:wrap}$tabs li{flex:1;text-align:center}";
-		}
-		foreach ( array( 'tab_color' => "$tabs li a", 'tab_active_color' => "$tabs li.active a" ) as $key => $selector ) {
-			$color = sanitize_hex_color( (string) $this->opt( $key ) );
-			if ( $color ) {
-				$css .= "$selector{color:$color}";
-			}
-		}
-		$expand = "$tabs{display:none!important}$box .woocommerce-Tabs-panel{display:block!important;float:none!important;width:100%!important;margin-bottom:32px}";
-		if ( $this->opt( 'expand_desktop', 0 ) ) {
-			$css .= "@media(min-width:769px){{$expand}}";
-		}
-		if ( $this->opt( 'expand_mobile', 0 ) ) {
-			$css .= "@media(max-width:768px){{$expand}}";
-		}
-		$side = 'vertical-right' === $layout ? 'row-reverse' : 'row';
-		if ( in_array( $layout, array( 'vertical-left', 'vertical-right' ), true ) ) {
-			$css .= "@media(min-width:769px){.sg-design.sgt .sgd-tabs.sgd-tabs{display:flex;flex-direction:$side;gap:24px;align-items:flex-start}.sg-design.sgt .sgd-tabs.sgd-tabs .th{flex:0 0 220px;display:flex;flex-direction:column}.sg-design.sgt .sgd-tabs.sgd-tabs .tb{flex:1;min-width:0}}";
-		}
-		// The same choices for the tabs a ShopGlut product design draws.
 		$design = '.sg-design.sgt .sgd-tabs.sgd-tabs';
 		$head   = "$design .th>button";
-		$looks  = array(
-			'connected' => "$head{border:1px solid rgba(0,0,0,.15);margin:0 -1px 0 0;padding:10px 18px}$head.on{border-bottom-color:transparent}",
-			'contrast'  => "$head{background:rgba(0,0,0,.06);padding:10px 18px;border:0}$head.on{background:#1d2327;color:#fff}",
-		);
-		$css   .= $looks[ (string) $this->opt( 'look' ) ] ?? '';
-		if ( in_array( $align, array( 'flex-start', 'center', 'flex-end' ), true ) ) {
-			$css .= "$design .th{display:flex;flex-wrap:wrap;justify-content:$align}";
-		} elseif ( 'justify' === $align ) {
-			$css .= "$design .th{display:flex}$head{flex:1}";
-		}
-		foreach ( array( 'tab_color' => "$head,$design summary", 'tab_active_color' => "$head.on,$design details[open]>summary" ) as $key => $selector ) {
-			$color = sanitize_hex_color( (string) $this->opt( $key ) );
-			if ( $color ) {
-				$css .= "$selector{color:$color}";
+		$css    = $drawn ? ShopGlut_Product_Tabs_Templates::css( $layout ) : '';
+
+		if ( ! $drawn ) {
+			$reset = "$tabs{padding:0;border:0;overflow:visible}$tabs::before{display:none}$tabs li{margin:0;padding:0;border:0;border-radius:0;background:none}$tabs li::before,$tabs li::after{display:none}$tabs li a{display:block;padding:10px 18px}";
+			$looks = array(
+				'connected' => "$reset$tabs li a{border:1px solid rgba(0,0,0,.15);margin-right:-1px}$tabs li.active a{border-bottom-color:transparent}$box .woocommerce-Tabs-panel{border:1px solid rgba(0,0,0,.15);padding:20px;margin-top:-1px}"
+					. "$head{border:1px solid rgba(0,0,0,.15);margin:0 -1px 0 0;padding:10px 18px}$head.on{border-bottom-color:transparent}",
+				'contrast'  => "$reset$tabs li a{background:rgba(0,0,0,.06)}$tabs li.active a{background:#1d2327;color:#fff}"
+					. "$head{background:rgba(0,0,0,.06);padding:10px 18px;border:0}$head.on{background:#1d2327;color:#fff}",
+			);
+			$css  .= $looks[ (string) $this->opt( 'look' ) ] ?? '';
+			$rules = array(
+				'bg'       => array( "$tabs li a,$head,$design summary", 'background' ),
+				'panel_bg' => array( "$box .woocommerce-Tabs-panel,$design .pane,$design details>div,$design .stacksec>div", 'background' ),
+				'text'     => array( "$tabs li a,$head,$design summary", 'color' ),
+				'on_text'  => array( "$tabs li.active a,$head.on,$design details[open]>summary", 'color' ),
+			);
+			foreach ( $rules as $key => $rule ) {
+				$color = sanitize_hex_color( (string) $this->opt( $key ) );
+				$css  .= $color ? "{$rule[0]}{{$rule[1]}:$color}" : '';
 			}
+			$size = absint( $this->opt( 'size' ) );
+			$css .= $size ? "$tabs li a,$head,$design summary{font-size:{$size}px}" : '';
 		}
-		$expand = "$design .th{display:none!important}$design .pane{display:block!important;margin-bottom:32px}";
-		if ( $this->opt( 'expand_desktop', 0 ) ) {
-			$css .= "@media(min-width:769px){{$expand}}";
+
+		$layout = (string) $this->opt( 'layout' );
+		if ( in_array( $layout, array( 'vertical-left', 'vertical-right' ), true ) ) {
+			$side = 'vertical-right' === $layout ? 'row-reverse' : 'row';
+			$css .= "@media(min-width:769px){{$box}{display:flex;flex-direction:$side;gap:24px;align-items:flex-start}$tabs{flex:0 0 220px;display:block!important;margin:0 0 20px}$tabs li{display:block;float:none;margin:0 0 4px}$tabs li a{display:block}$box .woocommerce-Tabs-panel{flex:1;min-width:0;margin:0;float:none;width:auto}"
+				. "$design{display:flex;flex-direction:$side;gap:24px;align-items:flex-start}$design .th{flex:0 0 220px;display:flex;flex-direction:column}$design .tb{flex:1;min-width:0}}";
 		}
-		if ( $this->opt( 'expand_mobile', 0 ) ) {
-			$css .= "@media(max-width:768px){{$expand}}";
+		$align = (string) $this->opt( 'align' );
+		if ( in_array( $align, array( 'flex-start', 'center', 'flex-end' ), true ) ) {
+			$css .= "$tabs,$design .th{display:flex;flex-wrap:wrap;justify-content:$align}";
+		} elseif ( 'justify' === $align ) {
+			$css .= "$tabs{display:flex;flex-wrap:wrap}$tabs li{flex:1;text-align:center}$design .th{display:flex}$head{flex:1}";
 		}
-		if ( $this->opt( 'tables', 0 ) ) {
+
+		$screens = $this->screens( 'expand' );
+		if ( $screens ) {
+			$css .= "@media $screens{{$box},$design{display:block}$tabs.tabs.tabs,$design.sgd-tabs .th{display:none!important}$box .woocommerce-Tabs-panel,$design .pane{display:block!important;box-sizing:border-box;float:none!important;width:100%!important;margin-bottom:32px}}";
+		}
+		$screens = $this->screens( 'scroll' );
+		if ( $screens ) {
+			$css .= "@media $screens{{$tabs}.tabs.tabs,$design.sgd-tabs .th{display:flex!important;flex-flow:row nowrap;justify-content:flex-start;overflow:auto hidden;scrollbar-width:thin;scroll-snap-type:x proximity}$tabs li,$head{flex:0 0 auto;white-space:nowrap;scroll-snap-align:start}}";
+		}
+		if ( $this->opt( 'tables' ) ) {
 			$css .= '.sg-tab-content table{display:block;overflow-x:auto;border-collapse:collapse}.sg-tab-content th{background:rgba(0,0,0,.08)}.sg-tab-content th,.sg-tab-content td{padding:8px 12px;border:1px solid rgba(0,0,0,.12)}.sg-tab-content tr:nth-child(even) td{background:rgba(0,0,0,.03)}';
-		}
-		$layout = ShopGlut_Product_Tabs_Templates::active_layout();
-		if ( $layout ) {
-			$css = ShopGlut_Product_Tabs_Templates::css( $layout ) . $css;
 		}
 		return $css . str_replace( '<', '', wp_strip_all_tags( (string) $this->opt( 'custom_css' ) ) );
 	}
@@ -123,17 +121,18 @@ class ShopGlut_Product_Tabs_Display {
 			return;
 		}
 		$url = plugins_url( 'assets/', __DIR__ );
-		wp_enqueue_script( 'sg-product-tabs', $url . 'tabs.js', array(), SHOPGLUT_VERSION, true );
+		$dir = dirname( __DIR__ ) . '/assets/';
+		wp_enqueue_script( 'sg-product-tabs', $url . 'tabs.js', array(), SHOPGLUT_VERSION . '.' . filemtime( $dir . 'tabs.js' ), true );
 		wp_localize_script(
 			'sg-product-tabs',
 			'sgProductTabs',
 			array(
-				'accordion' => $this->opt( 'accordion', 0 ) ? max( 320, absint( $this->opt( 'breakpoint', 768 ) ) ) : 0,
+				'accordion' => $this->screens( 'accordion' ),
 				'hover'     => 'hover' === $this->opt( 'event' ) ? 1 : 0,
-				'first'     => sanitize_key( (string) $this->opt( 'open_first' ) ),
+				'first'     => sanitize_title( (string) $this->opt( 'open_first' ) ),
 			)
 		);
-		wp_enqueue_style( 'sg-product-tabs', $url . 'tabs.css', array(), SHOPGLUT_VERSION );
+		wp_enqueue_style( 'sg-product-tabs', $url . 'tabs.css', array(), SHOPGLUT_VERSION . '.' . filemtime( $dir . 'tabs.css' ) );
 		if ( ShopGlut_Product_Tabs_Templates::active_layout() ) {
 			wp_enqueue_style( 'dashicons' );
 		}

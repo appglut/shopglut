@@ -1,0 +1,7 @@
+/* Shop Filters: the list of filters in the Customize screen. */
+.sgff-list .agf-repeater-num { display: none; }
+.sgff-list .agf-repeater-item.sgff-off > .agf-repeater-head .agf-repeater-title { opacity: .55; }
+.sgff-tag { margin-left: 8px; padding: 1px 7px; border-radius: 99px; background: #eef0f5; color: #5d6475; font-size: 11px; font-weight: 500; white-space: nowrap; }
+.sgff-switch { flex: none; margin-left: auto; padding: 2px 10px; border: 1px solid #d5d9e2; border-radius: 99px; background: #fff; color: #5d6475; font-size: 11px; font-weight: 600; cursor: pointer; }
+.sgff-switch[aria-pressed=true] { border-color: #15803d; background: #15803d; color: #fff; }
+.sgff-switch:focus-visible { outline: 2px solid #e94560; outline-offset: 2px; }

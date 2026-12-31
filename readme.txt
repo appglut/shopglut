@@ -8,17 +8,17 @@ Stable tag: 2.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Variation swatches, wishlist, shop filters, checkout editor, product table, badges, ajax search and page builders: 32 modules for WooCommerce.
+Variation swatches, wishlist, shop filters, checkout editor, product table, badges, ajax search and page builders: 35 modules for WooCommerce.
 
 == Description ==
 
-**ShopGlut** gives your WooCommerce store a new look in one plugin: **32 modules**, all in the free version. Add variation swatches, a wishlist, shop filters, a checkout editor, product tables, product badges and ajax search, and design your store pages.
+**ShopGlut** gives your WooCommerce store a new look in one plugin: **35 modules**, all in the free version. Add variation swatches, a wishlist, shop filters, a checkout editor, product tables, product badges and ajax search, and design your store pages.
 
 📚 [Documentation](https://www.documentation.appglut.com/shopglut/) | ⭐ [ShopGlut Pro](https://www.appglut.com/shopglut/) | 💬 [Free support](https://wordpress.org/support/plugin/shopglut/) | 🛟 [Pro and extended support](https://www.appglut.com/support/)
 
 **In short:**
 
-* ✅ 32 modules, each with its own on / off switch
+* ✅ 35 modules, each with its own on / off switch
 * ✅ 6 page builders with 98 free ready templates and a live editor (307 more in Pro)
 * ✅ Page templates from 15 store designs: 10 free, 5 Pro
 * ✅ Classic and block themes; desktop, tablet and phone
@@ -127,8 +127,9 @@ Choose a template, press **Customize** (settings on the left, a live demo on the
 * **Shop Filters:** 7 free, 17 more in Pro
 * **Product Badges:** 144 pictures and 33 designs free; 144 pictures and 54 designs more in Pro
 * **Product Tabs:** 10 free, 17 more in Pro
-* **Quick View:** 10 free, 10 more in Pro
-* **Product Comparison:** 10 free, 10 more in Pro
+* **Quick View:** 15 free, 20 more in Pro
+* **Product Comparison, Side Cart, Ajax Search, Login & Register, Photo Reviews, AI Review Summary, Bought Together, Order Bump, Sale Countdown, File Preview, Store Locator and Coming Soon:** 15 free each, 20 more each in Pro
+* **Header, Footer & Mega Menu:** 15 free templates (headers, footers, sections above the footer, phone bars), 20 more in Pro
 * **Order Tracking page:** 6 free, 5 more in Pro
 
 The first design in every page builder is *WooCommerce Default (ShopGlut)*, which looks like WooCommerce's own page.
@@ -265,12 +266,13 @@ ShopGlut sends no personal data anywhere by default. These features load content
 * **OpenAI** (Product Questions & Answers, only with your own API key, when you use an AI button and no AI is connected in Settings > Connectors): the text you ask it to work on is sent to api.openai.com. [Terms](https://openai.com/policies/terms-of-use), [privacy policy](https://openai.com/policies/privacy-policy).
 * **Your AI provider** (AI Review Summary, and the AI tools of other modules): uses the AI client built into WordPress and the provider set up in Settings → Connectors. It sends the product name and review texts and ratings, without reviewer names or emails. The provider's own terms and privacy policy apply.
 * **Video services** (Product Video, and videos inside popups): when you add a video, your site asks the service for its embed, and a visitor's browser loads the player or thumbnail from that service, which receives their IP address and browser details. YouTube ([terms](https://www.youtube.com/t/terms), [privacy](https://policies.google.com/privacy)), Vimeo ([terms](https://vimeo.com/terms), [privacy](https://vimeo.com/privacy)), Dailymotion ([terms](https://legal.dailymotion.com/en/terms-of-use/), [privacy](https://legal.dailymotion.com/en/privacy-policy/)), Loom ([terms](https://www.atlassian.com/legal/atlassian-customer-agreement), [privacy](https://www.atlassian.com/legal/privacy-policy)), Wistia ([terms](https://wistia.com/terms), [privacy](https://wistia.com/privacy)), Bunny Stream ([terms](https://bunny.net/tos/), [privacy](https://bunny.net/privacy/)), and any PeerTube server whose address you add.
-* **CAPTCHA** (Photo Reviews and Product Questions & Answers, only if you pick one and enter keys): the script loads from the chosen company, and the visitor's answer and IP address are sent to it to be checked. Google reCAPTCHA ([terms](https://policies.google.com/terms), [privacy](https://policies.google.com/privacy)), hCaptcha ([terms](https://www.hcaptcha.com/terms), [privacy](https://www.hcaptcha.com/privacy)), Cloudflare Turnstile ([terms](https://www.cloudflare.com/website-terms/), [privacy](https://www.cloudflare.com/privacypolicy/)).
+* **CAPTCHA** (Photo Reviews, Product Questions & Answers and Login & Register, only if you pick one and enter keys): the script loads from the chosen company, and the visitor's answer and IP address are sent to it to be checked. Google reCAPTCHA ([terms](https://policies.google.com/terms), [privacy](https://policies.google.com/privacy)), hCaptcha ([terms](https://www.hcaptcha.com/terms), [privacy](https://www.hcaptcha.com/privacy)), Cloudflare Turnstile ([terms](https://www.cloudflare.com/website-terms/), [privacy](https://www.cloudflare.com/privacypolicy/)).
 * **OpenStreetMap** (Store Locator): map pictures come from tile.openstreetmap.org, loaded in the visitor's browser. An address you save for a store, or an address a visitor searches for when that button is on, is sent to nominatim.openstreetmap.org to find its place on the map. [Terms](https://wiki.osmfoundation.org/wiki/Terms_of_Use), [privacy policy](https://osmfoundation.org/wiki/Privacy_Policy). The "Directions" link opens Google Maps only when the visitor clicks it.
 * **Google Analytics** (Coming Soon & Maintenance, only with your measurement ID): the coming soon page loads Google's tag from googletagmanager.com in the visitor's browser. [Terms](https://marketingplatform.google.com/about/analytics/terms/us/), [privacy policy](https://policies.google.com/privacy).
 * **Google Fonts** (only when you choose a Google font in a design's typography settings): the font is loaded from fonts.googleapis.com in the visitor's browser. [Terms](https://developers.google.com/fonts/terms), [privacy policy](https://policies.google.com/privacy).
 * **Google Docs Viewer** (File Preview, only for DOC, ODT, RTF and PowerPoint files): when a visitor opens one, their browser sends the file's public address to docs.google.com, with their IP address and browser details, and Google downloads the file to show it. Protected WooCommerce downloads are never sent. [Terms](https://policies.google.com/terms), [privacy policy](https://policies.google.com/privacy).
 * **Microsoft Office viewer** (File Preview, only if you choose it instead of Google): the same data goes to view.officeapps.live.com. [Services agreement](https://www.microsoft.com/en-us/servicesagreement), [privacy statement](https://privacy.microsoft.com/en-us/privacystatement).
+* **Google and Facebook sign-in** (Login & Register, only if you switch one on and enter your app keys): a visitor who clicks the button goes to Google or Facebook to sign in; your site then receives their name, email address and account ID. Google [terms](https://policies.google.com/terms), [privacy policy](https://policies.google.com/privacy). Facebook [terms](https://www.facebook.com/terms.php), [privacy policy](https://www.facebook.com/privacy/policy/).
 * **Share and tracking links** (Wishlist, review and share buttons, Order Tracking): social network, WhatsApp and parcel carrier addresses are plain links. Nothing is sent unless someone clicks one.
 
 == Screenshots ==
@@ -284,6 +286,17 @@ ShopGlut sends no personal data anywhere by default. These features load content
 7. The wishlist page with bulk actions, add all to cart and sharing.
 
 == Changelog ==
+
+= 2.9.0 =
+* **New module: Custom Fields.** Add your own fields to products, categories, brands, orders, customers, pages and posts, and choose where they show.
+* **New module: Login & Register.** Login and registration forms, a login box, an account menu and optional Google or Facebook sign-in.
+* **New module: Header, Footer & Mega Menu.** Build the header, footer and menus of your store.
+* **Templates for your modules:** module screens now have Settings and Templates tabs, with ready free templates and all the look options in one Customize screen.
+* All module screens are now inside the ShopGlut menu.
+* Changed: the extra ShopGlut tabs and fields on product, order and page edit screens were removed. Values you saved stay in the database and still show in your store.
+* For theme makers: every placeable module has an action hook.
+* Fixed: wishlist share links.
+* Fixed: many options of Wishlist, Ajax Search, Variation Swatches, Order Complete, Brands and Shop Filters widgets, and phone layouts.
 
 = 2.8.0 =
 * 👁️ **New module: File Preview.** Customers can look inside PDF, Word, Excel, CSV, PowerPoint, image, video, audio and text files before they buy. It starts switched off: turn it on under ShopGlut › All Modules.
@@ -353,6 +366,9 @@ ShopGlut sends no personal data anywhere by default. These features load content
 * Rebuilt admin and modules: product page, shop and archive, cart, checkout fields, thank you page, swatches, badges, filters, wishlist, side cart and popups.
 
 == Upgrade Notice ==
+
+= 2.9.0 =
+Three new modules (off until you turn them on) and templates for module screens. Product, order and page edit screens lose the ShopGlut fields; saved values still show. ShopGlut Pro users: update Pro too.
 
 = 2.8.0 =
 Adds the File Preview module. It starts switched off, so your store does not change until you turn it on.

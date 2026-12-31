@@ -18,7 +18,7 @@ extra styles; `shopglut_faq_search`; report with searches; form suggestions; AI 
 with undo.
 
 ## Tests
-PHP script on the local site, 3 Dec: 52 checks passed (mail blocked; CAPTCHA reply and AI faked).
+PHP script on the local site, 3 Dec (admin screens and templates seen in Chrome 30 Dec): 52 checks passed (mail blocked; CAPTCHA reply and AI faked).
 Not checked: browser (admin screens, front-end scripts, styles), Elementor, course and form plugins, a real
 CAPTCHA or AI provider, cron timing, Excel files saved by Excel.
 
@@ -28,3 +28,12 @@ text were added 10 December.)
 
 10 December: the features of five other plugins that were missing were added. Full list:
 `docs/product-qa-plugins/shopglut-product-qa.md`.
+
+## Admin screens (since 2026-12-30)
+Two tabs only: **Settings** (buttons to questions, FAQs, studio and tools; search engine data, spam protection, AI) and **Templates** (15 Free, 20 Pro).
+Everything else is in **Customize** of a template, beside a live demo of a product page (`includes/class-fields.php`):
+- **Place and title / Colors, sizes and icons / List and search / Custom CSS:** saved per template, only what differs from it.
+- **Asking and answering / Votes, labels and comments / Emails:** shared by all templates, kept in the module's option.
+Templates are in `includes/class-templates.php`, those of Pro in its `templates.php`; the demo is `includes/class-preview.php`.
+Settings of 2.8.0 and earlier are moved once (option `shopglut_qa_moved`), old styles to the template with the same look.
+Backups hold the settings as one flat list with the template's name; files of older versions still work.

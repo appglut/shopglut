@@ -118,6 +118,17 @@ class ShopGlut_Design_Router {
 		if ( $customer && get_current_user_id() !== $customer && ! current_user_can( 'edit_shop_orders' ) ) {
 			return null;
 		}
+		// An older guest order asks for the email address first: WooCommerce's own page has that form.
+		$users = 'Automattic\\WooCommerce\\Internal\\Utilities\\Users';
+		if ( is_callable( array( $users, 'should_user_verify_order_email' ) ) ) {
+			$email = null;
+			if ( isset( $_POST['check_submission'], $_POST['email'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['check_submission'] ) ), 'wc_verify_email' ) ) {
+				$email = sanitize_email( wp_unslash( $_POST['email'] ) );
+			}
+			if ( $users::should_user_verify_order_email( $order->get_id(), $email, 'order-received' ) ) {
+				return null;
+			}
+		}
 		return $order;
 	}
 
@@ -243,10 +254,13 @@ class ShopGlut_Design_Router {
 				// WooCommerce empties the cart of a finished order here, as its own template does.
 				do_action( 'before_woocommerce_pay' );
 				$html = $view->complete( self::$order );
-				if ( WC()->session ) {
-					unset( WC()->session->order_awaiting_payment );
+				// Not while a shop manager looks at a template: that is their own cart.
+				if ( ! ShopGlut_Designs::is_preview() ) {
+					if ( WC()->session ) {
+						unset( WC()->session->order_awaiting_payment );
+					}
+					wc_empty_cart();
 				}
-				wc_empty_cart();
 				break;
 		}
 		ShopGlut_Slots::close();

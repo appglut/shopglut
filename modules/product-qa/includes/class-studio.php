@@ -234,24 +234,8 @@ class ShopGlut_Product_Qa_Studio {
 
 	/* ---------- Setup, writing, mail, import ---------- */
 
-	/** Save the quick setup. */
+	/** Add the starter FAQs and the help page that were ticked. */
 	public function setup( $raw ) {
-		$option   = ShopGlut_Panels::module_option( 'product-qa' );
-		$settings = (array) get_option( $option, array() );
-		$choices  = array(
-			'position'   => array( 'tab', 'after_cart', 'after_meta', 'after_summary', 'after_product', 'none' ),
-			'layout'     => array_keys( self::layouts() ),
-			'icon'       => array_keys( self::icons() ),
-			'ask_who'    => array( 'everyone', 'registered', 'nobody' ),
-		);
-		foreach ( $choices as $key => $allowed ) {
-			if ( in_array( $raw[ $key ] ?? '', $allowed, true ) ) {
-				$settings[ $key ] = $raw[ $key ];
-			}
-		}
-		$settings['moderate']     = empty( $raw['moderate'] ) ? '0' : '1';
-		$settings['accent_color'] = (string) sanitize_hex_color( $raw['accent_color'] ?? '' );
-		update_option( $option, $settings );
 		require_once __DIR__ . '/class-tools.php';
 		$added = 0;
 		foreach ( (array) ( $raw['sets'] ?? array() ) as $set ) {
@@ -309,7 +293,7 @@ class ShopGlut_Product_Qa_Studio {
 		if ( empty( $data['shopglut_qa'] ) ) {
 			return false;
 		}
-		$now     = (array) get_option( ShopGlut_Panels::module_option( 'product-qa' ), array() );
+		$now     = ShopGlut_Product_Qa_Templates::flat();
 		$changes = array();
 		foreach ( (array) ( $data['settings'] ?? array() ) as $key => $value ) {
 			$new = map_deep( $value, 'wp_kses_post' );
@@ -331,12 +315,11 @@ class ShopGlut_Product_Qa_Studio {
 	/** Apply a backup and remember how to take it back. */
 	public static function apply( $data ) {
 		require_once __DIR__ . '/class-tools.php';
-		$option = ShopGlut_Panels::module_option( 'product-qa' );
 		$ids    = static function () {
 			return get_posts( array( 'post_type' => ShopGlut_Module_Product_Qa::FAQ, 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids' ) );
 		};
 		$before = $ids();
-		$undo   = array( 'settings' => get_option( $option, array() ) );
+		$undo   = ShopGlut_Product_Qa_Templates::snapshot();
 		$tools  = ( new ReflectionClass( 'ShopGlut_Product_Qa_Tools' ) )->newInstanceWithoutConstructor();
 		$added  = $tools->restore( $data );
 		if ( false !== $added ) {
@@ -352,7 +335,7 @@ class ShopGlut_Product_Qa_Studio {
 		if ( ! $undo ) {
 			return false;
 		}
-		update_option( ShopGlut_Panels::module_option( 'product-qa' ), $undo['settings'] );
+		ShopGlut_Product_Qa_Templates::go_back( $undo );
 		foreach ( $undo['faqs'] as $id ) {
 			if ( ShopGlut_Module_Product_Qa::FAQ === get_post_type( $id ) ) {
 				wp_trash_post( $id );
@@ -381,7 +364,7 @@ class ShopGlut_Product_Qa_Studio {
 		$message = __( 'Nothing was changed.', 'shopglut' );
 		if ( 'setup' === $do ) {
 			/* translators: %d: number. */
-			$message = sprintf( __( 'Setup saved. %d draft FAQs added.', 'shopglut' ), $this->setup( $post ) );
+			$message = sprintf( __( '%d draft FAQs added.', 'shopglut' ), $this->setup( $post ) );
 		} elseif ( 'help' === $do ) {
 			$shortcode = self::build( array( 'type' => 'help_center', 'categories' => implode( ',', array_map( 'sanitize_title', (array) ( $post['cats'] ?? array() ) ) ) ) + $post );
 			$title     = sanitize_text_field( $post['title'] ?? '' );
@@ -438,7 +421,7 @@ class ShopGlut_Product_Qa_Studio {
 	public function page() {
 		require_once __DIR__ . '/class-tools.php';
 		$user = get_current_user_id();
-		ShopGlut_Screen::open( __( 'FAQ studio', 'shopglut' ), __( 'Set up product questions, build shortcodes and help pages, and write FAQs.', 'shopglut' ) );
+		ShopGlut_Screen::open( __( 'FAQ studio', 'shopglut' ), __( 'Build shortcodes and help pages, and write FAQs.', 'shopglut' ) );
 		$notice = get_transient( 'sg_qa_notice_' . $user );
 		if ( $notice ) {
 			delete_transient( 'sg_qa_notice_' . $user );
@@ -459,29 +442,18 @@ class ShopGlut_Product_Qa_Studio {
 
 	private function setup_section() {
 		$done = get_option( 'sg_qa_wizard_done' );
-		$now  = function ( $key, $default ) {
-			return $this->module->setting( $key, $default );
-		};
-		ShopGlut_Screen::card( __( 'Quick setup', 'shopglut' ) );
-		echo '<details' . ( $done ? '' : ' open' ) . '><summary>' . esc_html__( 'Place, style, who can ask and starter FAQs', 'shopglut' ) . '</summary>';
+		ShopGlut_Screen::card( __( 'Starter FAQs and help page', 'shopglut' ), __( 'Drafts for you to edit and publish. The look, the place and who can ask are in Templates, under Customize.', 'shopglut' ) );
+		echo '<details' . ( $done ? '' : ' open' ) . '><summary>' . esc_html__( 'Choose topics', 'shopglut' ) . '</summary>';
 		$this->form( 'setup' );
-		echo '<table class="form-table"><tr><th>' . esc_html__( 'Where on the product page', 'shopglut' ) . '</th><td>';
-		self::select( 'position', array( 'tab' => __( 'Own tab', 'shopglut' ), 'after_cart' => __( 'After add to cart', 'shopglut' ), 'after_meta' => __( 'After meta', 'shopglut' ), 'after_summary' => __( 'Below the summary', 'shopglut' ), 'after_product' => __( 'End of the product', 'shopglut' ), 'none' => __( 'Only the block or shortcode', 'shopglut' ) ), $now( 'position', 'tab' ) );
-		echo '</td></tr><tr><th>' . esc_html__( 'Style and icon', 'shopglut' ) . '</th><td>';
-		self::select( 'layout', self::layouts(), $now( 'layout', 'plain' ) );
-		echo ' ';
-		self::select( 'icon', self::icons(), $now( 'icon', 'plus' ) );
-		echo ' <input type="color" name="accent_color" value="' . esc_attr( $now( 'accent_color', '' ) ?: '#2271b1' ) . '" aria-label="' . esc_attr__( 'Accent colour', 'shopglut' ) . '"></td></tr><tr><th>' . esc_html__( 'Who can ask', 'shopglut' ) . '</th><td>';
-		self::select( 'ask_who', array( 'everyone' => __( 'Anyone', 'shopglut' ), 'registered' => __( 'Signed-in customers', 'shopglut' ), 'nobody' => __( 'Nobody', 'shopglut' ) ), $now( 'ask_who', 'everyone' ) );
-		echo ' <label><input type="checkbox" name="moderate" value="1" ' . checked( (bool) $now( 'moderate', 1 ), true, false ) . '> ' . esc_html__( 'Hold new questions until approved', 'shopglut' ) . '</label></td></tr><tr><th>' . esc_html__( 'Add starter FAQs as drafts', 'shopglut' ) . '</th><td><div class="sg-ui-checks">';
+		echo '<table class="form-table"><tr><th>' . esc_html__( 'Add starter FAQs as drafts', 'shopglut' ) . '</th><td><div class="sg-ui-checks">';
 		foreach ( ShopGlut_Product_Qa_Tools::starters() as $key => $set ) {
 			echo '<label><input type="checkbox" name="sets[]" value="' . esc_attr( $key ) . '"> ' . esc_html( $set[0] ) . '</label>';
 		}
-		echo '</div><p><label><input type="checkbox" name="help_page" value="1"> ' . esc_html__( 'Create a draft help center page', 'shopglut' ) . '</label></p></td></tr></table><p><button class="button button-primary">' . esc_html__( 'Save setup', 'shopglut' ) . '</button></p></form></details>';
+		echo '</div><p><label><input type="checkbox" name="help_page" value="1"> ' . esc_html__( 'Create a draft help center page', 'shopglut' ) . '</label></p></td></tr></table><p><button class="button button-primary">' . esc_html__( 'Create drafts', 'shopglut' ) . '</button></p></form></details>';
 	}
 
 	private function builder_section() {
-		$same = array( '' => __( 'As in the settings', 'shopglut' ) );
+		$same = array( '' => __( 'As in the template', 'shopglut' ) );
 		$yes  = array( '' => __( 'No', 'shopglut' ), 'yes' => __( 'Yes', 'shopglut' ) );
 		ShopGlut_Screen::card( __( 'Shortcode builder', 'shopglut' ), __( 'Choose what to show, preview it and copy the shortcode.', 'shopglut' ) );
 		echo '<div id="sg-qa-builder">';

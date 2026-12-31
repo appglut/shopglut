@@ -7,55 +7,56 @@
 .sg-qa-q{color:var(--sgqa-q,inherit);font-size:var(--sgqa-qs,inherit)}
 .sg-qa-faq summary::after{content:"+";color:var(--sgqa-accent,inherit);flex:none}
 .sg-qa-faq[open]>summary::after{content:"−"}
-.sg-qa-icon-plus-light .sg-qa-faq summary::after{content:"＋"}
-.sg-qa-icon-plus-light .sg-qa-faq[open]>summary::after{content:"－"}
-.sg-qa-icon-circle .sg-qa-faq summary::after{content:"+"}
-.sg-qa-icon-circle .sg-qa-faq[open]>summary::after{content:"−"}
-.sg-qa-icon-square .sg-qa-faq summary::after{content:"+"}
-.sg-qa-icon-square .sg-qa-faq[open]>summary::after{content:"−"}
-.sg-qa-icon-solid .sg-qa-faq summary::after{content:"+"}
-.sg-qa-icon-solid .sg-qa-faq[open]>summary::after{content:"−"}
-.sg-qa-icon-plus-close .sg-qa-faq summary::after{content:"+"}
-.sg-qa-icon-plus-close .sg-qa-faq[open]>summary::after{content:"×"}
-.sg-qa-icon-plus-close-circle .sg-qa-faq summary::after{content:"+"}
-.sg-qa-icon-plus-close-circle .sg-qa-faq[open]>summary::after{content:"×"}
-.sg-qa-icon-chevron .sg-qa-faq summary::after{content:"⌄"}
-.sg-qa-icon-chevron .sg-qa-faq[open]>summary::after{content:"⌃"}
-.sg-qa-icon-chevron-bold .sg-qa-faq summary::after{content:"⌄"}
-.sg-qa-icon-chevron-bold .sg-qa-faq[open]>summary::after{content:"⌃"}
-.sg-qa-icon-chevron-circle .sg-qa-faq summary::after{content:"⌄"}
-.sg-qa-icon-chevron-circle .sg-qa-faq[open]>summary::after{content:"⌃"}
-.sg-qa-icon-chevron-solid .sg-qa-faq summary::after{content:"⌄"}
-.sg-qa-icon-chevron-solid .sg-qa-faq[open]>summary::after{content:"⌃"}
-.sg-qa-icon-chevron-square .sg-qa-faq summary::after{content:"⌄"}
-.sg-qa-icon-chevron-square .sg-qa-faq[open]>summary::after{content:"⌃"}
-.sg-qa-icon-chevron-right .sg-qa-faq summary::after{content:"›"}
-.sg-qa-icon-chevron-right .sg-qa-faq[open]>summary::after{content:"⌄"}
-.sg-qa-icon-double-chevron .sg-qa-faq summary::after{content:"»"}
-.sg-qa-icon-double-chevron .sg-qa-faq[open]>summary::after{content:"«"}
-.sg-qa-icon-arrow .sg-qa-faq summary::after{content:"→"}
-.sg-qa-icon-arrow .sg-qa-faq[open]>summary::after{content:"↓"}
-.sg-qa-icon-arrow-circle .sg-qa-faq summary::after{content:"↓"}
-.sg-qa-icon-arrow-circle .sg-qa-faq[open]>summary::after{content:"↑"}
-.sg-qa-icon-arrow-right .sg-qa-faq summary::after{content:"➜"}
-.sg-qa-icon-arrow-right .sg-qa-faq[open]>summary::after{content:"➜"}
-.sg-qa-icon-caret .sg-qa-faq summary::after{content:"▸"}
-.sg-qa-icon-caret .sg-qa-faq[open]>summary::after{content:"▾"}
-.sg-qa-icon-caret-right .sg-qa-faq summary::after{content:"▶"}
-.sg-qa-icon-caret-right .sg-qa-faq[open]>summary::after{content:"▼"}
-.sg-qa-icon-caret-circle .sg-qa-faq summary::after{content:"▾"}
-.sg-qa-icon-caret-circle .sg-qa-faq[open]>summary::after{content:"▴"}
-.sg-qa-icon-folder .sg-qa-faq summary::after{content:"📁"}
-.sg-qa-icon-folder .sg-qa-faq[open]>summary::after{content:"📂"}
-.sg-qa-icon-circle .sg-qa-faq summary::after,.sg-qa-icon-square .sg-qa-faq summary::after,.sg-qa-icon-solid .sg-qa-faq summary::after,.sg-qa-icon-plus-close-circle .sg-qa-faq summary::after,.sg-qa-icon-chevron-circle .sg-qa-faq summary::after,.sg-qa-icon-chevron-solid .sg-qa-faq summary::after,.sg-qa-icon-chevron-square .sg-qa-faq summary::after,.sg-qa-icon-arrow-circle .sg-qa-faq summary::after,.sg-qa-icon-caret-circle .sg-qa-faq summary::after{width:1.5em;height:1.5em;line-height:1.4em;text-align:center;border:1px solid currentColor;border-radius:50%}
-.sg-qa-icon-square .sg-qa-faq summary::after,.sg-qa-icon-chevron-square .sg-qa-faq summary::after{border-radius:4px}
-.sg-qa-icon-solid .sg-qa-faq summary::after,.sg-qa-icon-chevron-solid .sg-qa-faq summary::after{background:var(--sgqa-accent,#2271b1);border-color:var(--sgqa-accent,#2271b1);color:#fff}
-.sg-qa-icon-chevron-bold .sg-qa-faq summary::after{font-weight:900;font-size:1.3em}
-.sg-qa-icon-switch .sg-qa-faq summary::after,.sg-qa-icon-switch .sg-qa-faq[open]>summary::after{content:"";width:2em;height:1.1em;border-radius:99px;background:radial-gradient(circle at .55em 50%,#fff .38em,transparent .42em) rgba(0,0,0,.25)}
-.sg-qa-icon-switch .sg-qa-faq[open]>summary::after{background:radial-gradient(circle at 1.45em 50%,#fff .38em,transparent .42em) var(--sgqa-accent,#2271b1)}
-.sg-qa-icon-none .sg-qa-faq summary::after{content:none}
-.sg-qa-side-start .sg-qa-faq summary{justify-content:flex-start}
-.sg-qa-side-start .sg-qa-faq summary::after{order:-1}
+.sg-qa.sg-qa .sg-qa-faq>summary::after{color:var(--sgqa-accent,inherit)}
+.sg-qa.sg-qa-icon-plus-light .sg-qa-faq summary::after{content:"＋"}
+.sg-qa.sg-qa-icon-plus-light .sg-qa-faq[open]>summary::after{content:"－"}
+.sg-qa.sg-qa-icon-circle .sg-qa-faq summary::after{content:"+"}
+.sg-qa.sg-qa-icon-circle .sg-qa-faq[open]>summary::after{content:"−"}
+.sg-qa.sg-qa-icon-square .sg-qa-faq summary::after{content:"+"}
+.sg-qa.sg-qa-icon-square .sg-qa-faq[open]>summary::after{content:"−"}
+.sg-qa.sg-qa-icon-solid .sg-qa-faq summary::after{content:"+"}
+.sg-qa.sg-qa-icon-solid .sg-qa-faq[open]>summary::after{content:"−"}
+.sg-qa.sg-qa-icon-plus-close .sg-qa-faq summary::after{content:"+"}
+.sg-qa.sg-qa-icon-plus-close .sg-qa-faq[open]>summary::after{content:"×"}
+.sg-qa.sg-qa-icon-plus-close-circle .sg-qa-faq summary::after{content:"+"}
+.sg-qa.sg-qa-icon-plus-close-circle .sg-qa-faq[open]>summary::after{content:"×"}
+.sg-qa.sg-qa-icon-chevron .sg-qa-faq summary::after{content:"⌄"}
+.sg-qa.sg-qa-icon-chevron .sg-qa-faq[open]>summary::after{content:"⌃"}
+.sg-qa.sg-qa-icon-chevron-bold .sg-qa-faq summary::after{content:"⌄"}
+.sg-qa.sg-qa-icon-chevron-bold .sg-qa-faq[open]>summary::after{content:"⌃"}
+.sg-qa.sg-qa-icon-chevron-circle .sg-qa-faq summary::after{content:"⌄"}
+.sg-qa.sg-qa-icon-chevron-circle .sg-qa-faq[open]>summary::after{content:"⌃"}
+.sg-qa.sg-qa-icon-chevron-solid .sg-qa-faq summary::after{content:"⌄"}
+.sg-qa.sg-qa-icon-chevron-solid .sg-qa-faq[open]>summary::after{content:"⌃"}
+.sg-qa.sg-qa-icon-chevron-square .sg-qa-faq summary::after{content:"⌄"}
+.sg-qa.sg-qa-icon-chevron-square .sg-qa-faq[open]>summary::after{content:"⌃"}
+.sg-qa.sg-qa-icon-chevron-right .sg-qa-faq summary::after{content:"›"}
+.sg-qa.sg-qa-icon-chevron-right .sg-qa-faq[open]>summary::after{content:"⌄"}
+.sg-qa.sg-qa-icon-double-chevron .sg-qa-faq summary::after{content:"»"}
+.sg-qa.sg-qa-icon-double-chevron .sg-qa-faq[open]>summary::after{content:"«"}
+.sg-qa.sg-qa-icon-arrow .sg-qa-faq summary::after{content:"→"}
+.sg-qa.sg-qa-icon-arrow .sg-qa-faq[open]>summary::after{content:"↓"}
+.sg-qa.sg-qa-icon-arrow-circle .sg-qa-faq summary::after{content:"↓"}
+.sg-qa.sg-qa-icon-arrow-circle .sg-qa-faq[open]>summary::after{content:"↑"}
+.sg-qa.sg-qa-icon-arrow-right .sg-qa-faq summary::after{content:"➜"}
+.sg-qa.sg-qa-icon-arrow-right .sg-qa-faq[open]>summary::after{content:"➜"}
+.sg-qa.sg-qa-icon-caret .sg-qa-faq summary::after{content:"▸"}
+.sg-qa.sg-qa-icon-caret .sg-qa-faq[open]>summary::after{content:"▾"}
+.sg-qa.sg-qa-icon-caret-right .sg-qa-faq summary::after{content:"▶"}
+.sg-qa.sg-qa-icon-caret-right .sg-qa-faq[open]>summary::after{content:"▼"}
+.sg-qa.sg-qa-icon-caret-circle .sg-qa-faq summary::after{content:"▾"}
+.sg-qa.sg-qa-icon-caret-circle .sg-qa-faq[open]>summary::after{content:"▴"}
+.sg-qa.sg-qa-icon-folder .sg-qa-faq summary::after{content:"📁"}
+.sg-qa.sg-qa-icon-folder .sg-qa-faq[open]>summary::after{content:"📂"}
+.sg-qa.sg-qa-icon-circle .sg-qa-faq summary::after,.sg-qa.sg-qa-icon-square .sg-qa-faq summary::after,.sg-qa.sg-qa-icon-solid .sg-qa-faq summary::after,.sg-qa.sg-qa-icon-plus-close-circle .sg-qa-faq summary::after,.sg-qa.sg-qa-icon-chevron-circle .sg-qa-faq summary::after,.sg-qa.sg-qa-icon-chevron-solid .sg-qa-faq summary::after,.sg-qa.sg-qa-icon-chevron-square .sg-qa-faq summary::after,.sg-qa.sg-qa-icon-arrow-circle .sg-qa-faq summary::after,.sg-qa.sg-qa-icon-caret-circle .sg-qa-faq summary::after{width:1.5em;height:1.5em;line-height:1.4em;text-align:center;border:1px solid currentColor;border-radius:50%}
+.sg-qa.sg-qa-icon-square .sg-qa-faq summary::after,.sg-qa.sg-qa-icon-chevron-square .sg-qa-faq summary::after{border-radius:4px}
+.sg-qa.sg-qa-icon-solid .sg-qa-faq summary::after,.sg-qa.sg-qa-icon-chevron-solid .sg-qa-faq summary::after{background:var(--sgqa-accent,#2271b1);border-color:var(--sgqa-accent,#2271b1);color:#fff}
+.sg-qa.sg-qa-icon-chevron-bold .sg-qa-faq summary::after{font-weight:900;font-size:1.3em}
+.sg-qa.sg-qa-icon-switch .sg-qa-faq summary::after,.sg-qa.sg-qa-icon-switch .sg-qa-faq[open]>summary::after{content:"";width:2em;height:1.1em;border-radius:99px;background:radial-gradient(circle at .55em 50%,#fff .38em,transparent .42em) rgba(0,0,0,.25)}
+.sg-qa.sg-qa-icon-switch .sg-qa-faq[open]>summary::after{background:radial-gradient(circle at 1.45em 50%,#fff .38em,transparent .42em) var(--sgqa-accent,#2271b1)}
+.sg-qa.sg-qa-icon-none .sg-qa-faq summary::after{content:none}
+.sg-qa.sg-qa-side-start .sg-qa-faq summary{justify-content:flex-start}
+.sg-qa.sg-qa-side-start .sg-qa-faq summary::after{order:-1}
 .sg-qa-faq[open]>summary{color:var(--sgqa-accent,var(--sgqa-q,inherit))}
 .sg-qa-layout-boxed .sg-qa-faq{border:1px solid rgba(0,0,0,.14);padding:12px 14px;margin-bottom:-1px}
 .sg-qa-layout-cards .sg-qa-faq{border:1px solid rgba(0,0,0,.08);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.06);padding:14px 18px;margin-bottom:10px}
@@ -92,6 +93,25 @@
 .sg-qa button.sg-qa-vote{margin-inline-start:6px}
 
 /* "Answer this question" stays a small link inside accordion page designs. */
-.sg-qa .sg-qa-reply>summary{display:list-item;list-style:disclosure-closed inside;padding:4px 0;font-size:.9em;font-weight:400;cursor:pointer}
-.sg-qa .sg-qa-reply[open]>summary{list-style-type:disclosure-open}
+.sg-qa.sg-qa .sg-qa-reply>summary{display:list-item;list-style:disclosure-closed inside;padding:4px 0;font-size:.9em;font-weight:400;cursor:pointer}
+.sg-qa.sg-qa .sg-qa-reply[open]>summary{list-style-type:disclosure-open}
 .sg-qa details.sg-qa-reply>summary::after,.sg-qa details.sg-qa-reply[open]>summary::after{content:none!important}
+
+/* The words beside "Q:" and "A:"; templates that turn the letters into badges make a column of them. */
+.sg-qa-body,.sg-qa-text{display:inline}
+.sg-qa[class*=" sg-qa-t"] .sg-qa-item>.sg-qa-q,.sg-qa .sg-qa-answer>:first-child{margin-top:0}
+.sg-qa .sg-qa-answer>:last-child{margin-bottom:0}
+/* Accordion page designs style every fold inside their tabs: not these. */
+.sg-qa details.sg-qa-faq>summary{padding:0}
+.sg-qa details.sg-qa-faq>.sg-qa-answer{padding:8px 0 0}
+.sg-qa.sg-qa .sg-qa-reply{border:0}
+.sg-qa.sg-qa-icon-none .sg-qa-faq[open]>summary::after{content:none}
+.sg-qa.sg-qa p.sg-qa-q{color:var(--sgqa-q,inherit)}
+.sg-qa.sg-qa .sg-qa-a,.sg-qa.sg-qa .sg-qa-answer{color:var(--sgqa-a,inherit)}
+.sg-qa.sg-qa .sg-qa-a p,.sg-qa.sg-qa .sg-qa-answer :is(p,li){color:inherit}
+.sg-qa.sg-qa .sg-qa-badge{padding:0 8px;line-height:1.6}
+.sg-qa.sg-qa.sg-qa-side-start .sg-qa-faq>summary::after{margin-left:0}
+.sg-qa.sg-qa small{color:inherit;opacity:.8}
+.sg-qa.sg-qa .sg-qa-cats button{color:inherit}
+.sg-qa.sg-qa.sg-qa.sg-qa :is(input[type=search],input[type=text],input[type=email],textarea){color:inherit;background-color:transparent}
+.sg-qa.sg-qa p.sg-qa-cats{color:inherit}

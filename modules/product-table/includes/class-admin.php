@@ -1,6 +1,7 @@
 <?php
 /**
- * Product Table admin: the screen of a saved table.
+ * Product Table admin: the Settings tab, the script of the Customize screen, and the screen of a table saved before
+ * there were templates.
  *
  * @package ShopGlut
  */
@@ -19,7 +20,58 @@ class ShopGlut_Product_Table_Admin {
 		add_action( 'admin_enqueue_scripts', array( $this, 'scripts' ) );
 		add_filter( 'manage_' . $type . '_posts_columns', array( $this, 'list_columns' ) );
 		add_action( 'manage_' . $type . '_posts_custom_column', array( $this, 'list_column' ), 10, 2 );
+		add_action( 'admin_menu', array( $this, 'menu' ), 98 );
+		add_action( 'shopglut_admin_enqueue_scripts', array( $this, 'editor' ) );
 		ShopGlut_Product_Rules::duplicable( $type, ShopGlut_Module_Product_Table::META );
+	}
+
+	/** The saved tables have no tab: the Settings open them where there are some. */
+	public function menu() {
+		$type = get_post_type_object( ShopGlut_Module_Product_Table::POST_TYPE );
+		if ( $type ) {
+			ShopGlut_Admin::add_list( 'product-table', __( 'Saved tables', 'shopglut' ), $type->cap->edit_posts, 'edit.php?post_type=' . $type->name );
+			ShopGlut_Admin::hide_tab( 'product-table', $type->name );
+		}
+	}
+
+	/** Column names in the Customize screen. */
+	public function editor( $page ) {
+		$layout = 'shopglut-layout' === $page && isset( $_GET['layout_id'] ) ? ShopGlut_Layouts::get( absint( $_GET['layout_id'] ) ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- picks the script; read only.
+		if ( $layout && 'product-table' === $layout['module'] ) {
+			$file = 'assets/editor.js';
+			wp_enqueue_script( 'sg-ptable-editor', plugins_url( $file, __DIR__ ), array( 'jquery' ), SHOPGLUT_VERSION . '.' . filemtime( dirname( __DIR__ ) . '/' . $file ), true );
+		}
+	}
+
+	/** The Settings tab: how to put a table on a page, and the saved tables. */
+	public static function panel() {
+		$codes = array(
+			'[shopglut_product_table]'                     => __( 'A table with the template in use.', 'shopglut' ),
+			'[shopglut_product_table template="5"]'        => __( 'Another template, with the options you saved in its Customize screen. So every page can have a table of its own.', 'shopglut' ),
+			'[shopglut_product_table category="hoodies"]'  => __( 'Attributes change single options: category, tag, ids, columns, page_size, search and others.', 'shopglut' ),
+		);
+		/**
+		 * Shortcodes explained in the Product Table settings: code => text.
+		 *
+		 * @param array $codes Codes.
+		 */
+		echo '<style>.agf-save,.agf-reset-section,.agf-reset-all,.agf-footer{display:none!important}</style>'; // Nothing to save on this screen.
+		echo '<h3>' . esc_html__( 'Put a table on a page', 'shopglut' ) . '</h3>';
+		foreach ( (array) apply_filters( 'shopglut_pt_codes', $codes ) as $code => $text ) {
+			echo '<p><code>' . esc_html( $code ) . '</code><br>' . esc_html( $text ) . '</p>';
+		}
+		echo '<h3>' . esc_html__( 'Numbers of the templates', 'shopglut' ) . '</h3><p>';
+		$names = array();
+		foreach ( ShopGlut_Product_Table_Templates::defs() as $n => $def ) {
+			if ( ShopGlut_Product_Table_Templates::available( $n ) ) {
+				$names[] = '<strong>' . (int) $n . '</strong> ' . esc_html( $def[0] );
+			}
+		}
+		echo implode( ' &middot; ', $names ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped above.
+		$count = (int) ( wp_count_posts( ShopGlut_Module_Product_Table::POST_TYPE )->publish ?? 0 );
+		if ( $count ) {
+			echo '<h3>' . esc_html__( 'Saved tables', 'shopglut' ) . '</h3><p>' . esc_html__( 'Tables you saved in an earlier version still work with their shortcode, in the look of the template in use.', 'shopglut' ) . '</p><p><a class="agf-btn agf-btn-primary" href="' . esc_url( admin_url( 'edit.php?post_type=' . ShopGlut_Module_Product_Table::POST_TYPE ) ) . '">' . esc_html( sprintf( /* translators: %d: number of tables. */ _n( 'Edit %d saved table', 'Edit %d saved tables', $count, 'shopglut' ), $count ) ) . '</a></p>';
+		}
 	}
 
 	public function scripts() {
@@ -154,7 +206,7 @@ class ShopGlut_Product_Table_Admin {
 	public static function clean( $raw, $columns ) {
 		$out = array();
 		foreach ( ShopGlut_Module_Product_Table::defaults() as $key => $default ) {
-			if ( 'columns' === $key || 'id' === $key || 'product' === $key || ! isset( $raw[ $key ] ) ) {
+			if ( in_array( $key, array( 'columns', 'id', 'template' ), true ) || 'product' === $key || ! isset( $raw[ $key ] ) ) {
 				continue;
 			}
 			$value       = is_array( $raw[ $key ] ) ? implode( ',', $raw[ $key ] ) : $raw[ $key ];

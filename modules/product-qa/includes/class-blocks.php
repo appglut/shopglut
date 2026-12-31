@@ -27,7 +27,7 @@ class ShopGlut_Product_Qa_Blocks {
 		require_once $this->module->dir . 'includes/class-studio.php';
 		$this->module->view();
 		// The editor preview needs the styles too, or a chosen style looks like any other.
-		wp_register_style( 'sg-qa', $this->module->url . 'assets/qa.css', array(), SHOPGLUT_VERSION );
+		wp_register_style( 'sg-qa', $this->module->url . 'assets/qa.css', array(), $this->module->css_version() );
 		wp_register_script( 'sg-qa-blocks', $this->module->url . 'assets/block.js', array( 'wp-blocks', 'wp-element', 'wp-components', 'wp-block-editor', 'wp-server-side-render', 'wp-i18n' ), SHOPGLUT_VERSION, true );
 		add_action( 'enqueue_block_editor_assets', array( $this, 'editor_data' ) );
 		register_block_type( 'shopglut/product-qa', array( 'api_version' => 3, 'editor_script' => 'sg-qa-blocks', 'editor_style' => 'sg-qa', 'attributes' => array( 'id' => array( 'type' => 'number', 'default' => 0 ) ) + self::look_attributes(), 'render_callback' => array( $this, 'product_block' ) ) );

@@ -21,6 +21,7 @@ class ShopGlut_Product_Qa_Admin {
 		add_action( 'save_post_' . ShopGlut_Module_Product_Qa::FAQ, array( $this, 'save' ) );
 		ShopGlut_Product_Rules::duplicable( ShopGlut_Module_Product_Qa::FAQ, ShopGlut_Module_Product_Qa::FAQ_META );
 		add_action( 'admin_menu', array( $this, 'menu' ), 60 );
+		add_action( 'admin_menu', array( $this, 'hide_tabs' ), 98 );
 		add_filter( 'comments_list_table_query_args', array( $this, 'list_questions' ), 20 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
 		add_action( 'wp_ajax_sg_faq_order', array( $this, 'ajax_order' ) );
@@ -42,7 +43,7 @@ class ShopGlut_Product_Qa_Admin {
 		if ( $list || $edit || $studio || ShopGlut_Admin::is_tab( 'product-qa', 'tools' ) || ShopGlut_Admin::is_tab( 'product-qa', 'report' ) ) {
 			wp_enqueue_script( 'sg-qa-admin', $this->module->url . 'assets/admin.js', array( 'jquery', 'jquery-ui-sortable' ), SHOPGLUT_VERSION, true );
 			if ( $studio ) {
-				wp_enqueue_style( 'sg-qa', $this->module->url . 'assets/qa.css', array(), SHOPGLUT_VERSION );
+				wp_enqueue_style( 'sg-qa', $this->module->url . 'assets/qa.css', array(), $this->module->css_version() );
 			}
 			wp_localize_script( 'sg-qa-admin', 'sgQaAdmin', array( 'nonce' => wp_create_nonce( 'sg_qa_admin' ), 'sortList' => $list, 'working' => __( 'Working…', 'shopglut' ), 'failed' => __( 'That did not work.', 'shopglut' ) ) );
 		}
@@ -99,13 +100,55 @@ class ShopGlut_Product_Qa_Admin {
 		return $args;
 	}
 
+	/** The module's row of tabs has only Settings and Templates: the other screens are opened from the Settings. */
+	public function hide_tabs() {
+		foreach ( array( ShopGlut_Module_Product_Qa::TYPE, ShopGlut_Module_Product_Qa::FAQ, 'sg_faq_cat', 'faq-studio', 'tools' ) as $tab ) {
+			ShopGlut_Admin::hide_tab( 'product-qa', $tab );
+		}
+	}
+
+	/** Top of the Settings tab: what waits for an answer, and the screens that work with questions and FAQs. */
+	public static function panel() {
+		$waiting = self::unanswered_count();
+		$faqs    = (int) wp_count_posts( ShopGlut_Module_Product_Qa::FAQ )->publish;
+		/**
+		 * Links of the Product Q&A Settings tab: address => label. ShopGlut Pro adds its screens.
+		 *
+		 * @param array $links Links.
+		 */
+		$links = (array) apply_filters(
+			'shopglut_qa_settings_links',
+			array(
+				admin_url( 'edit-comments.php?comment_type=' . ShopGlut_Module_Product_Qa::TYPE )             => __( 'Customer questions', 'shopglut' ),
+				admin_url( 'edit.php?post_type=' . ShopGlut_Module_Product_Qa::FAQ )                         => __( 'FAQs', 'shopglut' ),
+				admin_url( 'edit-tags.php?taxonomy=sg_faq_cat&post_type=' . ShopGlut_Module_Product_Qa::FAQ ) => __( 'FAQ categories', 'shopglut' ),
+				ShopGlut_Admin::tab_url( 'product-qa', 'faq-studio' )                                        => __( 'FAQ studio', 'shopglut' ),
+				ShopGlut_Admin::tab_url( 'product-qa', 'tools' )                                             => __( 'Import, export and starter FAQs', 'shopglut' ),
+			)
+		);
+		/* translators: %d: number of questions. */
+		echo '<p>' . esc_html( $waiting ? sprintf( _n( '%d question waits for an answer.', '%d questions wait for an answer.', $waiting, 'shopglut' ), $waiting ) : __( 'No question waits for an answer.', 'shopglut' ) )
+			/* translators: %d: number of FAQs. */
+			. ' ' . esc_html( sprintf( _n( '%d FAQ is published.', '%d FAQs are published.', $faqs, 'shopglut' ), $faqs ) ) . '</p><p style="display:flex;flex-wrap:wrap;gap:8px">';
+		$first = true;
+		foreach ( $links as $url => $label ) {
+			echo '<a class="agf-btn ' . ( $first ? 'agf-btn-primary' : 'agf-btn-secondary' ) . '" href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
+			$first = false;
+		}
+		echo '</p>';
+	}
+
 	public function menu() {
-		ShopGlut_Admin::add_list( 'product-qa', __( 'Questions', 'shopglut' ), 'moderate_comments', 'edit-comments.php?comment_type=' . ShopGlut_Module_Product_Qa::TYPE, $this->unanswered_count() );
+		$type = get_post_type_object( ShopGlut_Module_Product_Qa::FAQ );
+		if ( $type ) {
+			ShopGlut_Admin::add_list( 'product-qa', __( 'FAQs', 'shopglut' ), $type->cap->edit_posts, 'edit.php?post_type=' . ShopGlut_Module_Product_Qa::FAQ );
+		}
+		ShopGlut_Admin::add_list( 'product-qa', __( 'Questions', 'shopglut' ), 'moderate_comments', 'edit-comments.php?comment_type=' . ShopGlut_Module_Product_Qa::TYPE, self::unanswered_count() );
 		ShopGlut_Admin::add_list( 'product-qa', __( 'FAQ categories', 'shopglut' ), 'manage_categories', 'edit-tags.php?taxonomy=sg_faq_cat&post_type=' . ShopGlut_Module_Product_Qa::FAQ );
 	}
 
 	/** Approved or held questions that have no approved answer. */
-	public function unanswered_count() {
+	public static function unanswered_count() {
 		global $wpdb;
 		return (int) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			$wpdb->prepare(

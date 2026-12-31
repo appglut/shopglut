@@ -9,7 +9,7 @@ defined( 'ABSPATH' ) || exit;
 
 /** Style controls both widgets have. */
 function shopglut_qa_look_controls( $widget ) {
-	$same = array( '' => __( 'As in the settings', 'shopglut' ) );
+	$same = array( '' => __( 'As in the template', 'shopglut' ) );
 	$widget->start_controls_section( 'look', array( 'label' => __( 'Style', 'shopglut' ), 'tab' => \Elementor\Controls_Manager::TAB_STYLE ) );
 	$widget->add_control( 'layout', array( 'label' => __( 'Style', 'shopglut' ), 'type' => \Elementor\Controls_Manager::SELECT, 'options' => $same + ShopGlut_Product_Qa_Studio::layouts() ) );
 	$widget->add_control( 'icon', array( 'label' => __( 'Icon', 'shopglut' ), 'type' => \Elementor\Controls_Manager::SELECT, 'options' => $same + ShopGlut_Product_Qa_Studio::icons() ) );

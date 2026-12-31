@@ -13,6 +13,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class ShopGlut_Module_Urgency extends ShopGlut_Module {
 
+	use ShopGlut_Kit_Module;
+
 	const POST_TYPE = 'sg_countdown';
 	const META      = '_sg_countdown_data';
 
@@ -26,21 +28,22 @@ class ShopGlut_Module_Urgency extends ShopGlut_Module {
 			'description'  => __( 'A live countdown for sales and campaigns and an "only X left" message, from real dates and stock.', 'shopglut' ),
 			'icon'         => 'faBullhorn',
 			'category'     => 'engagement',
+			'layouts'       => true,
+			'single_design' => true,
+			'wide_cards'    => true,
+			'layout_label'  => __( 'Countdown template', 'shopglut' ),
+			'layouts_label' => __( 'Countdown templates', 'shopglut' ),
 			'post_type'   => self::POST_TYPE,
 			'items_label' => __( 'Countdowns', 'shopglut' ),
 			'order'        => 110,
 			'features'     => array(
 				__( 'Countdown to the sale start or end, also for the chosen variation', 'shopglut' ),
 				__( 'Campaign countdowns for all or chosen products, with what happens at the end', 'shopglut' ),
-				__( 'Four countdown looks, your colors, many places', 'shopglut' ),
+				__( '15 free templates with Preview and Customize, 20 more in Pro; many places', 'shopglut' ),
 				__( 'Low stock message and stock bar from real stock and sales', 'shopglut' ),
 			__( 'Count down to a campaign\'s start and add a button to it', 'shopglut' ),
 			),
 		);
-	}
-
-	public function settings_sections() {
-		return $this->schema( $this->dir . 'settings/options.php', 'options' );
 	}
 
 	private function opt( $key, $default = '' ) {
@@ -48,6 +51,7 @@ class ShopGlut_Module_Urgency extends ShopGlut_Module {
 	}
 
 	public function boot() {
+		$this->kit()->boot();
 		require_once SHOPGLUT_PATH . 'includes/class-shopglut-product-rules.php';
 		add_action( 'init', array( $this, 'register_type' ) );
 		add_shortcode( 'shopglut_urgency', array( $this, 'shortcode' ) );
@@ -246,7 +250,7 @@ class ShopGlut_Module_Urgency extends ShopGlut_Module {
 	public function countdown( $end, $text = '', $ended = '', $button = array() ) {
 		$this->enqueue();
 		$style = (string) $this->opt( 'style', 'inline' );
-		$style = in_array( $style, array( 'inline', 'boxes', 'round', 'dark' ), true ) ? $style : 'inline';
+		$style = in_array( $style, array( 'inline', 'boxes', 'round', 'dark', 'big', 'flip', 'bar' ), true ) ? $style : 'inline';
 		$text  = '' !== $text ? $text : (string) $this->opt( 'countdown_text', __( 'Sale ends in', 'shopglut' ) );
 		$color = '';
 		foreach ( array( 'color' => '--sgcd-color', 'box_color' => '--sgcd-box' ) as $key => $var ) {
@@ -317,6 +321,11 @@ class ShopGlut_Module_Urgency extends ShopGlut_Module {
 		return '<div class="sg-stock-bar' . $level . '"><span>' . esc_html( $text ) . '</span><i role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' . $percent . '"><b style="width:' . $percent . '%"></b></i></div>';
 	}
 
+	/** The skin of the template around a countdown or a message. */
+	private function skin( $html ) {
+		return ShopGlut_Kit::wrap( 'urgency', $html, 'sg-urgency' );
+	}
+
 	/** Everything for one product. */
 	public function html( $product ) {
 		$out      = '';
@@ -342,7 +351,7 @@ class ShopGlut_Module_Urgency extends ShopGlut_Module {
 		 * @param string     $out     HTML (callbacks escape what they add).
 		 * @param WC_Product $product Product.
 		 */
-		return (string) apply_filters( 'shopglut_urgency_html', $out, $product );
+		return $this->skin( (string) apply_filters( 'shopglut_urgency_html', $out, $product ) );
 	}
 
 	public function single() {
@@ -360,9 +369,9 @@ class ShopGlut_Module_Urgency extends ShopGlut_Module {
 		if ( $this->opt( 'loop_countdown', 0 ) ) {
 			$campaign = $this->campaign_for( $product->get_id() );
 			if ( $campaign && 'running' === $campaign['state'] ) {
-				echo $this->countdown( $campaign['end'], $campaign['data']['text'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo $this->skin( $this->countdown( $campaign['end'], $campaign['data']['text'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			} elseif ( $this->sale_end( $product ) ) {
-				echo $this->countdown( $this->sale_end( $product ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+				echo $this->skin( $this->countdown( $this->sale_end( $product ) ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			}
 		}
 		if ( $this->opt( 'loop_stock', 0 ) ) {
@@ -396,7 +405,7 @@ class ShopGlut_Module_Urgency extends ShopGlut_Module {
 		$out .= $this->low_stock( $variation );
 		if ( $out ) {
 			$this->enqueue();
-			$data['sg_urgency_html'] = $out;
+			$data['sg_urgency_html'] = $this->skin( $out );
 		}
 		return $data;
 	}
@@ -458,7 +467,7 @@ class ShopGlut_Module_Urgency extends ShopGlut_Module {
 			return '';
 		}
 		$state = self::state( $data );
-		return $this->campaign_html( $data, $state['state'], $state['end'], $state['start'] );
+		return $this->skin( $this->campaign_html( $data, $state['state'], $state['end'], $state['start'] ) );
 	}
 }
 

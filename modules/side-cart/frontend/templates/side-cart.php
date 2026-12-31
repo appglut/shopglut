@@ -12,7 +12,11 @@ if (!defined('ABSPATH')) {
 $cart_items = WC()->cart->get_cart();
 $position = $settings['cart_position'];
 $animation = $settings['animation_style'];
-$layout = 'popup' === ShopGlut_Side_Cart::o('layout', 'drawer') ? ' layout-popup' : '';
+$classes = 'shopglut-mini-cart-sidebar position-' . $position . ' animation-' . $animation;
+foreach (array('layout' => 'drawer', 'item-style' => 'cards', 'header-style' => 'filled') as $key => $usual) {
+    $value = sanitize_html_class(ShopGlut_Side_Cart::o($key, $usual));
+    $classes .= $value && $usual !== $value ? ' ' . str_replace('-style', '', $key) . '-' . $value : '';
+}
 // A normal (not AJAX) "add to cart" just happened on this page load.
 $just_added = $settings['auto_open_on_add'] && did_action('woocommerce_add_to_cart') && !wp_doing_ajax();
 ?>
@@ -21,7 +25,7 @@ $just_added = $settings['auto_open_on_add'] && did_action('woocommerce_add_to_ca
 <div class="shopglut-mini-cart-overlay"></div>
 
 <!-- Mini Cart Sidebar -->
-<div class="shopglut-mini-cart-sidebar position-<?php echo esc_attr($position); ?> animation-<?php echo esc_attr($animation); ?><?php echo esc_attr($layout); ?>"<?php echo $just_added ? ' data-sg-open="1"' : ''; ?>>
+<div <?php echo ShopGlut_Kit::box('side-cart', $classes); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped there. ?><?php echo $just_added ? ' data-sg-open="1"' : ''; ?>>
 
     <!-- Cart Header -->
     <div class="shopglut-cart-header">

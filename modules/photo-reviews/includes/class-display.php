@@ -49,6 +49,12 @@ class ShopGlut_Review_Display {
 		if ( $bar ) {
 			$css .= '.sg-review-summary-bars b{background:' . $bar . '}';
 		}
+		$skin = ShopGlut_Kit::get( 'photo-reviews' );
+		$skin = $skin ? $skin->style() : '';
+		if ( $skin ) {
+			// The template's colors for the reviews themselves; the summary above them has its own box.
+			$css .= '#reviews,.sg-reviews{' . $skin . '}';
+		}
 		return $css . wp_strip_all_tags( (string) $this->opt( 'custom_css' ) );
 	}
 

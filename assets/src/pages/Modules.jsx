@@ -14,8 +14,14 @@ function ModuleCard({ m, onToggle, busy }) {
   const soon = m.status === 'coming_soon';
   const blocked = !!m.blocked;
   const local = _admin.modules[m.id] || {};
-  const open = m.enabled && (m.layouts || m.has_settings) ? local.url : '';
-  const list = local.list_label;
+  // The module's own list first, then the same tabs as on its page.
+  const attributes = m.id === 'product-swatches';
+  const buttons = !m.enabled || !local.url ? [] : [
+    local.list_label && { label: local.list_label, href: local.url },
+    attributes && { label: __( 'Attributes', 'shopglut' ), href: local.module_url + '&tab=attributes' },
+    m.layouts && { label: __( 'Templates', 'shopglut' ), href: local.module_url + '&tab=templates' },
+    m.has_settings && { label: __( 'Settings', 'shopglut' ), href: local.settings_url },
+  ].filter(Boolean);
 
   return (
     <div className={'sg-card sg-module-card' + (m.enabled ? ' is-on' : '')}>
@@ -44,9 +50,7 @@ function ModuleCard({ m, onToggle, busy }) {
         </ul>
       ) : null}
       <div className="sg-card-actions">
-        {open ? <Button type="primary" href={open}>{list || (m.layouts ? sprintf( __( 'Open (%d)', 'shopglut' ), m.layout_count ) : __( 'Settings', 'shopglut' ))}</Button> : null}
-        {open && list && m.layouts ? <Button href={local.module_url}>{__( 'Templates', 'shopglut' )}</Button> : null}
-        {open && (m.layouts || list) && m.has_settings ? <Button href={local.settings_url}>{__( 'Settings', 'shopglut' )}</Button> : null}
+        {buttons.map((b, i) => <Button key={b.label} type={i ? 'default' : 'primary'} href={b.href}>{b.label}</Button>)}
         {locked && _pg.pro ? <Button href={_pg.pro} icon={<FontAwesomeIcon icon={faStar} />}>{__( 'Get Pro', 'shopglut' )}</Button> : null}
       </div>
     </div>

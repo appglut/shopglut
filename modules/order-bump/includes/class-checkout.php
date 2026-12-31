@@ -147,7 +147,7 @@ class ShopGlut_Order_Bump_Checkout {
 		}
 	}
 
-	private function assets() {
+	public function assets() {
 		if ( wp_script_is( 'sg-bump', 'enqueued' ) ) {
 			return;
 		}
@@ -187,8 +187,9 @@ class ShopGlut_Order_Bump_Checkout {
 		return wc_price( wc_get_price_to_display( $product, array( 'price' => $price, 'qty' => $qty ) ) );
 	}
 
-	private function box( $id, $offer, $p ) {
-		$key    = $this->m->bump_key( $id );
+	/** One offer. */
+	public function box( $id, $offer, $p ) {
+		$key    = $id < 0 ? '' : $this->m->bump_key( $id ); // Below 0: a sample.
 		$item   = '' !== $key ? WC()->cart->get_cart_item( $key ) : null;
 		$chosen = $item ? (int) $item['variation_id'] : 0;
 		$shown  = $chosen && $p->is_type( 'variable' ) ? wc_get_product( $chosen ) : $p;
@@ -214,13 +215,15 @@ class ShopGlut_Order_Bump_Checkout {
 		$headline = $offer['headline'] ? $offer['headline'] : __( 'Yes! Add this to my order', 'shopglut' );
 		$text     = $offer['text'] ? $offer['text'] : __( 'Only at checkout: get {product} for {price}.', 'shopglut' );
 		$design   = $offer['design'] ? $offer['design'] : (string) $this->m->opt( 'design', 'dashed' );
-		$design   = in_array( $design, array( 'dashed', 'card', 'minimal', 'banner' ), true ) ? $design : 'dashed';
+		$design   = in_array( $design, array( 'dashed', 'card', 'minimal', 'banner', 'picture', 'compact', 'button' ), true ) ? $design : 'dashed';
 		$checked  = '' !== $key || apply_filters( 'shopglut_bump_prechecked', false, $id, $offer );
 
-		do_action( 'shopglut_bump_shown', $id );
-		$this->count_view( $id );
+		if ( $id >= 0 ) {
+			do_action( 'shopglut_bump_shown', $id );
+			$this->count_view( $id );
+		}
 
-		$html = '<div class="sg-bump sg-bump-' . esc_attr( $design ) . ( '' !== $key ? ' is-on' : '' ) . '" data-id="' . (int) $id . '"' . ( $checked && '' === $key && ! $p->is_type( 'variable' ) ? ' data-precheck="1"' : '' ) . '>';
+		$html = '<div ' . ShopGlut_Kit::box( 'order-bump', 'sg-bump sg-bump-' . $design . ( '' !== $key ? ' is-on' : '' ) ) . ' data-id="' . (int) $id . '"' . ( $checked && '' === $key && ! $p->is_type( 'variable' ) ? ' data-precheck="1"' : '' ) . '>';
 		if ( $offer['highlight'] ) {
 			$html .= '<span class="sg-bump-ribbon">' . esc_html( strtr( $offer['highlight'], $tokens ) ) . '</span>';
 		}

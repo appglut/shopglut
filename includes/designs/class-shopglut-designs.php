@@ -371,6 +371,16 @@ class ShopGlut_Designs {
 	}
 
 	/**
+	 * Whether a shop manager looks at a template on a page of the store.
+	 *
+	 * @return bool
+	 */
+	public static function is_preview() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read only.
+		return ( isset( $_GET['shopglut_original'] ) || isset( $_GET['shopglut_preview'] ) ) && current_user_can( ShopGlut_Admin::cap( 'menu' ) );
+	}
+
+	/**
 	 * A design as it comes, without anyone's changes (?shopglut_original=ID), for shop managers.
 	 *
 	 * @param string $kind Page type.

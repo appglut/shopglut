@@ -1,7 +1,6 @@
 <?php
 /**
- * Size Chart admin: the "Size Charts" list (under Products), the table editor, where each chart shows, and the
- * choice of charts on a product.
+ * Size Chart admin: scripts of the Customize screen and the Settings, import and export, and old addresses.
  *
  * @package ShopGlut
  */
@@ -27,223 +26,100 @@ class ShopGlut_Size_Chart_Admin {
 	 */
 	public function __construct( $module ) {
 		$this->module = $module;
-		$type         = ShopGlut_Module_Size_Chart::POST_TYPE;
-		add_action( 'add_meta_boxes_' . $type, array( $this, 'meta_boxes' ) );
-		add_action( 'save_post_' . $type, array( $this, 'save_chart' ) );
-		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
-		ShopGlut_Product_Rules::duplicable( $type, ShopGlut_Module_Size_Chart::META );
-		add_filter( 'manage_' . $type . '_posts_columns', array( $this, 'columns' ) );
-		add_action( 'manage_' . $type . '_posts_custom_column', array( $this, 'column' ), 10, 2 );
-		add_action( 'admin_notices', array( $this, 'tools' ) );
+		add_action( 'admin_init', array( $this, 'old_addresses' ), 1 );
+		add_action( 'shopglut_admin_enqueue_scripts', array( $this, 'assets' ) );
 		add_action( 'admin_post_sgsc_export', array( $this, 'export' ) );
-		add_action( 'admin_post_sgsc_import', array( $this, 'import' ) );
-		add_action( 'admin_post_sgsc_ready', array( $this, 'ready' ) );
-		add_action( 'wp_ajax_sgsc_preview', array( $this, 'preview' ) );
+		add_action( 'wp_ajax_sgsc_import', array( $this, 'import' ) );
 	}
 
-	/** Script and style of the table editor, on the chart screen only. */
-	public function assets() {
-		$screen = get_current_screen();
-		if ( ! $screen || ShopGlut_Module_Size_Chart::POST_TYPE !== $screen->post_type || 'post' !== $screen->base ) {
+	private static function allowed() {
+		return current_user_can( ShopGlut_Admin::cap( 'module:size-chart' ) );
+	}
+
+	/** Bookmarks of the earlier list, chart editor and setup wizard lead to the templates. */
+	public function old_addresses() {
+		global $pagenow;
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- compared and cast only.
+		$type = isset( $_GET['post_type'] ) ? $_GET['post_type'] : ( 'post.php' === $pagenow && isset( $_GET['post'] ) && is_scalar( $_GET['post'] ) ? get_post_type( absint( $_GET['post'] ) ) : '' );
+		$list = in_array( $pagenow, array( 'edit.php', 'post-new.php', 'post.php' ), true ) && ShopGlut_Module_Size_Chart::POST_TYPE === $type;
+		$page = isset( $_GET['page'] ) ? $_GET['page'] : '';
+		$tool = 'sgsc-wizard' === $page || ( 'shopglut-size-chart' === $page && isset( $_GET['tab'] ) && 'setup' === $_GET['tab'] );
+		// phpcs:enable
+		if ( ( $list || $tool ) && self::allowed() ) {
+			wp_safe_redirect( ShopGlut_Admin::tab_url( 'size-chart', 'templates' ) );
+			exit;
+		}
+	}
+
+	/** Script and style of the list of charts (Customize) and of the import (Settings). */
+	public function assets( $page ) {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- picks the scripts of the open screen; read only.
+		$layout = 'shopglut-layout' === $page && isset( $_GET['layout_id'] ) ? ShopGlut_Layouts::get( absint( $_GET['layout_id'] ) ) : null;
+		$editor = $layout && 'size-chart' === $layout['module'];
+		if ( ! $editor && ! ( 'shopglut-size-chart' === $page && isset( $_GET['tab'] ) && 'settings' === $_GET['tab'] ) ) {
 			return;
 		}
-		wp_enqueue_media();
-		// The shopper's styles and script, for the full preview.
-		wp_enqueue_style( 'sg-size-chart-front', $this->module->url . 'assets/front.css', array(), SHOPGLUT_VERSION );
-		wp_enqueue_script( 'sg-size-chart-front', $this->module->url . 'assets/front.js', array(), SHOPGLUT_VERSION, true );
-		wp_enqueue_script( 'sg-size-chart-admin', $this->module->url . 'assets/admin.js', array(), SHOPGLUT_VERSION, true );
+		// phpcs:enable
+		$dir = $this->module->dir . 'assets/';
+		wp_enqueue_script( 'sg-size-chart-editor', $this->module->url . 'assets/editor.js', array( 'jquery' ), SHOPGLUT_VERSION . '.' . filemtime( $dir . 'editor.js' ), true );
+		wp_enqueue_style( 'sg-size-chart-editor', $this->module->url . 'assets/editor.css', array(), SHOPGLUT_VERSION . '.' . filemtime( $dir . 'editor.css' ) );
 		$presets = array();
-		foreach ( require $this->module->dir . 'includes/presets.php' as $id => $p ) {
-			$presets[ $id ] = array( 'title' => $p[0], 'unit' => $p[1], 'rows' => $p[2] );
+		foreach ( $editor ? require $this->module->dir . 'includes/presets.php' : array() as $id => $p ) {
+			$presets[] = array( 'title' => $p[0], 'unit' => $p[1], 'rows' => $p[2] );
 		}
 		wp_localize_script(
-			'sg-size-chart-admin',
-			'sgSizeChart',
+			'sg-size-chart-editor',
+			'sgSizeEditor',
 			array(
+				'ajax'    => admin_url( 'admin-ajax.php' ),
 				'presets' => $presets,
-				'replace' => __( 'Replace the table you have now?', 'shopglut' ),
-				'remove'  => __( 'Remove', 'shopglut' ),
-				'badFile' => __( 'No rows were found in that file.', 'shopglut' ),
-				'sample'  => '<h4>' . esc_html__( 'How to measure', 'shopglut' ) . '</h4><ul><li><strong>' . esc_html__( 'Chest / bust', 'shopglut' ) . '</strong>: ' . esc_html__( 'around the fullest part, under the arms, with the tape level.', 'shopglut' ) . '</li><li><strong>' . esc_html__( 'Waist', 'shopglut' ) . '</strong>: ' . esc_html__( 'around the narrowest part, without pulling the tape tight.', 'shopglut' ) . '</li><li><strong>' . esc_html__( 'Hips', 'shopglut' ) . '</strong>: ' . esc_html__( 'around the widest part, feet together.', 'shopglut' ) . '</li><li><strong>' . esc_html__( 'Foot length', 'shopglut' ) . '</strong>: ' . esc_html__( 'from the back of the heel to the tip of the longest toe.', 'shopglut' ) . '</li></ul>',
+				/**
+				 * Short facts shown beside a chart in the list.
+				 *
+				 * @param array $tags Chart ID => text.
+				 */
+				'tags'    => (object) ( $editor ? apply_filters( 'shopglut_size_chart_row_tags', array() ) : array() ),
+				'i18n'    => array(
+					'ready'     => __( 'Or start from a ready chart:', 'shopglut' ),
+					'choose'    => __( 'Choose…', 'shopglut' ),
+					'fill'      => __( 'Fill with a ready chart…', 'shopglut' ),
+					'replace'   => __( 'Replace the table you have now?', 'shopglut' ),
+					'addRow'    => __( 'Add row', 'shopglut' ),
+					'addCol'    => __( 'Add column', 'shopglut' ),
+					'delRow'    => __( 'Remove row', 'shopglut' ),
+					'delCol'    => __( 'Remove column', 'shopglut' ),
+					/* translators: 1: row number, 2: column number. */
+					'cell'      => __( 'Row %1$d, column %2$d', 'shopglut' ),
+					'importCsv' => __( 'Import CSV', 'shopglut' ),
+					'exportCsv' => __( 'Export CSV', 'shopglut' ),
+					'badFile'   => __( 'No rows were found in that file.', 'shopglut' ),
+					'hidden'    => __( 'Hidden', 'shopglut' ),
+					'all'       => __( 'All products', 'shopglut' ),
+					'rules'     => __( 'Chosen products', 'shopglut' ),
+					'manual'    => __( 'Shortcode only', 'shopglut' ),
+					'shortcode' => __( 'Show this chart elsewhere with', 'shopglut' ),
+					'sample'    => __( 'Insert ready text', 'shopglut' ),
+					'pickFile'  => __( 'Choose a file first.', 'shopglut' ),
+					'working'   => __( 'Importing…', 'shopglut' ),
+					'failed'    => __( 'The file could not be imported.', 'shopglut' ),
+				),
+				'how'     => '<h4>' . esc_html__( 'How to measure', 'shopglut' ) . '</h4><ul><li><strong>' . esc_html__( 'Chest / bust', 'shopglut' ) . '</strong>: ' . esc_html__( 'around the fullest part, under the arms, with the tape level.', 'shopglut' ) . '</li><li><strong>' . esc_html__( 'Waist', 'shopglut' ) . '</strong>: ' . esc_html__( 'around the narrowest part, without pulling the tape tight.', 'shopglut' ) . '</li><li><strong>' . esc_html__( 'Hips', 'shopglut' ) . '</strong>: ' . esc_html__( 'around the widest part, feet together.', 'shopglut' ) . '</li><li><strong>' . esc_html__( 'Foot length', 'shopglut' ) . '</strong>: ' . esc_html__( 'from the back of the heel to the tip of the longest toe.', 'shopglut' ) . '</li></ul>',
 			)
 		);
-		wp_register_style( 'sg-size-chart-admin', false, array(), SHOPGLUT_VERSION );
-		wp_enqueue_style( 'sg-size-chart-admin' );
-		wp_add_inline_style( 'sg-size-chart-admin', '.sgsc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}.sgsc-scroll{overflow-x:auto}.sgsc-grid{border-collapse:collapse}.sgsc-grid td{padding:2px}.sgsc-grid input{width:130px}.sgsc-grid tr.is-head input{font-weight:600;background:#f0f0f1}.sgsc-x{border:0;background:none;color:#b32d2e;cursor:pointer;font-size:16px}.sgsc-preview table{border-collapse:collapse;margin:0 0 10px}.sgsc-preview th,.sgsc-preview td{border:1px solid #c3c4c7;padding:5px 10px;text-align:center}.sgsc-preview th{background:#f3f4f6}' );
 	}
 
-	/** Boxes of the chart screen. */
-	public function meta_boxes( $post ) {
-		add_meta_box( 'sgsc_table', __( 'Size table', 'shopglut' ), array( $this, 'table_box' ), $post->post_type, 'normal', 'high' );
-		add_meta_box( 'sgsc_how', __( 'How to measure (shows as a second tab beside the table)', 'shopglut' ), array( $this, 'how_box' ), $post->post_type, 'normal' );
-		add_meta_box( 'sgsc_look', __( 'How this chart looks', 'shopglut' ), array( $this, 'look_box' ), $post->post_type, 'side' );
-		add_meta_box( 'sgsc_where', __( 'Where this chart shows', 'shopglut' ), array( $this, 'where_box' ), $post->post_type, 'normal', 'high' );
-	}
-
-	/**
-	 * "How to measure" text.
-	 *
-	 * @param WP_Post $post Chart.
-	 */
-	public function how_box( $post ) {
-		$data = ShopGlut_Module_Size_Chart::chart_data( $post->ID );
-		echo '<p><button type="button" class="button" id="sgsc-how-sample">' . esc_html__( 'Insert ready text', 'shopglut' ) . '</button> <button type="button" class="button" id="sgsc-how-picture">' . esc_html__( 'Add picture', 'shopglut' ) . '</button></p>';
-		echo '<textarea name="sgsc[how]" id="sgsc-how" rows="6" class="large-text">' . esc_textarea( $data['how'] ) . '</textarea>';
-		echo '<p class="description">' . esc_html__( 'Text and HTML. Leave empty for no second tab.', 'shopglut' ) . '</p>';
-	}
-
-	/** The chart as shoppers will see it, from the values on the edit screen. */
-	public function preview() {
-		check_ajax_referer( 'sgsc_save', 'nonce' );
-		$post_id = isset( $_POST['post'] ) ? absint( $_POST['post'] ) : 0;
-		if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) || ShopGlut_Module_Size_Chart::POST_TYPE !== get_post_type( $post_id ) ) {
-			wp_send_json_error( null, 403 );
-		}
-		parse_str( (string) wp_unslash( $_POST['fields'] ?? '' ), $fields ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean_data() sanitizes every value.
-		$raw         = (array) ( $fields['sgsc'] ?? array() );
-		$raw['rows'] = (array) json_decode( (string) ( $raw['rows'] ?? '[]' ), true );
-		$content     = wp_kses_post( wp_unslash( $_POST['content'] ?? '' ) );
-		$chart       = $this->module->build_chart( ShopGlut_Module_Size_Chart::clean_data( $raw ), $content, $post_id, get_the_title( $post_id ) );
-		wp_send_json_success( $this->module->render_charts( array( $chart ) ) );
-	}
-
-	/**
-	 * Table editor.
-	 *
-	 * @param WP_Post $post Chart.
-	 */
-	public function table_box( $post ) {
-		$data = ShopGlut_Module_Size_Chart::chart_data( $post->ID );
-		wp_nonce_field( 'sgsc_save', 'sgsc_nonce' );
-		?>
-		<div class="sgsc-bar">
-			<select id="sgsc-preset"><option value=""><?php esc_html_e( 'Start from a ready chart…', 'shopglut' ); ?></option></select>
-			<button type="button" class="button" id="sgsc-add-row"><?php esc_html_e( 'Add row', 'shopglut' ); ?></button>
-			<button type="button" class="button" id="sgsc-add-col"><?php esc_html_e( 'Add column', 'shopglut' ); ?></button>
-			<label><?php esc_html_e( 'How many', 'shopglut' ); ?> <input type="number" id="sgsc-count" min="1" max="50" value="1" style="width:60px"></label>
-			<button type="button" class="button" id="sgsc-del-row"><?php esc_html_e( 'Remove last rows', 'shopglut' ); ?></button>
-			<button type="button" class="button" id="sgsc-del-col"><?php esc_html_e( 'Remove last columns', 'shopglut' ); ?></button>
-			<button type="button" class="button" id="sgsc-full-preview" data-post="<?php echo (int) $post->ID; ?>"><?php esc_html_e( 'Preview as shoppers see it', 'shopglut' ); ?></button>
-			<label class="button"><?php esc_html_e( 'Import CSV', 'shopglut' ); ?><input type="file" id="sgsc-import" accept=".csv,.tsv,.txt" hidden></label>
-			<button type="button" class="button" id="sgsc-export"><?php esc_html_e( 'Export CSV', 'shopglut' ); ?></button>
-			<label><?php esc_html_e( 'Numbers are in', 'shopglut' ); ?>
-				<select name="sgsc[unit]" id="sgsc-unit">
-					<option value="" <?php selected( $data['unit'], '' ); ?>><?php esc_html_e( 'no unit (no cm / inch switch)', 'shopglut' ); ?></option>
-					<option value="cm" <?php selected( $data['unit'], 'cm' ); ?>>cm</option>
-					<option value="in" <?php selected( $data['unit'], 'in' ); ?>><?php esc_html_e( 'inches', 'shopglut' ); ?></option>
-				</select>
-			</label>
-		</div>
-		<div class="sgsc-scroll"><table class="sgsc-grid" id="sgsc-grid"></table></div>
-		<input type="hidden" name="sgsc[rows]" id="sgsc-rows" value="<?php echo esc_attr( wp_json_encode( $data['rows'] ) ); ?>">
-		<p class="description"><?php esc_html_e( 'The first row is the header. You can also paste cells copied from a spreadsheet into any box. The first column and columns named Size, Age, EU, UK or US are never converted between cm and inches.', 'shopglut' ); ?></p>
-		<p><strong><?php esc_html_e( 'Preview', 'shopglut' ); ?></strong></p>
-		<div class="sgsc-scroll sgsc-preview" id="sgsc-preview"></div>
-		<dialog class="sg-size-dialog" id="sgsc-full"><form method="dialog"><button class="sg-size-close" aria-label="<?php esc_attr_e( 'Close', 'shopglut' ); ?>">×</button></form><div></div></dialog>
-		<p class="description"><?php esc_html_e( 'A row whose first cell starts with *** is a section title across the table.', 'shopglut' ); ?></p>
-		<p class="description"><?php esc_html_e( 'For several tables in one chart, start a row with ## and a title: the next row is that table\'s header. In the text editor above you can use any block (columns, images, "Details" for accordions); type [shopglut_size_table] where the table should go between them.', 'shopglut' ); ?></p>
-		<p><label for="sgsc-note"><strong><?php esc_html_e( 'Note under the table', 'shopglut' ); ?></strong></label><br>
-		<textarea name="sgsc[note]" id="sgsc-note" rows="2" class="large-text"><?php echo esc_textarea( $data['note'] ); ?></textarea></p>
-		<?php
-	}
-
-	/**
-	 * Assignment box.
-	 *
-	 * @param WP_Post $post Chart.
-	 */
-	public function where_box( $post ) {
-		$data = ShopGlut_Module_Size_Chart::chart_data( $post->ID );
-		?>
-		<?php
-		ShopGlut_Product_Rules::fields( $data, 'sgsc', __( 'chart (or the shortcode)', 'shopglut' ) );
-		foreach ( array( 'types' => array( __( 'Product types', 'shopglut' ), wc_get_product_types() ), 'visibility' => array( __( 'Catalog visibility', 'shopglut' ), wc_get_product_visibility_options() ) ) as $key => $group ) {
-			echo '<p><strong>' . esc_html( $group[0] ) . '</strong> ';
-			foreach ( $group[1] as $value => $name ) {
-				echo '<label style="margin-right:12px"><input type="checkbox" name="sgsc[' . esc_attr( $key ) . '][]" value="' . esc_attr( $value ) . '" ' . checked( in_array( $value, $data[ $key ], true ), true, false ) . '> ' . esc_html( $name ) . '</label>';
-			}
-			echo '</p>';
-		}
-		echo '<p><label><strong>' . esc_html__( 'Also categories whose name has one of these words', 'shopglut' ) . '</strong> <input type="text" class="regular-text" name="sgsc[keywords]" value="' . esc_attr( $data['keywords'] ) . '" placeholder="shirt, hoodie"></label></p>';
-	}
-
-	/**
-	 * Own look of a chart.
-	 *
-	 * @param WP_Post $post Chart.
-	 */
-	public function look_box( $post ) {
-		$data   = ShopGlut_Module_Size_Chart::chart_data( $post->ID );
-		$select = static function ( $key, $label, $options ) use ( $data ) {
-			echo '<p><label>' . esc_html( $label ) . '<br><select name="sgsc[' . esc_attr( $key ) . ']" class="widefat">';
-			foreach ( $options as $value => $name ) {
-				echo '<option value="' . esc_attr( $value ) . '" ' . selected( $data[ $key ], $value, false ) . '>' . esc_html( $name ) . '</option>';
-			}
-			echo '</select></label></p>';
-		};
-		$same = __( 'As in the settings', 'shopglut' );
-		$select( 'show_as', __( 'Show as', 'shopglut' ), array( '' => $same, 'popup' => __( 'Popup', 'shopglut' ), 'tab' => __( 'Product tab', 'shopglut' ), 'inline' => __( 'Table on the page', 'shopglut' ) ) );
-		$icons = array( '' => $same );
-		foreach ( ShopGlut_Module_Size_Chart::icons() as $key => $icon ) {
-			$icons[ $key ] = $icon[0];
-		}
-		$select( 'icon', __( 'Link icon', 'shopglut' ), $icons );
-		$select( 'image_pos', __( 'Featured image', 'shopglut' ), array( '' => __( 'Above the table', 'shopglut' ), 'below' => __( 'Below the table', 'shopglut' ), 'left' => __( 'Left of the table', 'shopglut' ), 'right' => __( 'Right of the table', 'shopglut' ) ) );
-		$select( 'style', __( 'Table style', 'shopglut' ), array( '' => $same, 'grid' => __( 'Grid', 'shopglut' ), 'striped' => __( 'Striped', 'shopglut' ), 'lines' => __( 'Lines only', 'shopglut' ) ) );
-		echo '<p><label>' . esc_html__( 'Own link or tab text', 'shopglut' ) . '<br><input type="text" class="widefat" name="sgsc[label]" value="' . esc_attr( $data['label'] ) . '"></label></p>';
-		foreach ( array( 'head_bg' => __( 'Header background (#hex)', 'shopglut' ), 'head_color' => __( 'Header text (#hex)', 'shopglut' ) ) as $key => $label ) {
-			echo '<p><label>' . esc_html( $label ) . '<br><input type="text" class="widefat" name="sgsc[' . esc_attr( $key ) . ']" value="' . esc_attr( $data[ $key ] ) . '" placeholder="#f3f4f6"></label></p>';
-		}
+	/** The "Import and export" part of the Settings. A button and a script, not a form: it is inside the settings form. */
+	public static function panel() {
+		echo '<p><a class="agf-btn agf-btn-secondary" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=sgsc_export' ), 'sgsc_export' ) ) . '">' . esc_html__( 'Export all charts', 'shopglut' ) . '</a></p>';
+		echo '<p class="agf-desc">' . esc_html__( 'A file with every size chart, for another store or as a backup.', 'shopglut' ) . '</p>';
+		echo '<p style="margin-top:20px"><label>' . esc_html__( 'File with size charts', 'shopglut' ) . '<br><input type="file" id="sgsc-file" accept=".json,application/json"></label></p>';
+		echo '<p><button type="button" class="agf-btn agf-btn-secondary" id="sgsc-import" data-nonce="' . esc_attr( wp_create_nonce( 'sgsc_import' ) ) . '">' . esc_html__( 'Import charts', 'shopglut' ) . '</button> <span id="sgsc-import-note" role="status"></span></p>';
+		echo '<p class="agf-desc">' . esc_html__( 'Imported charts are hidden until you show them: Templates, Customize, Size charts.', 'shopglut' ) . '</p>';
 	}
 
 	/** Meta keys that travel with an exported chart: key => cleaning callback. */
 	private function export_meta() {
 		return (array) apply_filters( 'shopglut_size_chart_export_meta', array( ShopGlut_Module_Size_Chart::META => array( 'ShopGlut_Module_Size_Chart', 'clean_data' ) ) );
-	}
-
-	private function allowed() {
-		$type = get_post_type_object( ShopGlut_Module_Size_Chart::POST_TYPE );
-		return $type && current_user_can( $type->cap->edit_posts );
-	}
-
-	/** Ready charts, export and import above the chart list. */
-	public function tools() {
-		$screen = get_current_screen();
-		if ( ! $screen || 'edit-' . ShopGlut_Module_Size_Chart::POST_TYPE !== $screen->id || ! $this->allowed() ) {
-			return;
-		}
-		$url = admin_url( 'admin-post.php' );
-		if ( isset( $_GET['sgsc_imported'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			/* translators: %d: number of charts. */
-			echo '<div class="notice notice-success"><p>' . esc_html( sprintf( __( 'Charts imported as drafts: %d', 'shopglut' ), absint( $_GET['sgsc_imported'] ) ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		}
-		echo '<div class="notice notice-info" style="display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:10px 12px">';
-		echo '<a class="button button-primary" href="' . esc_url( ShopGlut_Size_Chart_Wizard::url() ) . '">' . esc_html__( 'Setup wizard', 'shopglut' ) . '</a>';
-		echo '<form method="post" action="' . esc_url( $url ) . '"><input type="hidden" name="action" value="sgsc_ready">';
-		wp_nonce_field( 'sgsc_ready' );
-		echo '<select name="preset">';
-		foreach ( require $this->module->dir . 'includes/presets.php' as $id => $preset ) {
-			echo '<option value="' . esc_attr( $id ) . '">' . esc_html( $preset[0] ) . '</option>';
-		}
-		echo '</select> <button class="button">' . esc_html__( 'Create from ready chart', 'shopglut' ) . '</button></form>';
-		echo '<a class="button" href="' . esc_url( wp_nonce_url( $url . '?action=sgsc_export', 'sgsc_export' ) ) . '">' . esc_html__( 'Export all charts', 'shopglut' ) . '</a>';
-		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( $url ) . '"><input type="hidden" name="action" value="sgsc_import">';
-		wp_nonce_field( 'sgsc_import' );
-		echo '<input type="file" name="file" accept=".json" required> <button class="button">' . esc_html__( 'Import charts', 'shopglut' ) . '</button></form></div>';
-	}
-
-	/** A new draft from a ready chart. */
-	public function ready() {
-		check_admin_referer( 'sgsc_ready' );
-		$presets = require $this->module->dir . 'includes/presets.php';
-		$id      = isset( $_POST['preset'] ) ? sanitize_key( $_POST['preset'] ) : '';
-		if ( ! $this->allowed() || ! isset( $presets[ $id ] ) ) {
-			wp_die( esc_html__( 'You cannot do this.', 'shopglut' ) );
-		}
-		$new = wp_insert_post( wp_slash( array( 'post_type' => ShopGlut_Module_Size_Chart::POST_TYPE, 'post_status' => 'draft', 'post_title' => $presets[ $id ][0] ) ) );
-		update_post_meta( $new, ShopGlut_Module_Size_Chart::META, wp_slash( ShopGlut_Module_Size_Chart::clean_data( array( 'unit' => $presets[ $id ][1], 'rows' => $presets[ $id ][2] ) ) ) );
-		wp_safe_redirect( admin_url( 'post.php?action=edit&post=' . (int) $new ) );
-		exit;
 	}
 
 	/**
@@ -330,7 +206,7 @@ class ShopGlut_Size_Chart_Admin {
 
 	public function export() {
 		check_admin_referer( 'sgsc_export' );
-		if ( ! $this->allowed() ) {
+		if ( ! self::allowed() ) {
 			wp_die( esc_html__( 'You cannot do this.', 'shopglut' ) );
 		}
 		nocache_headers();
@@ -345,63 +221,25 @@ class ShopGlut_Size_Chart_Admin {
 		exit;
 	}
 
+	/** AJAX: import a file. */
 	public function import() {
-		check_admin_referer( 'sgsc_import' );
-		$file = isset( $_FILES['file']['tmp_name'] ) ? $_FILES['file']['tmp_name'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-		if ( ! $this->allowed() || ! $file || ! is_uploaded_file( $file ) || filesize( $file ) > 2 * MB_IN_BYTES ) {
-			wp_die( esc_html__( 'That file cannot be imported.', 'shopglut' ) );
+		check_ajax_referer( 'sgsc_import', 'nonce' );
+		if ( ! self::allowed() ) {
+			wp_send_json_error( array( 'message' => __( 'You cannot do this.', 'shopglut' ) ), 403 );
 		}
-		$data = json_decode( (string) file_get_contents( $file ), true );
+		$file = isset( $_FILES['file']['tmp_name'] ) ? $_FILES['file']['tmp_name'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- a path PHP made; checked by is_uploaded_file().
+		$data = $file && is_uploaded_file( $file ) && filesize( $file ) <= 2 * MB_IN_BYTES ? json_decode( (string) file_get_contents( $file ), true ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions
 		$ids  = $this->import_data( $data );
+		if ( ! is_array( $data ) || empty( $data['shopglut_size_charts'] ) ) {
+			wp_send_json_error( array( 'message' => __( 'No size charts were found in this file.', 'shopglut' ) ) );
+		}
 		/**
 		 * A size chart file was imported.
 		 *
 		 * @param mixed $data Decoded file.
 		 */
 		do_action( 'shopglut_size_chart_imported', $data );
-		wp_safe_redirect( admin_url( 'edit.php?post_type=' . ShopGlut_Module_Size_Chart::POST_TYPE . '&sgsc_imported=' . count( $ids ) ) );
-		exit;
-	}
-
-	/**
-	 * Save a chart.
-	 *
-	 * @param int $post_id Chart ID.
-	 */
-	public function save_chart( $post_id ) {
-		if ( ! isset( $_POST['sgsc_nonce'], $_POST['sgsc'] ) || ! wp_verify_nonce( sanitize_key( $_POST['sgsc_nonce'] ), 'sgsc_save' ) || ! current_user_can( 'edit_post', $post_id ) ) {
-			return;
-		}
-		$raw  = (array) wp_unslash( $_POST['sgsc'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean_data() sanitizes every value.
-		$rows = json_decode( (string) ( $raw['rows'] ?? '[]' ), true );
-		$raw['rows'] = is_array( $rows ) ? $rows : array();
-		update_post_meta( $post_id, ShopGlut_Module_Size_Chart::META, wp_slash( ShopGlut_Module_Size_Chart::clean_data( $raw ) ) );
-	}
-
-	/** List columns. */
-	public function columns( $columns ) {
-		$date = $columns['date'] ?? '';
-		unset( $columns['date'] );
-		$columns['sgsc_where']     = __( 'Shows on', 'shopglut' );
-		$columns['sgsc_shortcode'] = __( 'Shortcode', 'shopglut' );
-		if ( $date ) {
-			$columns['date'] = $date;
-		}
-		return $columns;
-	}
-
-	/** One list cell. */
-	public function column( $column, $post_id ) {
-		if ( 'sgsc_shortcode' === $column ) {
-			echo '<code>[shopglut_size_chart chart="' . (int) $post_id . '"]</code>';
-		} elseif ( 'sgsc_where' === $column ) {
-			$data   = ShopGlut_Module_Size_Chart::chart_data( $post_id );
-			$labels = array(
-				'all'    => __( 'All products', 'shopglut' ),
-				'rules'  => __( 'Matching products', 'shopglut' ),
-				'manual' => __( 'Picked products only', 'shopglut' ),
-			);
-			echo esc_html( $labels[ $data['mode'] ] );
-		}
+		/* translators: %d: number of charts. */
+		wp_send_json_success( array( 'message' => sprintf( _n( '%d chart imported.', '%d charts imported.', count( $ids ), 'shopglut' ), count( $ids ) ) ) );
 	}
 }

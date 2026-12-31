@@ -63,3 +63,37 @@ body[class*="wp-theme-shopglut-"] :is(.sg-review-share,.sg-review-summary-bars,.
 body[class*="wp-theme-shopglut-"] .sg-review-rule a{color:inherit}
 body[class*="wp-theme-shopglut-"] :is(.sg-canned,.sg-review-tags a,.sg-review-vote):hover{border-color:var(--sg-accent)}
 body[class*="wp-theme-shopglut-"] .sg-review-photos+.woocommerce-Reviews-title{margin-top:1em}
+
+/* Styles of the rating summary. */
+.sg-average{display:flex;align-items:center;gap:12px;margin:0 0 6px}
+.sg-review-summary-bars .sg-average b{display:inline;height:auto;background:none!important;font-size:46px;line-height:1;font-family:var(--k-font,inherit)}.sg-average .sg-stars{font-size:18px;letter-spacing:2px}
+.sg-review-summary-bars.is-columns{max-width:none;display:grid;grid-template-columns:auto 1fr;gap:0 28px;align-items:center}
+.sg-review-summary-bars.is-columns>*{grid-column:2}
+.sg-review-summary-bars.is-columns>.sg-average{grid-column:1;grid-row:1/span 7;flex-direction:column;gap:6px;margin:0}
+.sg-review-summary-bars.is-columns>.sg-average b{font-size:58px}
+.sg-review-summary-bars.is-chips{max-width:none;display:flex;flex-wrap:wrap;gap:8px}
+.sg-review-summary-bars.is-chips>p{flex:0 0 100%;margin:0}
+.sg-review-summary-bars.is-chips>a{display:flex;gap:6px;padding:5px 12px;border:1px solid var(--k-line,rgba(128,128,128,.4));border-radius:99px;background:var(--k-soft,transparent)}
+.sg-review-summary-bars.is-chips>a i{display:none}
+@media(max-width:480px){.sg-review-summary-bars.is-columns{display:block}.sg-review-summary-bars.is-columns>.sg-average{flex-direction:row;margin-bottom:8px}}
+/* Styles of the reviews. */
+.woocommerce.sg-reviews-lines #reviews #comments ol.commentlist li .comment-text{border:0;border-radius:0;border-bottom:1px solid var(--k-line,rgba(128,128,128,.3));padding-bottom:16px}
+.woocommerce.sg-reviews-bubbles #reviews #comments ol.commentlist li .comment-text{position:relative;border:1px solid var(--k-line,transparent);border-radius:16px;background:var(--k-soft,rgba(128,128,128,.1));padding:14px 18px}
+.sg-reviews-bubbles #reviews #comments ol.commentlist li .comment-text::before{content:"";position:absolute;left:-7px;top:16px;width:12px;height:12px;background:inherit;border:inherit;border-width:0 0 1px 1px;transform:rotate(45deg)}
+@media(min-width:760px){.sg-reviews-columns #reviews #comments ol.commentlist{columns:2;column-gap:24px}.sg-reviews-columns #reviews #comments ol.commentlist>li{break-inside:avoid}}
+/* Colors of a template. */
+.sg-review-top.sgk{margin:0 0 1.4em}
+.sg-review-top.sgk>:last-child,.sg-review-top.sgk .sg-review-summary-bars>:last-child{margin-bottom:0}
+.sg-review-top.sgk .sg-review-summary-bars i{background:color-mix(in srgb,var(--k-ink,currentColor) 15%,transparent)}
+.sg-review-top.sgk .sg-review-summary-bars>p:first-child{margin-top:0}
+.sg-review-top.sgk .sg-review-summary-bars i b{background:var(--k-accent)}
+.sg-review-top.sgk .sg-review-photos img{border-radius:min(var(--k-radius,6px),14px)!important}
+.sg-review-top.sgk .sg-review-toolbar button.button{background:var(--k-accent);color:var(--k-on);padding:8px 18px}
+.sg-review-top.sgk .sg-average b,.sg-review-top.sgk .sg-review-summary-bars strong{color:inherit}
+.woocommerce.sg-reviews-skin:is(.sg-reviews-cards,.sg-reviews-columns) #reviews #comments ol.commentlist li .comment-text{background:var(--k-bg);color:var(--k-ink);border:max(1px,var(--k-border,1px)) var(--k-style,solid) var(--k-line);border-radius:min(var(--k-radius,8px),20px);box-shadow:var(--k-shadow,none);padding:14px 16px}
+.woocommerce.sg-reviews-skin.sg-reviews-bubbles #reviews #comments ol.commentlist li .comment-text{background:var(--k-bg);color:var(--k-ink)}
+.woocommerce.sg-reviews-skin:is(.sg-reviews-cards,.sg-reviews-columns,.sg-reviews-bubbles) #reviews #comments ol.commentlist li .comment-text :is(p,strong,time,.meta,.sg-verified){color:inherit}
+.sg-reviews-skin .sg-review-card{background:var(--k-bg);color:var(--k-ink);border:max(1px,var(--k-border,1px)) var(--k-style,solid) var(--k-line);border-radius:min(var(--k-radius,8px),20px);box-shadow:var(--k-shadow,none)}
+.sg-reviews-skin .sg-review-card a{color:inherit}
+.sg-reviews-skin .sg-initials{background:var(--k-accent)!important;color:var(--k-on)}
+.woocommerce #reviews .sg-reviews-skin .sg-initials,.sg-reviews-skin #reviews .sg-initials{width:40px!important;height:40px!important;font-size:15px!important}

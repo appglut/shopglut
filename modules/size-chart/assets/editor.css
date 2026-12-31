@@ -1,0 +1,23 @@
+/* Size Chart: the list of size charts in the Customize screen. */
+.sgsc-list .agf-repeater-num, .sgsc-loaded { display: none; }
+.sgsc-list .agf-repeater-item.sgsc-off > .agf-repeater-head .agf-repeater-title { opacity: .55; text-decoration: line-through; }
+.sgsc-tag { margin-left: 8px; padding: 1px 7px; border-radius: 99px; background: #eef0f5; color: #5d6475; font-size: 11px; font-weight: 500; white-space: nowrap; }
+.sgsc-list .agf-field[data-field-id=table] textarea { display: none; }
+.sgsc-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 8px; }
+.sgsc-bar button, .sgsc-bar label, .sgsc-bar select, .sgsc-ready select { box-sizing: border-box; min-height: 28px; padding: 3px 10px; border: 1px solid #d5d9e2; border-radius: 6px; background: #fff; color: #1a1a2e; font-size: 12px; line-height: 20px; cursor: pointer; }
+.sgsc-bar select { flex: 1 1 100%; max-width: 100%; }
+.sgsc-bar button:hover, .sgsc-bar label:hover, .sgsc-bar button:focus-visible, .sgsc-bar label:focus-within { border-color: #e94560; color: #e94560; }
+.sgsc-bar input[type=file] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.sgsc-scroll { overflow: auto; max-height: 420px; border: 1px solid #d5d9e2; border-radius: 8px; background: #fff; }
+.sgsc-grid { border-collapse: collapse; width: 100%; }
+.sgsc-grid td { padding: 0; border: 1px solid #e6e8ee; }
+.sgsc-grid td.is-tool { width: 24px; text-align: center; background: #f7f8fa; }
+.agf-app .sgsc-grid input[type=text] { width: 100%; min-width: 76px; min-height: 32px; margin: 0; padding: 4px 8px; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 13px; }
+.agf-app .sgsc-grid input[type=text]:focus { outline: 2px solid #e94560; outline-offset: -2px; }
+.sgsc-grid tr.is-head input { font-weight: 600; background: #f3f4f7 !important; }
+.sgsc-x { width: 24px; height: 24px; padding: 0; border: 0; background: none; color: #8a90a0; font-size: 15px; line-height: 1; cursor: pointer; }
+.sgsc-x:hover, .sgsc-x:focus-visible { color: #c0223d; }
+.sgsc-ready { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: #5d6475; }
+.sgsc-ready select { max-width: 100%; }
+.sgsc-how { margin: 0 0 6px; padding: 3px 10px; border: 1px solid #d5d9e2; border-radius: 6px; background: #fff; font-size: 12px; cursor: pointer; }
+.sgsc-code { margin: 10px 0 0; font-size: 12px; color: #5d6475; }

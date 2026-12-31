@@ -37,3 +37,12 @@ Pro `class-shopglut-pro-product-video-extras.php` + `studio-pro.js`. Hover previ
 - [ ] Not tested: zoom, lightbox, autoplay slides, variations, block theme, posts/pages, block/Elementor/Bricks/Dokan/WPML,
       CSV export, WebP serving, music/font/logo/bulk generate, settings screen, phones, Pro switched off
 - [ ] Re-record a video after the +1 s length fix
+
+## Settings and Templates (30 Dec 2026)
+- Two tabs. Templates: 15 free (1-15) and 20 Pro (16-35). Names and pictures of all: `includes/class-templates.php`; values and CSS of the Pro ones: `templates.php` in the Pro module. Each card has Preview, Customize, Reset, Apply. All display options are in
+  Customize (`includes/class-fields.php`) with a live demo; products without a video show two sample videos there.
+- Settings: only store options, and the buttons to the videos screen (list, reports, maker, bulk add, remove; `tab=videos`, not in the tabs row).
+- Old settings move to the template "Classic" once (`upgrade()`). The code still reads every option with `opt()`.
+- Pro options are placed by `design_sections()` in the Pro class. Release free and Pro together.
+- [x] Chrome, theme Smokehouse: all 35 templates, 18 of them also at phone width, saving, page design; script: upgrade, Pro off (a Pro template then gives the default look)
+- [ ] Not tested: other themes, real phones, a template for chosen categories (Pro), block theme

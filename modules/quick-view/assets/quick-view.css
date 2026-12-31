@@ -20,7 +20,7 @@
 .sgqv .variations select{max-width:100%;min-height:40px}
 .sgqv .quantity input{width:72px;min-height:44px;text-align:center}
 .sgqv .woocommerce-variation-add-to-cart{display:flex;gap:10px;flex-wrap:wrap}
-.sgqv .single_add_to_cart_button{min-height:44px;padding:0 24px;border:0;border-radius:6px;background:var(--acc);color:#fff;font-weight:700;cursor:pointer}
+.sgqv .single_add_to_cart_button{min-height:44px;padding:0 24px;border:0;border-radius:6px;background:var(--acc);color:var(--on,#fff);font-weight:700;cursor:pointer}
 .sgqv .single_add_to_cart_button:is(.disabled,:disabled){opacity:.5;cursor:not-allowed}
 .sgqv-note{margin:8px 0;font-weight:600;color:var(--acc)}
 .sgqv-more{color:var(--acc);font-weight:600}
@@ -34,9 +34,9 @@
 .sgqv-sheet{padding:0;place-items:end center}
 .sgqv-sheet .sgqv-box{width:min(1100px,100%);max-height:76vh;border-radius:18px 18px 0 0;grid-template-columns:340px minmax(0,1fr);animation-name:sgqv-up}
 .sgqv-full{padding:0}
-.sgqv-full .sgqv-box{width:100%;height:100vh;max-height:100vh;border-radius:0;align-content:center}
+.sgqv-full .sgqv-box{width:100%;height:100vh;max-height:100vh;border-radius:0;align-content:safe center}
 .sgqv-compact .sgqv-box{width:min(620px,100%);grid-template-columns:230px minmax(0,1fr)}
-.sgqv-compact .sgqv-info{padding:20px}.sgqv-compact .sgqv-info h2{font-size:18px}.sgqv-compact .sgqv-media{padding:12px}.sgqv-compact .sgqv-text,.sgqv-compact .sgqv-thumbs{display:none}
+.sgqv-compact .sgqv-info{padding:20px}.sgqv-compact .sgqv-info h2{font-size:18px}.sgqv-compact .sgqv-media{padding:12px}
 .sgqv-gallery .sgqv-box{width:min(1120px,100%);grid-template-columns:1.6fr 1fr}.sgqv-gallery .sgqv-media{padding:0}.sgqv-gallery .sgqv-photo img{border-radius:0}.sgqv-gallery .sgqv-thumbs{padding:10px}
 .sgqv-dark{--price:#fff;--paper:#15171e;--ink:#eceef3;--line:#343846;--soft:#1f222c}
 .sgqv-dark :is(select,.quantity input){background:#1f222c;color:#eceef3;border:1px solid #343846}
@@ -50,7 +50,7 @@
 /* options */
 .sgqv-price{color:var(--price,var(--acc))}.sgqv .stars{color:var(--stars,#e8a317)}
 .sgqv-open svg{vertical-align:middle}.sgqv-open svg+span{margin-left:6px}
-.sgqv-open.sgqv-link{border:0;background:none;box-shadow:none;text-decoration:underline;padding:4px 0}
+.sgqv-open.sgqv-open.sgqv-open.sgqv-link{border:0;background:none;box-shadow:none;text-decoration:underline;padding:4px 0}
 .sgqv-open.sgqv-onimage{display:block;width:max-content;margin:-46px auto 12px;position:relative;z-index:2}
 .sgqv-media{position:relative}.sgqv-photo{position:relative}.sgqv-sale{position:absolute;left:8px;top:8px;z-index:1;background:#dc2626;color:#fff;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
 .sgqv-meta{font-size:13px;opacity:.8;margin:10px 0}
@@ -70,3 +70,18 @@
 .sgqv.sgqv-inline.sgqv-right .sgqv-box,.sgqv.sgqv-inline.sgqv-left .sgqv-box{display:grid;grid-template-columns:1fr 1fr;width:100%;height:auto}
 ul.products li.sgqv-inline::before{display:none}
 [dir=rtl] .sgqv-close{right:auto;left:10px}[dir=rtl] .sgqv-info h2{margin:0 0 8px 40px}[dir=rtl] .sgqv-open svg+span{margin:0 6px 0 0}
+/* templates 11-15 */
+.sgqv-minimal{background:rgba(255,255,255,.88);--soft:#fff}.sgqv-minimal .sgqv-box{border:1px solid var(--ink);border-radius:0}.sgqv-minimal :is(.sgqv-photo img,.single_add_to_cart_button){border-radius:0}.sgqv-minimal .sgqv-info h2{font-weight:400}
+.sgqv-soft .sgqv-box{border-radius:26px;padding:14px;box-shadow:0 24px 70px rgba(0,0,0,.28)}.sgqv-soft .sgqv-media{border-radius:18px}.sgqv-soft .sgqv-photo img{border-radius:12px}.sgqv-soft .single_add_to_cart_button{border-radius:99px}
+.sgqv-column{--soft:#fff}.sgqv.sgqv-column .sgqv-box{width:min(1000px,100%);grid-template-columns:1.2fr 1fr}
+.sgqv-row .sgqv-box{border-top:3px solid var(--acc)}
+.sgqv-warm{--paper:#fbf5ea;--ink:#4a3324;--line:#e2d3bb;--soft:#f3e8d5;background:rgba(60,40,25,.55)}.sgqv-warm .sgqv-info h2{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:28px}
+@media (max-width:700px){.sgqv.sgqv-column .sgqv-box{grid-template-columns:minmax(0,1fr)}}
+/* the accent wins over WooCommerce's and the theme's button color */
+.sgqv.sgqv.sgqv .single_add_to_cart_button,.sgqv.sgqv.sgqv.sgqv .single_add_to_cart_button:is(:hover,.disabled,:disabled){background-color:var(--acc);color:var(--on,#fff)}
+.sgqv.sgqv.sgqv.sgqv .single_add_to_cart_button:hover{filter:brightness(1.12)}
+.sgqv-box{text-align:start}
+/* one column: add to cart stays in view */
+:is(.sgqv-stacked,.sgqv-right,.sgqv-left) .sgqv-photo img{max-height:42vh;object-fit:contain}
+@media (max-width:700px){.sgqv.sgqv .sgqv-photo img{max-height:42vh;object-fit:contain}}
+.sgqv.sgqv-inline{scroll-margin:120px 0 20px}.sgqv.sgqv-inline .sgqv-photo img{max-height:56vh;object-fit:contain}

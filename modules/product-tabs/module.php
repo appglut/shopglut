@@ -1,7 +1,9 @@
 <?php
 /**
- * Product Tabs: saved tabs assigned to products (the module's Tabs list), any number of tabs typed on one product,
- * and the name, place and visibility of WooCommerce's own tabs.
+ * Product Tabs: extra tabs on product pages, and the name, place and visibility of WooCommerce's own tabs.
+ *
+ * The module has two screens. Templates: choose a design, and in its Customize screen everything about the tabs
+ * (the list of tabs, look, behavior). Settings: what belongs to the store and to no design.
  *
  * @package ShopGlut
  */
@@ -26,8 +28,6 @@ class ShopGlut_Module_Product_Tabs extends ShopGlut_Module {
 			'description'  => __( 'Extra tabs on product pages (shipping, warranty, FAQ), and rename or hide the default tabs.', 'shopglut' ),
 			'icon'         => 'faListCheck',
 			'category'     => 'product',
-			'post_type'   => self::POST_TYPE,
-			'items_label' => __( 'Tabs', 'shopglut' ),
 			'order'        => 72,
 			'wide_cards' => true,
 			'layouts'       => true,
@@ -37,7 +37,7 @@ class ShopGlut_Module_Product_Tabs extends ShopGlut_Module {
 			'features'     => array(
 				__( 'Unlimited saved tabs, shown on all products or by category, tag, brand or attribute', 'shopglut' ),
 				__( 'Rename, reorder or hide the standard tabs; accordion on phones', 'shopglut' ),
-				__( '10 ready tab designs; colors, corners, spacing, alignment and layout work on every one', 'shopglut' ),
+				__( '10 ready tab designs or your theme\'s own look, with a live demo of your product page while you edit', 'shopglut' ),
 			),
 			'pro_features' => array(
 				__( '17 more tab designs: folder, gradient, glass, neon, stepper, numbered and others', 'shopglut' ),
@@ -48,7 +48,7 @@ class ShopGlut_Module_Product_Tabs extends ShopGlut_Module {
 	}
 
 	/**
-	 * The 27 tab designs: 1-10 free, 11-27 Pro. Each has a picture of its look.
+	 * The theme's own tabs and the 27 tab designs: 1-10 free, 11-27 Pro. Each has a picture of its look.
 	 *
 	 * @return array
 	 */
@@ -65,9 +65,10 @@ class ShopGlut_Module_Product_Tabs extends ShopGlut_Module {
 		return $out;
 	}
 
-	/** Every template has the same settings. */
+	/** The Customize screen. */
 	public function layout_sections( $template, $layout ) {
-		return $this->schema( $this->dir . 'settings/design.php' );
+		require_once $this->dir . 'includes/class-fields.php';
+		return ShopGlut_Product_Tabs_Fields::sections( $layout );
 	}
 
 	/** Free: one design for all products. Pro adds products, categories and tags. */
@@ -105,7 +106,10 @@ class ShopGlut_Module_Product_Tabs extends ShopGlut_Module {
 	public function boot() {
 		require_once SHOPGLUT_PATH . 'includes/class-shopglut-product-rules.php';
 		require_once $this->dir . 'includes/class-templates.php';
+		require_once $this->dir . 'includes/class-list.php';
+		ShopGlut_Product_Tabs_List::init();
 		add_action( 'init', array( $this, 'register_type' ) );
+		add_action( 'init', array( $this, 'upgrade' ), 30 );
 		add_shortcode( 'shopglut_product_tabs', array( $this, 'shortcode' ) );
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			return;
@@ -114,7 +118,7 @@ class ShopGlut_Module_Product_Tabs extends ShopGlut_Module {
 		add_action( 'elementor/widgets/register', array( $this, 'elementor_widget' ) );
 		if ( is_admin() ) {
 			require_once $this->dir . 'includes/class-admin.php';
-			new ShopGlut_Product_Tabs_Admin( $this );
+			new ShopGlut_Product_Tabs_Admin();
 		}
 		require_once $this->dir . 'includes/class-display.php';
 		require_once $this->dir . 'includes/class-tools.php';
@@ -123,8 +127,17 @@ class ShopGlut_Module_Product_Tabs extends ShopGlut_Module {
 		add_filter( 'woocommerce_product_tabs', array( $this, 'tabs' ), 98 );
 	}
 
+	/** No admin screens of its own: the tabs are edited in the Customize screen of a template. */
 	public function register_type() {
-		ShopGlut_Product_Rules::register_type( self::POST_TYPE, __( 'Product Tabs', 'shopglut' ), __( 'Product Tab', 'shopglut' ) );
+		ShopGlut_Product_Rules::register_type( self::POST_TYPE, __( 'Product Tabs', 'shopglut' ), __( 'Product Tab', 'shopglut' ), array( 'title', 'editor', 'page-attributes' ), array( 'show_ui' => false ) );
+	}
+
+	/** Settings saved by versions up to 2.8.0 move to the templates and the list of tabs, once. */
+	public function upgrade() {
+		if ( ! get_option( 'shopglut_tabs_moved' ) && add_option( 'shopglut_tabs_moved', 1 ) ) {
+			require_once $this->dir . 'settings/upgrade.php';
+			shopglut_product_tabs_upgrade();
+		}
 	}
 
 	/**
@@ -138,16 +151,10 @@ class ShopGlut_Module_Product_Tabs extends ShopGlut_Module {
 		$choice   = static function ( $value, $allowed ) {
 			return in_array( $value, $allowed, true ) ? $value : $allowed[0];
 		};
-		// A quick place replaces the position number.
-		$place = $choice( $raw['place'] ?? '', array_keys( self::places() ) );
-		if ( '' !== $place ) {
-			$priority = (string) self::places()[ $place ][1];
-		}
 		return array(
-			'priority' => '' === $priority ? max( 0, min( 999, absint( shopglut_get_module_setting( 'product-tabs', 'new_priority', 40 ) ) ) ) : min( 999, absint( $priority ) ),
+			'priority' => '' === $priority ? 40 : min( 9999, absint( $priority ) ),
 			'icon'     => sanitize_text_field( (string) ( $raw['icon'] ?? '' ) ),
 			'nickname' => sanitize_text_field( (string) ( $raw['nickname'] ?? '' ) ),
-			'place'    => $choice( $raw['place'] ?? '', array_keys( self::places() ) ),
 			'label'    => sanitize_text_field( (string) ( $raw['label'] ?? '' ) ),
 			'slug'     => sanitize_title( (string) ( $raw['slug'] ?? '' ) ),
 			'type'     => $choice( $raw['type'] ?? '', array( 'content', 'latest', 'related' ) ),
@@ -235,48 +242,50 @@ class ShopGlut_Module_Product_Tabs extends ShopGlut_Module {
 		$item   = $product instanceof WC_Product ? $product : null;
 		$hidden = $item ? array_filter( (array) $item->get_meta( '_sg_hidden_tabs' ) ) : array();
 
-		// WooCommerce's own tabs: store-wide name, place and visibility.
+		// WooCommerce's own tabs: name, place and visibility. A product page design can set some for itself (opt()).
 		foreach ( array( 'description' => 'description', 'additional_information' => 'additional', 'reviews' => 'reviews' ) as $key => $short ) {
 			if ( ! isset( $tabs[ $key ] ) ) {
 				continue;
 			}
-			if ( in_array( $key, $hidden, true ) || ( 'description' !== $key && $this->opt( 'hide_' . $short, 0 ) ) || ( 'description' === $key && $this->opt( 'hide_description', 0 ) ) ) {
+			$set = ShopGlut_Product_Tabs_List::standard( $key );
+			if ( in_array( $key, $hidden, true ) || $this->opt( 'hide_' . $short, $set['hide'] ) ) {
 				unset( $tabs[ $key ] );
 				continue;
 			}
-			$rename = trim( (string) $this->opt( 'rename_' . $short ) );
+			$rename = trim( (string) $this->opt( 'rename_' . $short, $set['name'] ) );
 			if ( '' !== $rename ) {
 				$count                 = $item ? $item->get_review_count() : 0;
 				$tabs[ $key ]['title'] = str_replace( '{count}', (string) $count, self::translate( $rename, 'rename-' . $key ) );
 			}
-			$order    = (array) get_option( 'shopglut_tab_default_order', array() );
-			$priority = (string) ( $order[ $key ] ?? $this->opt( 'priority_' . $short ) );
-			if ( '' !== trim( $priority ) ) {
-				$tabs[ $key ]['priority'] = absint( $priority );
-			}
+			$tabs[ $key ]['priority'] = ShopGlut_Product_Tabs_List::position( $key, $tabs[ $key ]['priority'] ?? 50 );
 		}
 
-		// Tabs added by other plugins: remember them, so they can be ordered on the Tab order page.
-		$order = (array) get_option( 'shopglut_tab_default_order', array() );
-		$seen  = array();
+		// Tabs added by other plugins and ShopGlut modules (this module's own come later): remember them, so they are in the list of the Customize screen.
+		$seen = array();
 		foreach ( $tabs as $key => $tab ) {
-			if ( 0 === strpos( (string) $key, 'sg_' ) || in_array( $key, array( 'description', 'additional_information', 'reviews' ), true ) || empty( $tab['title'] ) ) {
+			if ( in_array( $key, array( 'description', 'additional_information', 'reviews' ), true ) || empty( $tab['title'] ) ) {
 				continue;
 			}
 			$seen[ $key ] = array( 'title' => wp_strip_all_tags( (string) $tab['title'] ), 'priority' => (int) ( $tab['priority'] ?? 50 ) );
-			if ( isset( $order[ 'ext_' . $key ] ) ) {
-				$tabs[ $key ]['priority'] = absint( $order[ 'ext_' . $key ] );
+			$set          = ShopGlut_Product_Tabs_List::standard( 'ext_' . $key );
+			if ( $set['hide'] ) {
+				unset( $tabs[ $key ] );
+				continue;
 			}
+			if ( '' !== $set['name'] ) {
+				$tabs[ $key ]['title'] = self::translate( $set['name'], 'rename-' . $key );
+			}
+			$tabs[ $key ]['priority'] = ShopGlut_Product_Tabs_List::position( 'ext_' . $key, $seen[ $key ]['priority'] );
 		}
 		if ( $seen && is_admin() === false ) {
-			$stored = (array) get_option( 'shopglut_tab_seen', array() );
+			$stored = (array) get_option( ShopGlut_Product_Tabs_List::SEEN, array() );
 			$merged = array_slice( array_merge( $stored, $seen ), -40, null, true );
 			if ( $merged !== $stored ) {
-				update_option( 'shopglut_tab_seen', $merged, false );
+				update_option( ShopGlut_Product_Tabs_List::SEEN, $merged, false );
 			}
 		}
 
-		// The three quick tabs of the settings.
+		// The three extra tabs a product page design can have (its editor, Modules).
 		for ( $i = 1; $i <= 3; $i++ ) {
 			$title   = trim( (string) $this->opt( 'tab' . $i . '_title' ) );
 			$content = (string) $this->opt( 'tab' . $i . '_content' );
@@ -291,7 +300,7 @@ class ShopGlut_Module_Product_Tabs extends ShopGlut_Module {
 		// Saved tabs: those picked on the product and those whose rules match it.
 		$picked    = array_map( 'intval', array_filter( (array) $item->get_meta( '_sg_product_tab_ids' ) ) );
 		$overrides = (array) $item->get_meta( '_sg_tab_overrides' );
-		foreach ( ShopGlut_Product_Rules::published( self::POST_TYPE ) as $post ) {
+		foreach ( ShopGlut_Product_Tabs_List::saved() as $post ) {
 			$data = self::tab_data( $post->ID );
 			if ( in_array( 'saved_' . $post->ID, $hidden, true ) || ( ! in_array( $post->ID, $picked, true ) && ! self::covers( $data, $item->get_id() ) ) || ! self::visitor_allowed( $data ) ) {
 				continue;
@@ -350,8 +359,8 @@ class ShopGlut_Module_Product_Tabs extends ShopGlut_Module {
 			}
 		}
 
-		if ( $this->opt( 'variation_tabs', 0 ) && $item->is_type( 'variable' ) ) {
-			$at = absint( $this->opt( 'variation_priority', 50 ) );
+		if ( $this->opt( 'variation_tabs', 0 ) && $item->is_type( 'variable' ) && ! ShopGlut_Product_Tabs_List::standard( 'variations' )['hide'] ) {
+			$at = ShopGlut_Product_Tabs_List::position( 'variations', 50 );
 			foreach ( $item->get_children() as $i => $child ) {
 				$variation = wc_get_product( $child );
 				if ( ! $variation || 'publish' !== $variation->get_status() || '' === trim( $variation->get_description() ) ) {
@@ -359,7 +368,7 @@ class ShopGlut_Module_Product_Tabs extends ShopGlut_Module {
 				}
 				$tabs[ 'sg_variation_' . $child ] = array(
 					'title'    => wc_get_formatted_variation( $variation, true, false ),
-					'priority' => $at + $i,
+					'priority' => $at + $i / 100, // Together, before the next tab of the list.
 					'callback' => $this->render( $variation->get_description() ),
 				);
 			}
@@ -372,7 +381,7 @@ class ShopGlut_Module_Product_Tabs extends ShopGlut_Module {
 		 */
 		$tabs = apply_filters( 'shopglut_product_tabs_list', $tabs, $item );
 		// A tab design with icons: tabs that have none get a default one.
-		$design = ShopGlut_Product_Tabs_Templates::active_layout();
+		$design = ShopGlut_Product_Tabs_Templates::active_design();
 		if ( $design && ShopGlut_Product_Tabs_Templates::icons_on( $design ) ) {
 			foreach ( $tabs as $key => $tab ) {
 				$title = (string) ( $tab['title'] ?? '' );
@@ -409,17 +418,6 @@ class ShopGlut_Module_Product_Tabs extends ShopGlut_Module {
 		if ( function_exists( 'pll_register_string' ) ) {
 			pll_register_string( $name, $text, 'ShopGlut Product Tabs' );
 		}
-	}
-
-	/** Quick places: key => array( label, position ). WooCommerce uses 10, 20 and 30 for its tabs. */
-	public static function places() {
-		return array(
-			''                 => array( __( 'Use the position number', 'shopglut' ), 0 ),
-			'before_desc'      => array( __( 'Before Description', 'shopglut' ), 5 ),
-			'after_desc'       => array( __( 'Between Description and Additional information', 'shopglut' ), 15 ),
-			'after_additional' => array( __( 'Between Additional information and Reviews', 'shopglut' ), 25 ),
-			'after_all'        => array( __( 'After all the standard tabs', 'shopglut' ), 99 ),
-		);
 	}
 
 	/** Name of a saved tab in admin lists: the nickname when there is one. */

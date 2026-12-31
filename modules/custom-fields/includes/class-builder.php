@@ -1,6 +1,6 @@
 <?php
 /**
- * Custom Fields: the group editor and the tools of the groups list (starters, import, export).
+ * Custom Fields admin: the field group editor in the Customize screen of a template, and import and export in the Settings.
  *
  * @package ShopGlut
  */
@@ -17,80 +17,50 @@ class ShopGlut_Field_Builder {
 
 	public function __construct( $module ) {
 		$this->module = $module;
-		$type         = ShopGlut_Field_Groups::POST_TYPE;
-		add_action( 'add_meta_boxes_' . $type, array( $this, 'box' ) );
-		add_action( 'save_post_' . $type, array( $this, 'save' ) );
-		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
-		add_filter( 'enter_title_here', array( $this, 'title_hint' ), 10, 2 );
-		add_filter( 'manage_' . $type . '_posts_columns', array( $this, 'columns' ) );
-		add_action( 'manage_' . $type . '_posts_custom_column', array( $this, 'column' ), 10, 2 );
-		add_filter( 'post_row_actions', array( $this, 'row_actions' ), 11, 2 );
-		add_filter( 'bulk_actions-edit-' . $type, array( $this, 'bulk' ) );
-		add_filter( 'handle_bulk_actions-edit-' . $type, array( $this, 'bulk_export' ), 10, 3 );
-		add_action( 'admin_notices', array( $this, 'tools' ) );
-		add_filter( 'post_updated_messages', array( $this, 'messages' ) );
+		add_action( 'admin_init', array( $this, 'old_addresses' ), 1 );
+		add_action( 'shopglut_admin_enqueue_scripts', array( $this, 'assets' ) );
 		add_action( 'wp_ajax_sgcf_preview', array( $this, 'preview' ) );
-		foreach ( array( 'export', 'import', 'copy', 'starter' ) as $action ) {
-			add_action( 'admin_post_sgcf_' . $action, array( $this, $action ) );
+		add_action( 'wp_ajax_sgcf_import', array( $this, 'import' ) );
+		add_action( 'admin_post_sgcf_export', array( $this, 'export' ) );
+	}
+
+	/** Bookmarks of the earlier list of groups and its editor lead to the templates. */
+	public function old_addresses() {
+		global $pagenow;
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- compared and cast only.
+		$type = isset( $_GET['post_type'] ) ? $_GET['post_type'] : ( 'post.php' === $pagenow && isset( $_GET['post'] ) && is_scalar( $_GET['post'] ) ? get_post_type( absint( $_GET['post'] ) ) : '' );
+		// phpcs:enable
+		if ( in_array( $pagenow, array( 'edit.php', 'post-new.php', 'post.php' ), true ) && ShopGlut_Field_Groups::POST_TYPE === $type && current_user_can( ShopGlut_Admin::cap( 'module:custom-fields' ) ) ) {
+			wp_safe_redirect( ShopGlut_Admin::tab_url( 'custom-fields', 'templates' ) );
+			exit;
 		}
-		ShopGlut_Product_Rules::duplicable( $type, ShopGlut_Field_Groups::META );
-	}
-
-	/** Whether the current user may manage groups. */
-	public static function can() {
-		$type = get_post_type_object( ShopGlut_Field_Groups::POST_TYPE );
-		return $type && current_user_can( $type->cap->edit_others_posts );
-	}
-
-	/** "Field group saved" instead of WordPress's "Post updated". */
-	public function messages( $messages ) {
-		$saved = __( 'Field group saved.', 'shopglut' );
-		$draft = __( 'Draft saved. Publish the group to use it.', 'shopglut' );
-		$messages[ ShopGlut_Field_Groups::POST_TYPE ] = array( 0 => '', 1 => $saved, 4 => $saved, 6 => $saved, 7 => $saved, 8 => $draft, 9 => $draft, 10 => $draft );
-		return $messages;
-	}
-
-	public function title_hint( $text, $post ) {
-		return ShopGlut_Field_Groups::POST_TYPE === $post->post_type ? __( 'Name of this group, for example: Specifications', 'shopglut' ) : $text;
 	}
 
 	/* ---------------------------------------------------------------------
 	 * Editor
 	 * ------------------------------------------------------------------- */
 
-	public function box( $post ) {
-		add_meta_box( 'sgcf_builder', __( 'Field group', 'shopglut' ), array( $this, 'builder' ), $post->post_type, 'normal', 'high' );
-	}
-
-	public function builder( $post ) {
-		wp_nonce_field( 'sgcf_group', 'sgcf_group_nonce' );
-		echo '<input type="hidden" name="sgcf_data" id="sgcf-data" value=""><div id="sgcf-builder" data-slug="' . esc_attr( $post->post_name ) . '" data-id="' . (int) $post->ID . '"><p>' . esc_html__( 'The editor needs JavaScript.', 'shopglut' ) . '</p></div>';
-	}
-
-	public function save( $post_id ) {
-		if ( ! isset( $_POST['sgcf_group_nonce'], $_POST['sgcf_data'] ) || ! wp_verify_nonce( sanitize_key( $_POST['sgcf_group_nonce'] ), 'sgcf_group' ) || wp_is_post_revision( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) {
+	public function assets( $page ) {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- picks the scripts of the open screen; read only.
+		$layout   = 'shopglut-layout' === $page && isset( $_GET['layout_id'] ) ? ShopGlut_Layouts::get( absint( $_GET['layout_id'] ) ) : null;
+		$settings = 'shopglut-custom-fields' === $page && isset( $_GET['tab'] ) && 'settings' === $_GET['tab'];
+		// phpcs:enable
+		$dir = $this->module->dir . 'assets/';
+		$url = $this->module->url . 'assets/';
+		if ( $settings ) {
+			wp_enqueue_script( 'sg-fields-import', $url . 'import.js', array( 'jquery' ), SHOPGLUT_VERSION . '.' . filemtime( $dir . 'import.js' ), true );
+			wp_localize_script( 'sg-fields-import', 'sgcfImport', array( 'ajax' => admin_url( 'admin-ajax.php' ), 'nonce' => wp_create_nonce( 'sgcf_import' ), 'choose' => __( 'Choose a file first.', 'shopglut' ), 'working' => __( 'Importing…', 'shopglut' ), 'failed' => __( 'The import did not work.', 'shopglut' ) ) );
 			return;
 		}
-		$data = json_decode( (string) wp_unslash( $_POST['sgcf_data'] ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every value.
-		// Empty when the script did not run: the saved group stays.
-		if ( is_array( $data ) ) {
-			update_post_meta( $post_id, ShopGlut_Field_Groups::META, wp_slash( ShopGlut_Field_Groups::clean( $data ) ) );
-			ShopGlut_Field_Groups::flush();
-		}
-	}
-
-	public function assets() {
-		$screen = get_current_screen();
-		if ( ! $screen || ShopGlut_Field_Groups::POST_TYPE !== $screen->post_type ) {
+		if ( ! $layout || ShopGlut_Field_Templates::MODULE !== $layout['module'] ) {
 			return;
 		}
-		wp_enqueue_style( 'sg-fields-builder', $this->module->url . 'assets/builder.css', array(), SHOPGLUT_VERSION );
-		if ( 'post' !== $screen->base ) {
-			return;
-		}
+		wp_enqueue_style( 'sg-fields-builder', $url . 'builder.css', array(), SHOPGLUT_VERSION . '.' . filemtime( $dir . 'builder.css' ) );
 		$this->module->display->register_assets();
 		wp_enqueue_style( 'sg-fields' );
-		wp_enqueue_script( 'sg-fields-builder', $this->module->url . 'assets/builder.js', array( 'jquery', 'jquery-ui-sortable' ), SHOPGLUT_VERSION, true );
+		wp_enqueue_script( 'sg-fields-builder', $url . 'builder.js', array( 'jquery', 'jquery-ui-sortable' ), SHOPGLUT_VERSION . '.' . filemtime( $dir . 'builder.js' ), true );
+		/** The field group editor is on this screen: add the styles of more looks. */
+		do_action( 'shopglut_field_editor_assets' );
 		$types = array();
 		foreach ( ShopGlut_Field_Types::all() as $id => $type ) {
 			$types[ $id ] = array( 'label' => $type['label'], 'section' => $type['section'], 'settings' => $type['settings'], 'layout' => ShopGlut_Field_Types::is_layout( $id ) );
@@ -103,25 +73,25 @@ class ShopGlut_Field_Builder {
 		foreach ( ShopGlut_Field_Display::looks() as $id => $look ) {
 			$looks[ $id ] = $look[0];
 		}
-		$others = array();
-		$own    = get_the_ID();
-		foreach ( ShopGlut_Field_Groups::all() as $group ) {
-			if ( $group['id'] !== $own ) {
-				$others[ $group['id'] ] = $group['name'];
-			}
+		$starters = array();
+		foreach ( require $this->module->dir . 'includes/starters.php' as $starter ) {
+			$starters[] = array( 'name' => $starter['name'], 'about' => $starter['about'], 'data' => ShopGlut_Field_Groups::clean( $starter['data'] ) );
 		}
 		$data = array(
 			'ajax'       => admin_url( 'admin-ajax.php' ),
 			'search'     => wp_create_nonce( 'sgcf_search' ),
 			'nonce'      => wp_create_nonce( 'sgcf_preview' ),
-			'group'      => ShopGlut_Field_Groups::from_post( get_post() ),
+			'groups'     => ShopGlut_Field_List::rows(),
+			'fresh'      => ShopGlut_Field_Groups::clean( array() ),
+			'starters'   => $starters,
+			'export'     => html_entity_decode( wp_nonce_url( admin_url( 'admin-post.php?action=sgcf_export' ), 'sgcf_tools' ) ),
 			'types'      => $types,
-			'proTypes'   => ShopGlut_Field_Types::pro_types(),
+			'proTypes'   => (object) ShopGlut_Field_Types::pro_types(),
 			'sections'   => ShopGlut_Field_Types::sections(),
 			'common'     => ShopGlut_Field_Types::common(),
 			'icons'      => $icons,
 			'kinds'      => ShopGlut_Field_Groups::kinds(),
-			'proKinds'   => ShopGlut_Field_Groups::pro_kinds(),
+			'proKinds'   => (object) ShopGlut_Field_Groups::pro_kinds(),
 			'places'     => ShopGlut_Field_Groups::places(),
 			'params'     => ShopGlut_Field_Groups::rule_params(),
 			'postTypes'  => ShopGlut_Field_Groups::post_types(),
@@ -129,9 +99,8 @@ class ShopGlut_Field_Builder {
 			/** Options pages of ShopGlut Pro: slug => name. */
 			'pages'      => (object) apply_filters( 'shopglut_field_options_pages', array() ),
 			'looks'      => $looks,
-			'proLooks'   => ShopGlut_Field_Display::pro_looks(),
+			'proLooks'   => (object) ShopGlut_Field_Display::pro_looks(),
 			'roles'      => array_map( 'translate_user_role', wp_list_pluck( wp_roles()->roles, 'name' ) ),
-			'groups'     => (object) $others,
 			'i18n'       => self::texts(),
 		);
 		wp_add_inline_script( 'sg-fields-builder', 'window.sgcfBuilder=' . wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP ) . ';', 'before' );
@@ -141,13 +110,28 @@ class ShopGlut_Field_Builder {
 	private static function texts() {
 		return array(
 			'fields'     => __( 'Fields', 'shopglut' ),
-			'where'      => __( 'Where to fill them in', 'shopglut' ),
+			'where'      => __( 'Belongs to', 'shopglut' ),
+			'about'      => __( 'This list belongs to the store: every template shows the same groups. A field without a value shows sample text in the demo; the store shows nothing there.', 'shopglut' ),
+			'noGroups'   => __( 'No groups yet. The demo shows a sample; add your first group to replace it.', 'shopglut' ),
+			'groupAdd'   => __( 'Add a group', 'shopglut' ),
+			'groupNew'   => __( 'New group', 'shopglut' ),
+			'groupName'  => __( 'Name of the group', 'shopglut' ),
+			'groupHelp'  => __( 'For you; shoppers see the heading set under On the site.', 'shopglut' ),
+			'start'      => __( 'Or start from:', 'shopglut' ),
+			'back'       => __( 'All groups', 'shopglut' ),
+			'show'       => __( 'Show', 'shopglut' ),
+			'hidden'     => __( 'Hidden', 'shopglut' ),
+			'export'     => __( 'Export', 'shopglut' ),
+			/* translators: %s: name of a group. */
+			'copyOf'     => __( '%s (copy)', 'shopglut' ),
+			'codeSave'   => __( 'The shortcode of the whole group is here after you save and open this page again.', 'shopglut' ),
+			'specHelp'   => __( 'These fields become rows of the theme\'s own table, so the template does not change how they look. Choose another place to use the template.', 'shopglut' ),
+			'asTemplate' => __( 'As the template', 'shopglut' ),
 			'site'       => __( 'On the site', 'shopglut' ),
 			'add'        => __( 'Add field', 'shopglut' ),
 			'empty'      => __( 'No fields yet. Add the first one, for example "Material".', 'shopglut' ),
 			'choose'     => __( 'Choose a field type', 'shopglut' ),
 			'close'      => __( 'Close', 'shopglut' ),
-			'edit'       => __( 'Edit', 'shopglut' ),
 			'copy'       => __( 'Duplicate', 'shopglut' ),
 			'remove'     => __( 'Remove', 'shopglut' ),
 			'removeAsk'  => __( 'Click again to remove', 'shopglut' ),
@@ -175,8 +159,6 @@ class ShopGlut_Field_Builder {
 			'rules'      => __( 'Only for some of them', 'shopglut' ),
 			'rulesNone'  => __( 'No rules: the group is on all of them.', 'shopglut' ),
 			'ruleAdd'    => __( 'Add a rule', 'shopglut' ),
-			'box'        => __( 'Place of the box', 'shopglut' ),
-			'boxes'      => array( 'normal' => __( 'Main column', 'shopglut' ), 'side' => __( 'Side column', 'shopglut' ) ),
 			'intro'      => __( 'Text above the fields', 'shopglut' ),
 			'place'      => __( 'Place on the page', 'shopglut' ),
 			'look'       => __( 'Look', 'shopglut' ),
@@ -187,7 +169,7 @@ class ShopGlut_Field_Builder {
 			'rest'       => __( 'Include in the REST API', 'shopglut' ),
 			'account'    => __( 'Customers can fill these in under My Account', 'shopglut' ),
 			'emails'     => __( 'Show in the customer\'s order emails', 'shopglut' ),
-			'preview'    => __( 'Preview with sample values', 'shopglut' ),
+			'preview'    => __( 'Sample (the demo page does not show these groups)', 'shopglut' ),
 			'previewNo'  => __( 'Add a field to see the preview.', 'shopglut' ),
 			'code'       => __( 'Shortcodes', 'shopglut' ),
 			'codeHelp'   => __( 'Themes can use do_action( \'shopglut_custom_fields\' ) and shopglut_get_field( \'name\' ).', 'shopglut' ),
@@ -197,14 +179,13 @@ class ShopGlut_Field_Builder {
 			'layout'     => __( 'Layout', 'shopglut' ),
 			'layoutAdd'  => __( 'Add layout', 'shopglut' ),
 			'lost'       => __( 'This type needs ShopGlut Pro. The field and its values are kept.', 'shopglut' ),
-			'leave'      => __( 'Unsaved changes', 'shopglut' ),
 		);
 	}
 
 	/** The group on the site, with made-up values. */
 	public function preview() {
 		check_ajax_referer( 'sgcf_preview', 'nonce' );
-		if ( ! self::can() ) {
+		if ( ! ShopGlut_Field_List::can() ) {
 			wp_send_json_error( null, 403 );
 		}
 		$raw   = json_decode( (string) wp_unslash( $_POST['data'] ?? '' ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- clean() sanitizes every value.
@@ -220,137 +201,65 @@ class ShopGlut_Field_Builder {
 	}
 
 	/* ---------------------------------------------------------------------
-	 * List
+	 * Import and export, in the module's Settings
 	 * ------------------------------------------------------------------- */
 
-	public function columns( $columns ) {
-		return array_slice( $columns, 0, 2, true ) + array( 'sgcf_n' => __( 'Fields', 'shopglut' ), 'sgcf_on' => __( 'Belongs to', 'shopglut' ), 'sgcf_place' => __( 'On the site', 'shopglut' ), 'sgcf_code' => __( 'Shortcode', 'shopglut' ) ) + array_slice( $columns, 2, null, true );
-	}
-
-	public function column( $column, $post_id ) {
-		if ( 0 !== strpos( $column, 'sgcf_' ) ) {
-			return;
-		}
-		$group = ShopGlut_Field_Groups::from_post( get_post( $post_id ) );
-		if ( 'sgcf_n' === $column ) {
-			echo (int) count( $group['fields'] );
-		} elseif ( 'sgcf_on' === $column ) {
-			$kinds = ShopGlut_Field_Groups::kinds() + ShopGlut_Field_Groups::pro_kinds();
-			$names = array_intersect_key( ShopGlut_Field_Groups::post_types() + ShopGlut_Field_Groups::taxonomies(), array_flip( $group['on_types'] ) );
-			echo esc_html( $names ? implode( ', ', $names ) : ( $kinds[ $group['on'] ] ?? '' ) );
-			echo $group['rules'] ? '<br><small>' . esc_html__( 'with rules', 'shopglut' ) . '</small>' : '';
-		} elseif ( 'sgcf_place' === $column ) {
-			echo esc_html( ShopGlut_Field_Groups::places()[ $group['on'] ][ $group['place'] ] ?? '—' );
-		} else {
-			echo '<code>[shopglut_custom_fields group="' . esc_html( $group['slug'] ? $group['slug'] : $post_id ) . '"]</code>';
-		}
-	}
-
-	public function row_actions( $actions, $post ) {
-		if ( ShopGlut_Field_Groups::POST_TYPE === $post->post_type && self::can() ) {
-			unset( $actions['inline hide-if-no-js'] );
-			$actions['sgcf_export'] = '<a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=sgcf_export&group=' . $post->ID ), 'sgcf_tools' ) ) . '">' . esc_html__( 'Export', 'shopglut' ) . '</a>';
-		}
-		return $actions;
-	}
-
-	public function bulk( $actions ) {
-		return $actions + array( 'sgcf_export' => __( 'Export as JSON', 'shopglut' ) );
-	}
-
-	public function bulk_export( $url, $action, $ids ) {
-		if ( 'sgcf_export' === $action && self::can() ) {
-			self::download( $ids );
-		}
-		return $url;
-	}
-
-	/** Starters, import and copy, above the list. */
-	public function tools() {
-		$screen = get_current_screen();
-		if ( ! $screen || 'edit-' . ShopGlut_Field_Groups::POST_TYPE !== $screen->id || ! self::can() ) {
-			return;
-		}
-		$key    = 'sgcf_result_' . get_current_user_id();
-		$result = get_transient( $key );
-		if ( is_array( $result ) ) {
-			delete_transient( $key );
-			echo '<div class="notice notice-' . esc_attr( $result[0] ) . ' is-dismissible"><p>' . implode( '<br>', array_map( 'esc_html', $result[1] ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by array_map.
-		}
-		$form = static function ( $action, $inside, $extra = '' ) {
-			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"' . $extra . '><input type="hidden" name="action" value="sgcf_' . esc_attr( $action ) . '">'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a fixed attribute.
-			wp_nonce_field( 'sgcf_tools' );
-			echo $inside . '</form>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is built.
+	/** Buttons and a script, not forms: this is inside the settings form. */
+	public static function panel() {
+		$button = static function ( $attrs, $text ) {
+			return '<button type="button" class="agf-btn agf-btn-secondary sgcf-import" ' . $attrs . '>' . esc_html( $text ) . '</button>';
 		};
-		$any = array_sum( (array) wp_count_posts( ShopGlut_Field_Groups::POST_TYPE ) );
-		echo '<details class="sgcf-tools"' . ( $any ? '' : ' open' ) . '><summary>' . esc_html__( 'Ready groups, import and export', 'shopglut' ) . '</summary><div class="sgcf-tools-grid">';
-		foreach ( require $this->module->dir . 'includes/starters.php' as $id => $starter ) {
-			$form( 'starter', '<h3>' . esc_html( $starter['name'] ) . '</h3><p>' . esc_html( $starter['about'] ) . '</p><button class="button" name="starter" value="' . esc_attr( $id ) . '">' . esc_html__( 'Use this group', 'shopglut' ) . '</button>' );
-		}
-		$form( 'import', '<h3>' . esc_html__( 'Import a file', 'shopglut' ) . '</h3><p>' . esc_html__( 'JSON from ShopGlut, Advanced Custom Fields or Secure Custom Fields.', 'shopglut' ) . '</p><input type="file" name="file" accept=".json,application/json" required aria-label="' . esc_attr__( 'JSON file', 'shopglut' ) . '"> <button class="button">' . esc_html__( 'Import', 'shopglut' ) . '</button>', ' enctype="multipart/form-data"' );
+		echo '<p><a class="agf-btn agf-btn-secondary" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=sgcf_export' ), 'sgcf_tools' ) ) . '">' . esc_html__( 'Export your field groups', 'shopglut' ) . '</a></p>';
+		echo '<p class="agf-desc">' . esc_html__( 'A JSON file with every group, for another store or as a backup. The values of products are not in it.', 'shopglut' ) . '</p>';
+		echo '<p style="margin-top:20px"><label>' . esc_html__( 'JSON file from ShopGlut, Advanced Custom Fields or Secure Custom Fields', 'shopglut' ) . '<br><input type="file" id="sgcf-file" accept=".json,application/json"></label></p>';
+		echo '<p>' . $button( 'data-from="file"', __( 'Import the file', 'shopglut' ) ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is built.
 		foreach ( ShopGlut_Field_Import::found() as $id => $found ) {
-			/* translators: 1: number, 2: plugin name. */
-			$form( 'copy', '<h3>' . esc_html( $found[0] ) . '</h3><p>' . esc_html( sprintf( _n( '%d group on this site. The copy is a draft and reads the values you already saved.', '%d groups on this site. The copies are drafts and read the values you already saved.', $found[1], 'shopglut' ), $found[1] ) ) . '</p><button class="button" name="from" value="' . esc_attr( $id ) . '">' . esc_html__( 'Copy the groups', 'shopglut' ) . '</button>' );
+			/* translators: 1: plugin name, 2: number. */
+			$text = sprintf( _n( 'Copy %2$d group of %1$s', 'Copy %2$d groups of %1$s', $found[1], 'shopglut' ), $found[0], $found[1] );
+			echo '<p>' . $button( 'data-from="' . esc_attr( $id ) . '"', $text ) . '</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is built.
 		}
-		echo '</div></details>';
+		echo '<p id="sgcf-import-note" role="status"></p>';
+		echo '<p class="agf-desc">' . esc_html__( 'Imported groups are hidden until you show them: Templates, Customize, Field groups. Copies read the values the other plugin already saved.', 'shopglut' ) . '</p>';
 	}
 
-	/** Check a tools request. */
-	private static function check() {
+	/** Send one group, or all, as a file. */
+	public function export() {
 		check_admin_referer( 'sgcf_tools' );
-		if ( ! self::can() ) {
+		if ( ! ShopGlut_Field_List::can() ) {
 			wp_die( esc_html__( 'You cannot manage field groups.', 'shopglut' ), '', array( 'response' => 403 ) );
 		}
-	}
-
-	private static function back( $type, $lines ) {
-		set_transient( 'sgcf_result_' . get_current_user_id(), array( $type, $lines ), 60 );
-		wp_safe_redirect( admin_url( 'edit.php?post_type=' . ShopGlut_Field_Groups::POST_TYPE ) );
-		exit;
-	}
-
-	private static function done( $result ) {
-		if ( is_wp_error( $result ) ) {
-			self::back( 'error', array( $result->get_error_message() ) );
-		}
-		/* translators: %d: number. */
-		self::back( 'success', array_merge( array( sprintf( _n( '%d group was added as a draft. Check it, then publish it.', '%d groups were added as drafts. Check them, then publish them.', count( $result['made'] ), 'shopglut' ), count( $result['made'] ) ) ), $result['notes'] ) );
-	}
-
-	/** Send groups as a file. */
-	private static function download( $ids ) {
+		$one = isset( $_GET['group'] ) ? absint( $_GET['group'] ) : 0;
 		nocache_headers();
 		header( 'Content-Type: application/json; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="shopglut-field-groups-' . gmdate( 'Y-m-d' ) . '.json"' );
-		echo wp_json_encode( ShopGlut_Field_Groups::export( array_map( 'absint', $ids ) ), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE );
+		echo wp_json_encode( ShopGlut_Field_Groups::export( $one ? array( $one ) : array_map( 'intval', array_column( ShopGlut_Field_List::rows(), 'key' ) ) ), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE );
 		exit;
 	}
 
-	public function export() {
-		self::check();
-		self::download( array( isset( $_GET['group'] ) ? absint( $_GET['group'] ) : 0 ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- checked in check().
-	}
-
+	/** AJAX: groups from a file or from another plugin on this site. */
 	public function import() {
-		self::check();
-		$file = isset( $_FILES['file']['tmp_name'] ) ? $_FILES['file']['tmp_name'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput, WordPress.Security.NonceVerification.Missing -- a path made by PHP, checked on the next line; nonce checked in check().
-		if ( ! $file || ! is_uploaded_file( $file ) || filesize( $file ) > 2 * MB_IN_BYTES ) {
-			self::back( 'error', array( __( 'Choose a JSON file of at most 2 MB.', 'shopglut' ) ) );
+		check_ajax_referer( 'sgcf_import', 'nonce' );
+		if ( ! ShopGlut_Field_List::can() ) {
+			wp_send_json_error( array( 'message' => __( 'You cannot manage field groups.', 'shopglut' ) ), 403 );
 		}
-		self::done( ShopGlut_Field_Import::json( (string) file_get_contents( $file ) ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- an uploaded file.
-	}
-
-	public function copy() {
-		self::check();
-		self::done( ShopGlut_Field_Import::run( isset( $_POST['from'] ) ? sanitize_key( wp_unslash( $_POST['from'] ) ) : '' ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in check().
-	}
-
-	public function starter() {
-		self::check();
-		$list = require $this->module->dir . 'includes/starters.php';
-		$id   = isset( $_POST['starter'] ) ? sanitize_key( wp_unslash( $_POST['starter'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked in check().
-		$new  = isset( $list[ $id ] ) ? ShopGlut_Field_Groups::insert( $list[ $id ]['name'], $list[ $id ]['data'], 'draft' ) : 0;
-		wp_safe_redirect( $new ? admin_url( 'post.php?action=edit&post=' . $new ) : admin_url( 'edit.php?post_type=' . ShopGlut_Field_Groups::POST_TYPE ) );
-		exit;
+		$from = isset( $_POST['from'] ) ? sanitize_key( wp_unslash( $_POST['from'] ) ) : '';
+		if ( 'file' === $from ) {
+			$file = isset( $_FILES['file']['tmp_name'] ) ? $_FILES['file']['tmp_name'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- a path made by PHP, checked on the next line.
+			if ( ! $file || ! is_uploaded_file( $file ) || filesize( $file ) > 2 * MB_IN_BYTES ) {
+				wp_send_json_error( array( 'message' => __( 'Choose a JSON file of at most 2 MB.', 'shopglut' ) ) );
+			}
+			$result = ShopGlut_Field_Import::json( (string) file_get_contents( $file ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- an uploaded file.
+		} else {
+			$result = ShopGlut_Field_Import::run( $from );
+		}
+		if ( is_wp_error( $result ) ) {
+			wp_send_json_error( array( 'message' => $result->get_error_message() ) );
+		}
+		if ( ! $result['made'] ) {
+			wp_send_json_error( array( 'message' => __( 'No field groups were found.', 'shopglut' ) ) );
+		}
+		/* translators: %d: number. */
+		$text = sprintf( _n( '%d group was added, hidden.', '%d groups were added, hidden.', count( $result['made'] ), 'shopglut' ), count( $result['made'] ) );
+		wp_send_json_success( array( 'message' => implode( "\n", array_merge( array( $text ), $result['notes'] ) ) ) );
 	}
 }

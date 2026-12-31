@@ -53,3 +53,18 @@
 .sgcmp-page.sgcmp-dark{background:var(--paper);color:var(--ink);padding:12px;border-radius:12px}
 /* On short screens a pinned picture row would leave no room for the rest. */
 @media (max-height:760px){.sgcmp .sgcmp-table tr:first-child td,.sgcmp-page .sgcmp-table tr:first-child td{position:relative}.sgcmp-table tr:first-child>*{position:static}.sgcmp-table tr:first-child th{position:static}.sgcmp-table tr:first-child img{max-width:130px}.sgcmp-scroll{max-height:none}}
+/* With a template's skin: the colors of the table come from it. */
+:is(.sgcmp-box,.sgcmp-page).sgk{--acc:var(--k-accent,#1f2227);--paper:var(--k-bg,#fff);--ink:var(--k-ink,#1f2227);--line:var(--k-line,#e5e5e8);--soft:var(--k-soft,#f6f6f8)}
+.sgcmp .sgcmp-box.sgk.sgk{padding:56px max(20px,var(--k-pad,20px)) max(20px,var(--k-pad,20px))}
+.sgcmp-page.sgk{--k0-pad:16px}
+.sgk .sgcmp-table .sgcmp-add{color:var(--k-on,#fff)!important;border-radius:min(var(--k-radius,6px),24px)}
+.sgcmp-minimal .sgk .sgcmp-table .sgcmp-add,.sgcmp-minimal.sgk .sgcmp-table .sgcmp-add{color:var(--ink)!important}
+.sgk .sgcmp-table b{font-family:var(--k-font,inherit)}
+.sgk .sgcmp-table tr:first-child img{border-radius:min(var(--k-radius,8px),16px)}
+.sgcmp-accent :is(.sgk) .sgcmp-table tr:first-child>*,.sgcmp-accent.sgk .sgcmp-table tr:first-child>*{background:color-mix(in srgb,var(--acc) 14%,var(--paper))}
+.sgcmp-sheet .sgcmp-box.sgk.sgk{border-radius:var(--k-radius,18px) var(--k-radius,18px) 0 0}
+:is(.sgcmp-drawer,.sgcmp-full) .sgcmp-box.sgk.sgk{border-radius:0}
+.sgcmp-bar [data-open]{color:var(--k-on,#fff)}
+.sgcmp-boxed .sgk .sgcmp-table th{background:var(--soft)}
+@media (max-width:700px){.sgcmp .sgcmp-box.sgk.sgk{border-radius:0;padding:56px 8px 8px}}
+.sgcmp-box.sgk-glass.sgk-glass{background:color-mix(in srgb,var(--k-bg) 93%,transparent)}

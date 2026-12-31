@@ -1,6 +1,6 @@
 <?php
 /**
- * Product Tabs templates: 27 designs (10 Free, 17 Pro). A template is a style sheet written with selector tokens
+ * Product Tabs templates: the theme's own tabs (0) and 27 designs (10 Free, 17 Pro). A template is a style sheet written with selector tokens
  * and CSS variables; the settings of the layout (colors, radius, spacing, alignment...) fill the variables, so any
  * setting works on any template. The same style sheet draws WooCommerce's tabs and the tabs of a ShopGlut page design.
  *
@@ -17,16 +17,21 @@ class ShopGlut_Product_Tabs_Templates {
 	/** Settings box of a tab layout. The values sit in its "tab_style" fieldset. */
 	const BOX = 'shopg_product_tabs_settings';
 
-	/** How many templates are free. */
+	/** The other groups of settings, each a section of the Customize screen. */
+	const GROUPS = array( 'tab_behavior', 'tab_content', 'tab_css' );
+
+	/** The last free template. */
 	const FREE = 10;
 
 	/**
-	 * Names of all templates: number => array( name, line ). 1-10 are free, 11-27 are Pro (their style sheets ship with ShopGlut Pro).
+	 * Names of all templates: number => array( name, line ). 0-10 are free, 11-27 are Pro (their style sheets ship with ShopGlut Pro).
+	 * 0 has no style sheet: the tabs keep the look of the theme.
 	 *
 	 * @return array
 	 */
 	public static function names() {
 		return array(
+			0  => array( __( 'Theme tabs', 'shopglut' ), __( 'The look of your theme, with your own order, colors and behavior.', 'shopglut' ) ),
 			1  => array( __( 'Underline', 'shopglut' ), __( 'Plain text tabs with a line under the open one.', 'shopglut' ) ),
 			2  => array( __( 'Top line with icons', 'shopglut' ), __( 'Icon and name side by side, a colored line over the open tab.', 'shopglut' ) ),
 			3  => array( __( 'Pills with icons', 'shopglut' ), __( 'Round pills with an icon before the name.', 'shopglut' ) ),
@@ -259,12 +264,32 @@ class ShopGlut_Product_Tabs_Templates {
 	 */
 	public static function values( $layout ) {
 		$all = (array) ( $layout['settings'][ self::BOX ]['tab_style'] ?? array() );
+		foreach ( self::GROUPS as $group ) {
+			$all += (array) ( $layout['settings'][ $group ] ?? array() );
+		}
 		return array_filter(
 			$all,
 			static function ( $value ) {
 				return '' !== $value && null !== $value && false !== $value;
 			}
 		);
+	}
+
+	/**
+	 * One setting of the design in use.
+	 *
+	 * @param string $key     Setting.
+	 * @param mixed  $default Value when it is not set, or no design is in use.
+	 * @return mixed
+	 */
+	public static function value( $key, $default = '' ) {
+		$layout = self::active_layout();
+		return $layout ? ( self::values( $layout )[ $key ] ?? $default ) : $default;
+	}
+
+	/** Number of a layout's template. */
+	public static function number( $layout ) {
+		return (int) preg_replace( '/\D/', '', (string) ( $layout['template'] ?? '' ) );
 	}
 
 	/**
@@ -276,9 +301,70 @@ class ShopGlut_Product_Tabs_Templates {
 		static $cache = array();
 		$id = function_exists( 'is_product' ) && is_product() ? (int) get_queried_object_id() : 0;
 		if ( ! array_key_exists( $id, $cache ) ) {
-			$cache[ $id ] = function_exists( 'shopglut_get_active_layout' ) ? shopglut_get_active_layout( 'product-tabs', array( 'product_id' => $id ) ) : null;
+			$preview = self::preview();
+			if ( ! $preview && ! function_exists( 'shopglut_get_active_layout' ) ) {
+				return null;
+			}
+			$cache[ $id ] = $preview ? $preview : shopglut_get_active_layout( 'product-tabs', array( 'product_id' => $id ) );
 		}
 		return $cache[ $id ];
+	}
+
+	/**
+	 * The active layout when it draws tabs of its own: not "Theme tabs", which keeps the look the page has.
+	 *
+	 * @return array|null
+	 */
+	public static function active_design() {
+		$layout = self::active_layout();
+		return $layout && self::number( $layout ) ? $layout : null;
+	}
+
+	/**
+	 * The layout being edited, with its unsaved settings: on the demo beside the Customize screen only.
+	 *
+	 * @return array|null
+	 */
+	public static function preview() {
+		static $layout = null;
+		if ( null === $layout ) {
+			$layout = false;
+			if ( class_exists( 'ShopGlut_Design_Live' ) && ShopGlut_Design_Live::is_frame() && current_user_can( ShopGlut_Admin::cap( 'module:product-tabs' ) ) ) {
+				$found = ShopGlut_Layouts::get( absint( $_GET['shopglut_preview'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended, WordPress.Security.ValidatedSanitizedInput -- is_frame() checked that it is set; read only.
+				if ( $found && 'product-tabs' === $found['module'] ) {
+					$layout = ShopGlut_Design_Live::with_draft( $found );
+				}
+			}
+		}
+		return $layout ? $layout : null;
+	}
+
+	/**
+	 * Whether a template's look uses a variable, so its setting changes something.
+	 *
+	 * @param int    $n   Template number.
+	 * @param string $var Variable, for example border.
+	 * @return bool
+	 */
+	public static function uses( $n, $var ) {
+		$def = self::defs()[ $n ] ?? null;
+		if ( ! $def ) {
+			return false;
+		}
+		$vars = array_merge( self::base_vars(), (array) $def[0] );
+		return false !== strpos( $def[1] . $vars['on_text'], '--sgt-' . $var . ')' ) || ( 'accent' === $var && 'none' !== ( $def[2]['shape'] ?? 'none' ) );
+	}
+
+	/**
+	 * A template's own value of a size, as a number: the hint in an empty field.
+	 *
+	 * @param int    $n   Template number.
+	 * @param string $var Variable.
+	 * @return string
+	 */
+	public static function own_size( $n, $var ) {
+		$vars = array_merge( self::base_vars(), (array) ( self::defs()[ $n ][0] ?? array() ) );
+		return preg_match( '/^(\d+)px$/', (string) ( $vars[ $var ] ?? '' ), $m ) ? $m[1] : '';
 	}
 
 	/**
@@ -288,7 +374,7 @@ class ShopGlut_Product_Tabs_Templates {
 	 * @return array pos, shape, on.
 	 */
 	public static function icon_mode( $layout ) {
-		$n      = (int) preg_replace( '/\D/', '', (string) ( $layout['template'] ?? '' ) );
+		$n      = self::number( $layout );
 		$defs   = self::defs();
 		$own    = (array) ( $defs[ $n ][2] ?? array() ) + array( 'pos' => 'none', 'shape' => 'none', 'on' => false );
 		$values = self::values( $layout );
@@ -355,7 +441,7 @@ class ShopGlut_Product_Tabs_Templates {
 	 * @return string
 	 */
 	public static function css( $layout, $prefix = '' ) {
-		$n    = (int) preg_replace( '/\D/', '', (string) ( $layout['template'] ?? '' ) );
+		$n    = self::number( $layout );
 		$defs = self::defs();
 		if ( ! isset( $defs[ $n ] ) ) {
 			return '';

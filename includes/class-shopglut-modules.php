@@ -315,6 +315,7 @@ class ShopGlut_Modules {
 	public function to_array( ShopGlut_Module $module ) {
 		$id   = $module->id();
 		$info = $module->get_info();
+		$own  = $info['layouts'] && $this->is_enabled( $id ) && $module->template_store() ? $module->template_store()->counts() : null;
 
 		return array(
 			'id'           => $id,
@@ -335,8 +336,8 @@ class ShopGlut_Modules {
 			'enabled'      => $this->is_enabled( $id ),
 			'has_settings' => $module->has_settings(),
 			'has_presentation' => ! empty( $module->presentation() ),
-			'layout_count' => $info['layouts'] ? ShopGlut_Layouts::count( $id ) : 0,
-			'active_count' => $info['layouts'] ? ShopGlut_Layouts::count( $id, 'active' ) : 0,
+			'layout_count' => $own ? $own[0] : ( $info['layouts'] ? ShopGlut_Layouts::count( $id ) : 0 ),
+			'active_count' => $own ? $own[1] : ( $info['layouts'] ? ShopGlut_Layouts::count( $id, 'active' ) : 0 ),
 		);
 	}
 }

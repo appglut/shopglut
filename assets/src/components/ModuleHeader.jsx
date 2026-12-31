@@ -42,7 +42,7 @@ export default function ModuleHeader({ module, actions = null }) {
       { key: 'templates', label: __( 'Templates', 'shopglut' ), href: m.module_url + '&tab=templates' },
     ] : []),
     ...screens.filter(isMain).map(asTab),
-    ...(m.layouts && !hasAttributes ? [{ key: 'layouts', label: __( 'Templates', 'shopglut' ), href: m.module_url + '&tab=templates' }] : []),
+    ...(m.layouts && !hasAttributes && !_admin.limited ? [{ key: 'layouts', label: __( 'Templates', 'shopglut' ), href: m.module_url + '&tab=templates' }] : []),
     ...screens.filter((s) => !isMain(s)).map(asTab),
   ], { module });
 

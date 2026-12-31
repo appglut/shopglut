@@ -1,8 +1,12 @@
 <?php
 /**
  * Product Table: lists products in a table with search, filters, quantities and "add selected to cart".
- * [shopglut_product_table] with attributes, or a saved table ([shopglut_product_table id="12"]). It can also
- * stand in for the shop and category pages, and for the options of a variable product.
+ * [shopglut_product_table] draws the template in use, [shopglut_product_table template="5"] another one; attributes
+ * change single options. It can also stand in for the shop and category pages, and for the options of a variable
+ * product. Tables saved before there were templates ([shopglut_product_table id="12"]) still work.
+ *
+ * The module has two tabs. Templates: choose one, and in its Customize screen every option of the table. Settings:
+ * what belongs to no template.
  *
  * Attributes: see defaults(). Columns: image,name,sku,price,stock,qty,cart,total,category,tags,brand,weight,
  * dimensions,description,rating,reviews,id,date,sale,view,quickview,attr:pa_color,tax:taxonomy,field:my_key.
@@ -34,20 +38,57 @@ class ShopGlut_Module_Product_Table extends ShopGlut_Module {
 			'description'  => __( 'A product table with quantities and one "add selected to cart" button, for fast and wholesale ordering.', 'shopglut' ),
 			'icon'         => 'faListCheck',
 			'category'     => 'cart',
-			'post_type'   => self::POST_TYPE,
-			'items_label' => __( 'Tables', 'shopglut' ),
 			'order'        => 118,
+			'layouts'       => true,
+			'single_design' => true,
+			'template_url'  => true,
+			'wide_cards'    => true,
+			'layout_label'  => __( 'Table template', 'shopglut' ),
+			'layouts_label' => __( 'Table templates', 'shopglut' ),
 			'features'     => array(
-				__( 'Saved tables or [shopglut_product_table], with the columns you choose', 'shopglut' ),
+				__( '15 ready templates, with a live demo while you edit', 'shopglut' ),
+				__( '[shopglut_product_table] on any page, with the columns you choose', 'shopglut' ),
 				__( 'Search, filters, sorting, pages, AJAX add to cart', 'shopglut' ),
 				__( 'Variations as rows or dropdowns; table on shop and product pages', 'shopglut' ),
 			),
 			'pro_features' => array(
+				__( '20 more templates: glass, neon, invoice, tickets, picture cards, side filters and others', 'shopglut' ),
 				__( 'Tables and columns per user role', 'shopglut' ),
 				__( 'A "bought before" table for quick re-ordering', 'shopglut' ),
 				__( 'Quick order by SKU or file, price list download, print', 'shopglut' ),
 			),
 		);
+	}
+
+	/** The templates. The Preview button shows each one with the store's products; a Pro one without Pro its picture. */
+	public function templates() {
+		$this->load();
+		$out = array();
+		foreach ( ShopGlut_Product_Table_Templates::defs() as $n => $def ) {
+			$out[ 'template' . $n ] = array(
+				'title'       => $def[0],
+				'description' => $def[1],
+				'image'       => $this->url . 'images/templates/template' . $n . '.webp?v=1',
+				'pro'         => $n > ShopGlut_Product_Table_Templates::FREE,
+				'preview'     => ShopGlut_Product_Table_Templates::available( $n ) ? ShopGlut_Product_Table_Preview::url( 'template' . $n ) : '',
+			);
+		}
+		return $out;
+	}
+
+	/** The Customize screen. */
+	public function layout_sections( $template, $layout ) {
+		if ( ! class_exists( 'WooCommerce' ) ) {
+			return array();
+		}
+		$this->load();
+		return ShopGlut_Product_Table_Fields::sections( $layout );
+	}
+
+	private function load() {
+		foreach ( array( 'templates', 'fields', 'preview' ) as $file ) {
+			require_once $this->dir . 'includes/class-' . $file . '.php';
+		}
 	}
 
 	public function settings_sections() {
@@ -71,6 +112,9 @@ class ShopGlut_Module_Product_Table extends ShopGlut_Module {
 		require_once $this->dir . 'includes/class-query.php';
 		require_once $this->dir . 'includes/class-view.php';
 		require_once $this->dir . 'includes/class-places.php';
+		$this->load();
+		ShopGlut_Product_Table_Templates::init();
+		new ShopGlut_Product_Table_Preview( $this );
 		$this->view = new ShopGlut_Product_Table_View( $this );
 		new ShopGlut_Product_Table_Places( $this );
 		add_action( 'init', array( $this, 'register_type' ) );
@@ -91,26 +135,23 @@ class ShopGlut_Module_Product_Table extends ShopGlut_Module {
 	/** Shortcode attributes with their built-in defaults. */
 	public static function defaults() {
 		// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- A key of our own data, not a post query.
-		return array( 'id' => '', 'category' => '', 'tag' => '', 'ids' => '', 'exclude' => '', 'exclude_category' => '', 'source' => '', 'product' => '', 'min_price' => '', 'max_price' => '', 'per_page' => 200, 'page_size' => 25, 'variations' => 'yes', 'columns' => 'image,name,sku,price,stock,qty', 'orderby' => 'title', 'order' => 'asc', 'in_stock' => 'no', 'search' => 'yes', 'filter' => 'yes', 'filters' => 'category', 'sort' => 'yes', 'sort_menu' => 'no', 'total' => 'yes', 'select' => 'yes', 'ajax' => 'no', 'pagination' => 'pages', 'qty_default' => 1, 'after_add' => 'stay', 'style' => 'default', 'mobile_hide' => '', 'zoom' => 'no', 'roles' => '', 'guest_hide' => '' );
+		return array( 'id' => '', 'template' => '', 'category' => '', 'tag' => '', 'ids' => '', 'exclude' => '', 'exclude_category' => '', 'source' => '', 'product' => '', 'min_price' => '', 'max_price' => '', 'per_page' => 200, 'page_size' => 25, 'variations' => 'yes', 'columns' => 'image,name,sku,price,stock,qty', 'orderby' => 'title', 'order' => 'asc', 'in_stock' => 'no', 'search' => 'yes', 'filter' => 'yes', 'filters' => 'category', 'sort' => 'yes', 'sort_menu' => 'no', 'total' => 'yes', 'select' => 'yes', 'ajax' => 'no', 'pagination' => 'pages', 'qty_default' => 1, 'after_add' => 'stay', 'style' => 'default', 'mobile_hide' => '', 'zoom' => 'no', 'roles' => '', 'guest_hide' => '', 'download' => 'yes', 'print' => 'no' );
 	}
 
-	/** The attributes of a table: built-in, then the store's settings, then the saved table, then the shortcode. */
+	/** The attributes of a table: built-in, then its template's options, then the saved table, then the shortcode. */
 	public function atts( $given ) {
-		$given = array_intersect_key( (array) $given, self::defaults() );
-		$atts  = self::defaults();
-		foreach ( array( 'columns', 'page_size', 'variations', 'filters', 'orderby', 'order', 'after_add', 'style', 'pagination', 'mobile_hide', 'qty_default', 'search', 'sort', 'sort_menu', 'total', 'zoom' ) as $key ) {
-			$value = $this->opt( $key, null );
-			if ( null !== $value && '' !== $value ) {
-				// Switches are stored as 1 or 0.
-				$atts[ $key ] = in_array( $key, array( 'search', 'sort', 'sort_menu', 'total', 'zoom' ), true ) ? ( $value && 'no' !== $value ? 'yes' : 'no' ) : $value;
-			}
-		}
-		$id = absint( $given['id'] ?? 0 );
+		$given    = array_intersect_key( (array) $given, self::defaults() );
+		$n        = absint( preg_replace( '/\D/', '', (string) ( $given['template'] ?? '' ) ) );
+		$layout   = $n ? ShopGlut_Product_Table_Templates::layout( $n ) : ShopGlut_Product_Table_Templates::current();
+		$defaults = self::defaults();
+		$atts     = array_merge( $defaults, array_intersect_key( ShopGlut_Product_Table_Templates::values( $layout ), $defaults ) );
+		$id       = absint( $given['id'] ?? 0 );
 		if ( $id && self::POST_TYPE === get_post_type( $id ) && 'publish' === get_post_status( $id ) ) {
 			$saved = get_post_meta( $id, self::META, true );
 			$atts  = array_merge( $atts, array_intersect_key( is_array( $saved ) ? $saved : array(), $atts ) );
 		}
-		return array_merge( $atts, $given );
+		// What was asked for may not exist: the number of the template that is drawn.
+		return array_merge( $atts, $given, array( 'template' => ShopGlut_Product_Table_Templates::number( $layout ) ) );
 	}
 
 	/** Heading of a column; null when the column is not allowed. A heading may follow the key after ":". */

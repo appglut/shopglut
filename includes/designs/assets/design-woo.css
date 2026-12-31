@@ -315,6 +315,8 @@
 
 /* WooCommerce and block themes size these themselves; a design lays them out. */
 main:has(>.shopglut-design-main),.woocommerce-page main:has(>.shopglut-design-main){max-width:none!important;width:100%;padding-inline:0;margin-top:0}
+/* A ShopGlut theme with its menu at the side keeps room for it with a margin. */
+body.sgwt main.sgwt-main:has(>.shopglut-design-main){width:auto}
 .sg-design.sgt .pmain :is(.gal.images,.pinfo.summary,.buybox.summary){float:none!important;width:auto!important;margin:0;border:0;padding:0;clear:none}
 .sg-design.sgt .buybox.summary{border:1px solid var(--line);border-radius:var(--r);padding:20px}
 .sg-design.sgt .cart-collaterals,.sg-design.sgt .cart-collaterals .cart_totals{float:none!important;width:100%!important;margin:0}
@@ -394,6 +396,13 @@ body .sg-design.sgt :is(.sgd-cart,.sgd-checkout,.sgd-account,.sgd-auth) .woocomm
 .sg-design .ostrip li b{font-size:14px}
 .sg-design .ostrip.boxed{border:1px solid var(--line);border-radius:var(--r)}
 .sg-design .ostrip.line{border-block:1px solid var(--line)}
+.sg-design .ostrip.tint{background:var(--soft);border-radius:var(--r)}
+.sg-design .thanks.solid .tick{color:var(--acc)}.sg-design .thanks.solid h2{color:#fff}
+/* The tick and the words lie in the width of the page. */
+.sg-design .thanks:is(.centre,.card,.band,.photo)>.wrap{display:grid;justify-items:center;text-align:center;gap:18px}
+.sg-design .thanks:is(.inline,.solid)>.wrap{display:flex;align-items:center;gap:28px;padding-inline:0}
+.sg-design .thanks:is(.inline,.solid)>.wrap>div{flex:1;min-width:0}
+.sg-design .sgd-files ul{list-style:none;margin:0;padding:0}.sg-design .sgd-note p{margin:0}
 /* WooCommerce's button rule would let the design's hover fill show below the button. */
 .sg-design :is(.sgd-find,.sgd-actions) .btn{overflow:hidden}
 .sg-design .shop .promo-wide:not(:has(img)),.sg-design .herobox .promo-wide:not(:has(img)){height:150px;background:var(--acc)}

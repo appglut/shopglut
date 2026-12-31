@@ -3,6 +3,9 @@
  * Product Video: any number of videos per product (YouTube, Vimeo, Dailymotion or a video file), and one per
  * variation, in the product gallery, under it, in a tab or under add to cart, with a play button on shop cards.
  *
+ * The module has two screens. Templates: choose one, and in its Customize screen everything about showing the videos.
+ * Settings: the videos themselves and what belongs to the store and to no template.
+ *
  * @package ShopGlut
  */
 
@@ -26,23 +29,88 @@ class ShopGlut_Module_Product_Video extends ShopGlut_Module {
 			'icon'         => 'faEye',
 			'category'     => 'product',
 			'order'        => 76,
+			'layouts'       => true,
+			'single_design' => true,
+			'wide_cards'    => true,
+			'layout_label'  => __( 'Video template', 'shopglut' ),
+			'layouts_label' => __( 'Video templates', 'shopglut' ),
 			'features'     => array(
 				__( 'Many videos per product: YouTube, Vimeo, Dailymotion or a file', 'shopglut' ),
 				__( 'In the image gallery, under it, in a tab or under add to cart; play button on shop cards', 'shopglut' ),
 				__( 'Players load on click; autoplay, loop, mute and shape options', 'shopglut' ),
+				__( '15 ready templates, with a live demo of your product page while you edit', 'shopglut' ),
+			),
+			'pro_features' => array(
+				__( '20 more templates: playlist, phone, laptop and browser frames, neon, glass, film strip and others', 'shopglut' ),
+				__( 'A different template for chosen products, categories or tags', 'shopglut' ),
+				__( 'Playlist, own control bar, corner player, own play icon, TikTok, Instagram and Facebook videos', 'shopglut' ),
 			),
 		);
+	}
+
+	/**
+	 * Templates, each with a picture of its look.
+	 *
+	 * @return array
+	 */
+	public function templates() {
+		require_once $this->dir . 'includes/class-templates.php';
+		$out = array();
+		foreach ( ShopGlut_Product_Video_Templates::defs() as $n => $def ) {
+			$out[ 'template' . $n ] = array(
+				'title'       => $def[0],
+				'description' => $def[1],
+				'image'       => $this->url . 'images/templates/template' . $n . '.svg?v=2',
+				'pro'         => $n > ShopGlut_Product_Video_Templates::FREE,
+			);
+		}
+		return $out;
+	}
+
+	/** The Customize screen. */
+	public function layout_sections( $template, $layout ) {
+		require_once $this->dir . 'includes/class-templates.php';
+		require_once $this->dir . 'includes/class-fields.php';
+		return ShopGlut_Product_Video_Fields::sections( $layout );
+	}
+
+	/** Free: one template for all products. Pro adds products, categories and tags. */
+	public function display_fields() {
+		$free = array(
+			array(
+				'type'    => 'notice',
+				'style'   => 'info',
+				'content' => esc_html__( 'This template is used for the videos of all products. Applying another template replaces it. ShopGlut Pro can use different templates for chosen products, categories or tags.', 'shopglut' ),
+			),
+		);
+		/**
+		 * "Where to show" fields of a Product Video template.
+		 *
+		 * @param array $fields Fields.
+		 */
+		return (array) apply_filters( 'shopglut_product_video_display_fields', $free );
+	}
+
+	/** Whether a template applies to a product. Without Pro only "all products" does. */
+	public function layout_matches( $layout, $context ) {
+		$rules   = isset( $layout['settings']['display'] ) ? (array) $layout['settings']['display'] : array();
+		$matches = 'all' === ( $rules['apply_to'] ?? 'all' ) && empty( $rules['exclude'] );
+		return (bool) apply_filters( 'shopglut_product_video_layout_matches', $matches, $layout, $context );
 	}
 
 	public function settings_sections() {
 		return $this->schema( $this->dir . 'settings/options.php', 'options' );
 	}
 
+	/** A setting: of the template in use, or of the store (ShopGlut_Product_Video_Templates::setting()). */
 	public function opt( $key, $default = '' ) {
 		return shopglut_get_module_setting( 'product-video', $key, $default );
 	}
 
 	public function boot() {
+		require_once $this->dir . 'includes/class-templates.php';
+		ShopGlut_Product_Video_Templates::init();
+		add_action( 'init', array( 'ShopGlut_Product_Video_Templates', 'upgrade' ), 30 );
 		foreach ( array( 'extras', 'gallery', 'stats', 'studio', 'integrations', 'tools', 'places' ) as $part ) {
 			require_once $this->dir . 'includes/class-' . $part . '.php';
 			$class = 'ShopGlut_Product_Video_' . ucfirst( $part );
@@ -170,7 +238,7 @@ class ShopGlut_Module_Product_Video extends ShopGlut_Module {
 		// "Auto" shows a video file in its own shape.
 		$natural = 'auto' === $shape && 'file' === $source['type'] && ! $popup;
 		$open   = '<figure class="sg-video-item"><div class="sg-video-frame' . ( '9/16' === $ratio ? ' is-tall' : '' ) . ( $natural ? ' is-natural' : '' ) . '" style="aspect-ratio:' . ( $natural ? 'auto' : esc_attr( $ratio ) ) . '">';
-		$close  = '</div>' . ( $video['title'] ? '<figcaption>' . esc_html( $video['title'] ) . '</figcaption>' : '' ) . '</figure>';
+		$close  = '</div>' . ( $video['title'] && $this->opt( 'caption_show', 1 ) ? '<figcaption>' . esc_html( $video['title'] ) . '</figcaption>' : '' ) . '</figure>';
 		$mark   = ' data-sg-id="' . esc_attr( substr( md5( $video['url'] ), 0, 12 ) ) . '"';
 		$open   = str_replace( '<figure class="sg-video-item"', '<figure class="sg-video-item"' . $mark, $open );
 		$label  = esc_attr( sprintf( /* translators: %s: video title. */ __( 'Play video: %s', 'shopglut' ), $title ) );
@@ -280,7 +348,7 @@ class ShopGlut_Module_Product_Video extends ShopGlut_Module {
 		wp_localize_script( 'sg-product-video', 'sgVideo', (array) apply_filters( 'shopglut_video_script', $script ) );
 		$color = sanitize_hex_color( (string) $this->opt( 'icon_color', '#ffffff' ) );
 		$back  = sanitize_hex_color( (string) $this->opt( 'icon_background', '' ) );
-		wp_add_inline_style( 'sg-product-video', ':root{--sg-video-icon:' . ( $color ? $color : '#fff' ) . ';--sg-video-icon-bg:' . ( $back ? $back : 'rgba(0,0,0,.65)' ) . '}' );
+		wp_add_inline_style( 'sg-product-video', ':root{--sg-video-icon:' . ( $color ? $color : '#fff' ) . ';--sg-video-icon-bg:' . ( $back ? $back : 'rgba(0,0,0,.65)' ) . '}' . ShopGlut_Product_Video_Templates::css() );
 		if ( function_exists( 'is_product' ) && is_product() ) {
 			wp_enqueue_style( 'sg-product-video' );
 			wp_enqueue_script( 'sg-product-video' );

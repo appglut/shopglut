@@ -11,12 +11,13 @@ defined( 'ABSPATH' ) || exit;
 
 require_once __DIR__ . '/class-shopglut-search-engine.php';
 require_once __DIR__ . '/class-shopglut-search-report.php';
-require_once __DIR__ . '/class-shopglut-search-preview.php';
 
 /**
  * ShopGlut_Module_Ajax_Search class.
  */
 class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
+
+	use ShopGlut_Kit_Module;
 
 	public function id() {
 		return 'ajax-search';
@@ -28,18 +29,20 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 			'description' => __( 'Live product search as you type, with images, prices, SKUs and categories.', 'shopglut' ),
 			'icon'        => 'faFilter',
 			'category'    => 'product',
+			'layouts'      => true,
+			'single_design' => true,
+			'wide_cards'   => true,
+			'layout_label' => __( 'Template', 'shopglut' ),
+			'layouts_label' => __( 'Templates', 'shopglut' ),
 			'order'       => 65,
 			'features'    => array(
 				__( 'Results while typing, keyboard friendly', 'shopglut' ),
 				__( 'Names, descriptions, SKUs, categories, attributes, custom fields, posts and pages, best match first', 'shopglut' ),
 				__( 'Spelling correction, synonyms, suggestions, add to cart, details panel, search report', 'shopglut' ),
 				__( 'Block, widget, shortcode, menu item, theme search form, full screen on phones', 'shopglut' ),
+				__( '15 free templates with Preview and Customize, 20 more in Pro', 'shopglut' ),
 			),
 		);
-	}
-
-	public function settings_sections() {
-		return $this->schema( $this->dir . 'settings/options.php', 'options' );
 	}
 
 	public function opt( $key, $default = '' ) {
@@ -60,8 +63,8 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			return;
 		}
+		$this->kit()->boot();
 		$this->move_old_settings();
-		new ShopGlut_Search_Preview( $this );
 		add_shortcode( 'shopglut_search', array( $this, 'form' ) );
 		add_action( 'rest_api_init', array( $this, 'route' ) );
 		if ( $this->opt( 'replace_form', 1 ) ) {
@@ -502,7 +505,24 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 		if ( isset( $out['--sgs-accent'] ) ) {
 			$out['--sgs-price'] = $out['--sgs-accent']; // A theme may set a price colour of its own.
 		}
+		if ( isset( $out['--sgs-accent'] ) && $this->kit()->style() ) {
+			// Tints of the template's accent, not of the theme's.
+			$out += array(
+				'--sgs-hover' => 'color-mix(in srgb,' . $out['--sgs-accent'] . ' 13%,transparent)',
+				'--sgs-mark'  => 'color-mix(in srgb,' . $out['--sgs-accent'] . ' 30%,transparent)',
+			);
+		}
 		return $out;
+	}
+
+	/** Classes of the search box and the results, from their styles. */
+	private function look() {
+		$box  = (string) $this->opt( 'box_style', 'split' );
+		$rows = (string) $this->opt( 'results_style', 'list' );
+		return array(
+			'form'    => ( in_array( $box, array( 'joined', 'inside', 'line' ), true ) ? ' sg-box-' . $box : '' ) . ( $this->kit()->style() ? ' sg-skin' : '' ),
+			'results' => trim( ( in_array( $rows, array( 'cards', 'compact', 'large' ), true ) ? 'sg-rows-' . $rows . ' ' : '' ) . $this->kit()->classes() ),
+		);
 	}
 
 	/** The variables as one declaration list. */
@@ -512,6 +532,7 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 			$out .= $k . ':' . $v . ';';
 		}
 		$width = (int) $this->opt( 'max_width', 0 );
+		$out  .= $this->kit()->style();
 		return $out . ( $width > 0 ? 'max-width:' . $width . 'px;' : '' );
 	}
 
@@ -546,6 +567,8 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 		return (array) apply_filters(
 			'shopglut_search_script',
 			array(
+				'look'      => $this->look()['results'],
+				'lookVars'  => $this->kit()->style(),
 				'api'       => esc_url_raw( rest_url( 'shopglut/v1/search' ) ),
 				'cartUrl'   => esc_url_raw( WC_AJAX::get_endpoint( 'add_to_cart' ) ),
 				'products'  => __( 'Products', 'shopglut' ),
@@ -595,7 +618,7 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 		$this->assets();
 		$layout      = ! empty( $atts['layout'] ) ? $atts['layout'] : $this->opt( 'layout', 'bar' );
 		$placeholder = ! empty( $atts['placeholder'] ) ? $atts['placeholder'] : $this->opt( 'placeholder', __( 'Search products…', 'shopglut' ) );
-		$class       = 'sg-search woocommerce-product-search' . ( 'icon' === $layout ? ' sg-is-icon' : '' );
+		$class       = 'sg-search woocommerce-product-search' . $this->look()['form'] . ( 'icon' === $layout ? ' sg-is-icon' : '' );
 
 		$html = '<form role="search" method="get" class="' . esc_attr( (string) apply_filters( 'shopglut_search_form_class', $class, $atts ) ) . '" style="' . esc_attr( $this->style() ) . '" action="' . esc_url( home_url( '/' ) ) . '">';
 		if ( 'icon' === $layout ) {
@@ -631,6 +654,26 @@ class ShopGlut_Module_Ajax_Search extends ShopGlut_Module {
 			$html .= '<button type="submit">' . esc_html( $this->opt( 'button_text', __( 'Search', 'shopglut' ) ) ) . '</button>';
 		}
 		return $html . '<button type="button" class="sg-search-close" aria-label="' . esc_attr__( 'Close', 'shopglut' ) . '">&times;</button><div class="sg-search-results" id="' . esc_attr( $id ) . '-r" role="listbox" hidden></div></div></form>';
+	}
+
+	/** The open search box with sample results, for the template's demo page. */
+	public function demo() {
+		$rows = array();
+		foreach ( array( 1, 2, 3, 4 ) as $n ) {
+			$p      = ShopGlut_Kit::sample( $n );
+			$rows[] = array_merge(
+				$this->product_row( $p ),
+				array( 'url' => '#', 'image' => $this->opt( 'show_image', 1 ) ? ShopGlut_Kit::sample_image( $n ) : '' )
+			);
+		}
+		$groups = $this->opt( 'categories', 1 ) ? array( array( 'label' => __( 'Categories', 'shopglut' ), 'items' => array( array( 'name' => __( 'Lamps', 'shopglut' ), 'url' => '#', 'count' => 8 ) ) ) ) : array();
+		$data   = array( 'products' => $rows, 'groups' => $groups, 'suggestions' => array(), 'all' => '#', 'more' => false );
+		$html   = $this->form();
+		ob_start();
+		wp_styles()->do_items( 'sg-search' );
+		wp_scripts()->do_items( 'sg-search' );
+		$html .= ob_get_clean() . wp_get_inline_script_tag( 'document.addEventListener("DOMContentLoaded",function(){var f=document.querySelector(".sg-search");sgSearch.overlay=0;f.classList.add("sg-open");f.querySelector(".search-field").value="la";f.sgShow(' . wp_json_encode( $data, JSON_HEX_TAG | JSON_HEX_AMP ) . ',"la");var a=f.querySelector(".sg-s-products a");if(a){a.classList.add("on")}});' );
+		return '<div style="min-height:560px">' . $html . '</div>';
 	}
 }
 

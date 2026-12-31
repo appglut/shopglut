@@ -26,7 +26,7 @@ ShopGlut_Schema::createSection( $SHOPGLUT_BOUGHT_TOGETHER_OPTIONS, array(
 	'title'  => __( 'Box', 'shopglut' ),
 	'fields' => array(
 		$sg_fbt_s( 'position', 'select', __( 'Place (standard product page)', 'shopglut' ), 'after_summary', array( 'options' => array( 'after_summary' => __( 'Under the summary', 'shopglut' ), 'before_form' => __( 'Above add to cart', 'shopglut' ), 'after_form' => __( 'Under add to cart', 'shopglut' ), 'after_tabs' => __( 'Under the tabs', 'shopglut' ), 'tab' => __( 'In its own product tab', 'shopglut' ), 'shortcode' => __( 'Only the shortcode', 'shopglut' ) ) ) ),
-		$sg_fbt_s( 'layout', 'select', __( 'Layout', 'shopglut' ), 'list', array( 'options' => array( 'list' => __( 'List', 'shopglut' ), 'compact' => __( 'Compact list', 'shopglut' ), 'grid' => __( 'Cards', 'shopglut' ), 'carousel' => __( 'Sliding cards', 'shopglut' ) ) ) ),
+		$sg_fbt_s( 'layout', 'select', __( 'Layout', 'shopglut' ), 'list', array( 'options' => array( 'list' => __( 'List', 'shopglut' ), 'compact' => __( 'Compact list', 'shopglut' ), 'grid' => __( 'Cards', 'shopglut' ), 'carousel' => __( 'Sliding cards', 'shopglut' ), 'split' => __( 'List with the total beside it', 'shopglut' ), 'table' => __( 'Table lines', 'shopglut' ) ) ) ),
 		$sg_fbt_s( 'images_row', 'switcher', __( 'Row of pictures with + between them (list)', 'shopglut' ), 1 ),
 		$sg_fbt_s( 'show_thumbnail', 'switcher', __( 'Pictures beside the products', 'shopglut' ), 1 ),
 		$sg_fbt_s( 'list_thumbnail', 'switcher', __( 'Also beside the products when the picture row is shown', 'shopglut' ), 1 ),

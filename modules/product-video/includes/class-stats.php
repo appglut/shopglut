@@ -102,10 +102,26 @@ class ShopGlut_Product_Video_Stats {
 
 	public function menu() {
 		ShopGlut_Admin::add_page( 'product-video', __( 'Product videos', 'shopglut' ), 'manage_woocommerce', 'sg-videos', array( $this, 'page' ), 'videos' );
+		// Opened from the Settings.
+		ShopGlut_Admin::hide_tab( 'product-video', 'videos' );
+	}
+
+	/** Parts of the "Product videos" screen: name => title. */
+	private static function parts() {
+		return (array) apply_filters( 'shopglut_video_admin_tabs', array( 'videos' => __( 'All videos', 'shopglut' ), 'reports' => __( 'Views and plays', 'shopglut' ), 'maker' => __( 'Make a video', 'shopglut' ) ) );
+	}
+
+	/** Buttons in the Settings that open them. */
+	public static function panel() {
+		echo '<p>' . esc_html__( 'Add videos to products, make one from product pictures, or see what is played:', 'shopglut' ) . '</p><p style="display:flex;flex-wrap:wrap;gap:8px">';
+		foreach ( self::parts() as $key => $label ) {
+			echo '<a class="agf-btn agf-btn-secondary" href="' . esc_url( ShopGlut_Admin::tab_url( 'product-video', 'videos', array( 'view' => $key ) ) ) . '">' . esc_html( $label ) . '</a>';
+		}
+		echo '</p>';
 	}
 
 	public function page() {
-		$tabs = (array) apply_filters( 'shopglut_video_admin_tabs', array( 'videos' => __( 'All videos', 'shopglut' ), 'reports' => __( 'Views and plays', 'shopglut' ), 'maker' => __( 'Make a video', 'shopglut' ) ) );
+		$tabs = self::parts();
 		$tab  = isset( $_GET['view'] ) ? sanitize_key( $_GET['view'] ) : 'videos'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$tab  = isset( $tabs[ $tab ] ) ? $tab : 'videos';
 		ShopGlut_Screen::open( __( 'Product videos', 'shopglut' ) );

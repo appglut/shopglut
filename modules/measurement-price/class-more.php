@@ -17,6 +17,7 @@ class ShopGlut_Measure_More {
 
 	public function __construct( $module ) {
 		$this->module = $module;
+		add_action( 'shopglut_admin_enqueue_scripts', array( $this, 'editor' ) );
 		add_action( 'restrict_manage_posts', array( $this, 'filter_box' ) );
 		add_action( 'pre_get_posts', array( $this, 'filter_query' ) );
 		add_filter( 'woocommerce_order_item_quantity', array( $this, 'stock_taken' ), 20, 3 );
@@ -30,6 +31,48 @@ class ShopGlut_Measure_More {
 		}
 		add_action( 'elementor/widgets/register', array( $this, 'elementor' ) );
 		add_action( 'vc_before_init', array( $this, 'wpbakery' ) );
+	}
+
+	/** Ready calculators offered under the list. The price stays the product's own. */
+	private static function starters() {
+		$list = array(
+			array( 'name' => __( 'Flooring boxes', 'shopglut' ), 'mode' => 'amount', 'unit' => 'm', 'pack' => 2.2, 'pack_name' => __( 'box', 'shopglut' ), 'waste' => 5, 'waste_ask' => 1 ),
+			array( 'name' => __( 'Fabric by length', 'shopglut' ), 'mode' => 'length', 'unit' => 'm', 'step' => 0.1, 'dim_min' => 0.5, 'dim_max' => 50 ),
+			array( 'name' => __( 'Wallpaper rolls for a room', 'shopglut' ), 'mode' => 'walls', 'unit' => 'm', 'pack' => 5.3, 'pack_name' => __( 'roll', 'shopglut' ), 'per_pack' => 1, 'waste' => 10 ),
+			array( 'name' => __( 'Glass or boards cut to size', 'shopglut' ), 'mode' => 'area', 'unit' => 'cm', 'price_unit' => 'm', 'dim_min' => 10, 'dim_max' => 300, 'min' => 0.25 ),
+			array( 'name' => __( 'Paint tins by coverage', 'shopglut' ), 'mode' => 'walls', 'unit' => 'm', 'pack' => 12, 'pack_name' => __( 'tin', 'shopglut' ), 'per_pack' => 1 ),
+		);
+		/**
+		 * Ready calculators of the Customize screen.
+		 *
+		 * @param array[] $list List of field => value; "name" is also the button.
+		 */
+		return array_values( (array) apply_filters( 'shopglut_measure_starters', $list ) );
+	}
+
+	public function editor( $page ) {
+		$layout = 'shopglut-layout' === $page && isset( $_GET['layout_id'] ) ? ShopGlut_Layouts::get( absint( $_GET['layout_id'] ) ) : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- picks the scripts of the open screen; read only.
+		if ( ! $layout || 'measurement-price' !== $layout['module'] ) {
+			return;
+		}
+		wp_enqueue_script( 'sg-measure-editor', plugins_url( 'editor.js', __FILE__ ), array( 'jquery' ), (string) filemtime( __DIR__ . '/editor.js' ), true );
+		wp_enqueue_style( 'sg-measure-editor', plugins_url( 'editor.css', __FILE__ ), array(), (string) filemtime( __DIR__ . '/editor.css' ) );
+		wp_localize_script( 'sg-measure-editor', 'sgMeasureEditor', array( 'starters' => self::starters(), 'ready' => __( 'Or start from:', 'shopglut' ) ) );
+	}
+
+	/** Buttons and the shortcode in the Settings. */
+	public static function panel() {
+		/**
+		 * Links in the Settings of Measurement Price: address => label.
+		 *
+		 * @param array $links Links.
+		 */
+		$links = (array) apply_filters( 'shopglut_measure_settings_links', array( admin_url( 'edit.php?post_type=product&sg_measure_filter=any' ) => __( 'Products sold by measurement', 'shopglut' ) ) );
+		echo '<p style="display:flex;flex-wrap:wrap;gap:8px">';
+		foreach ( $links as $url => $label ) {
+			echo '<a class="agf-btn agf-btn-secondary" href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
+		}
+		echo '</p><p>' . esc_html__( 'Show a product with its calculator on any page:', 'shopglut' ) . ' <code>[shopglut_measure_calculator id="123"]</code></p>';
 	}
 
 	public function filter_box( $type ) {
@@ -49,9 +92,9 @@ class ShopGlut_Measure_More {
 		if ( ! $pick || ! is_admin() || ! $query->is_main_query() || 'product' !== $query->get( 'post_type' ) ) {
 			return;
 		}
-		$meta   = (array) $query->get( 'meta_query' );
-		$meta[] = 'any' === $pick ? array( 'key' => '_sg_measure', 'value' => '', 'compare' => '!=' ) : array( 'key' => '_sg_measure', 'value' => $pick );
-		$query->set( 'meta_query', $meta );
+		// Also the products of the calculators, which have nothing stored on them.
+		$ids = ShopGlut_Measure_Calculators::products( 'any' === $pick ? '' : $pick );
+		$query->set( 'post__in', $ids ? $ids : array( 0 ) );
 	}
 
 	/** Whether this product's stock counts the measured amount. */
@@ -59,7 +102,7 @@ class ShopGlut_Measure_More {
 		if ( $p && $p->is_type( 'variation' ) ) {
 			$p = wc_get_product( $p->get_parent_id() );
 		}
-		return $p && $this->module->mode( $p ) && 'yes' === $p->get_meta( '_sg_measure_stock_units' );
+		return $p && $this->module->mode( $p ) && 'yes' === $this->module->meta( $p, '_sg_measure_stock_units' );
 	}
 
 	/** Stock reduced (and later restored) by WooCommerce: the measured amount instead of the quantity. */

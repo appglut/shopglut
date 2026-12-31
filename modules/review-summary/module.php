@@ -15,6 +15,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class ShopGlut_Module_Review_Summary extends ShopGlut_Module {
 
+	use ShopGlut_Kit_Module;
+
 	const META = '_sg_review_summary';
 	const HOOK = 'shopglut_review_summary';
 	const MIN  = 3;
@@ -32,6 +34,11 @@ class ShopGlut_Module_Review_Summary extends ShopGlut_Module {
 			'description' => __( 'A short "Customers say…" summary of the reviews above the review list, written by your connected AI.', 'shopglut' ),
 			'icon'        => 'faPenToSquare',
 			'category'    => 'product',
+			'layouts'       => true,
+			'single_design' => true,
+			'wide_cards'    => true,
+			'layout_label'  => __( 'Summary template', 'shopglut' ),
+			'layouts_label' => __( 'Summary templates', 'shopglut' ),
 			'order'       => 80,
 			'default_on'  => false,
 			'features'    => array(
@@ -40,12 +47,9 @@ class ShopGlut_Module_Review_Summary extends ShopGlut_Module {
 				__( 'Updated after new reviews', 'shopglut' ),
 				__( 'Share of 4 and 5 star ratings and rating bars, which need no AI', 'shopglut' ),
 				__( 'Write from the product list or WP-CLI', 'shopglut' ),
+				__( '15 free templates with Preview and Customize, 20 more in Pro', 'shopglut' ),
 			),
 		);
-	}
-
-	public function settings_sections() {
-		return $this->schema( $this->dir . 'settings/options.php', 'options' );
 	}
 
 	private function opt( $key, $default = '' ) {
@@ -64,6 +68,7 @@ class ShopGlut_Module_Review_Summary extends ShopGlut_Module {
 	}
 
 	public function boot() {
+		$this->kit()->boot();
 		add_shortcode( 'shopglut_review_summary', array( $this, 'shortcode' ) );
 		add_shortcode( 'shopglut_rating_badge', array( $this, 'badge' ) );
 		if ( ! class_exists( 'WooCommerce' ) ) {
@@ -367,6 +372,11 @@ class ShopGlut_Module_Review_Summary extends ShopGlut_Module {
 				$counts[ $star ] = ( $counts[ $star ] ?? 0 ) + (int) $number;
 			}
 		}
+		$this->box( $saved, $counts, $id );
+	}
+
+	/** The box: $saved is the written summary, $counts the ratings by stars. */
+	public function box( $saved, $counts, $id = 0 ) {
 		$facts   = self::facts( $counts );
 		$text    = is_array( $saved ) ? (string) $saved['text'] : '';
 		$show    = $this->opt( 'facts', 1 ) && $facts['total'] >= $this->minimum();
@@ -375,23 +385,28 @@ class ShopGlut_Module_Review_Summary extends ShopGlut_Module {
 		if ( '' === $text && ! $points && ! $show && ! $bars ) {
 			return;
 		}
-		echo '<div class="sg-review-summary">';
+		$layout = (string) $this->opt( 'layout', '' );
+		$layout = in_array( $layout, array( 'columns', 'number', 'quote', 'strip', 'cards' ), true ) ? $layout : '';
+		echo '<div ' . ShopGlut_Kit::box( 'review-summary', 'sg-review-summary' . ( $layout ? ' sg-rs-is-' . $layout : '' ) ) . '>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- box() escapes.
 		$heading = (string) $this->opt( 'heading', '' );
 		if ( '' !== $heading ) {
 			echo '<h4>' . esc_html( $heading ) . '</h4>';
 		}
 		if ( $show ) {
+			echo 'number' === $layout ? '<p class="sg-rs-big" aria-hidden="true">' . (int) $facts['happy'] . '%</p>' : '';
 			/* translators: 1: percent, 2: ratings. */
-			echo '<p><strong>' . esc_html( sprintf( __( '%1$d%% of %2$d ratings gave 4 or 5 stars.', 'shopglut' ), $facts['happy'], $facts['total'] ) ) . '</strong></p>';
+			echo '<p class="sg-rs-facts"><strong>' . esc_html( sprintf( __( '%1$d%% of %2$d ratings gave 4 or 5 stars.', 'shopglut' ), $facts['happy'], $facts['total'] ) ) . '</strong></p>';
 		}
 		if ( $bars ) {
+			echo '<div class="sg-rs-bars">';
 			foreach ( self::bars( $counts ) as $star => $percent ) {
 				echo '<div class="sg-rs-bar"><span>' . (int) $star . ' ★</span><i><b style="width:' . (int) $percent . '%"></b></i><span>' . (int) $percent . '%</span></div>';
 			}
+			echo '</div>';
 		}
 		if ( '' !== $text || $points ) {
 			$note = ! empty( $saved['edited'] ) ? __( 'Summary edited by the shop', 'shopglut' ) : sprintf( /* translators: %d: count */ _n( 'AI summary of %d review', 'AI summary of %d reviews', (int) $saved['count'], 'shopglut' ), (int) $saved['count'] );
-			echo '' !== $text ? '<p>' . nl2br( esc_html( $text ) ) . '</p>' : '';
+			echo '' !== $text ? '<p class="sg-rs-text">' . nl2br( esc_html( $text ) ) . '</p>' : '';
 			if ( $points ) {
 				$marks = array( 'positive' => array( '✓', '#1a7f37', __( 'Liked', 'shopglut' ) ), 'neutral' => array( '~', '#777', __( 'Mixed', 'shopglut' ) ), 'negative' => array( '✕', '#c62828', __( 'Not liked', 'shopglut' ) ) );
 				echo '<ul class="sg-rs-points" style="list-style:none;margin:6px 0;padding:0">';
@@ -415,10 +430,16 @@ class ShopGlut_Module_Review_Summary extends ShopGlut_Module {
 				echo '<details class="sg-rs-note"><summary><small>' . esc_html__( 'About this summary', 'shopglut' ) . '</small></summary><small>' . esc_html( $disclaimer ) . '</small></details>';
 			}
 		}
-		if ( $this->opt( 'share', 0 ) && class_exists( 'ShopGlut_Review_Summary_Extras' ) ) {
+		if ( $id && $this->opt( 'share', 0 ) && class_exists( 'ShopGlut_Review_Summary_Extras' ) ) {
 			echo ShopGlut_Review_Summary_Extras::share( $id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped there.
 		}
-		echo '</div><style>.sg-review-summary{padding:12px 14px;border-radius:10px;background:rgba(0,0,0,.04);margin:0 0 1.2em}.sg-review-summary p{margin:0 0 4px}.sg-review-summary small{opacity:.65}.sg-rs-bar{display:flex;gap:8px;align-items:center;font-size:.85em}.sg-rs-bar i{flex:1;height:8px;border-radius:4px;background:rgba(0,0,0,.1);overflow:hidden}.sg-rs-bar b{display:block;height:100%;background:#f5a623}.sg-rs-bar span{min-width:2.8em}</style>';
+		echo '</div><style>.sg-review-summary{padding:12px 14px;border-radius:10px;background:rgba(0,0,0,.04);margin:0 0 1.2em}.sg-review-summary p{margin:0 0 4px}.sg-review-summary small{opacity:.65}.sg-rs-bar{display:flex;gap:8px;align-items:center;font-size:.85em}.sg-rs-bar i{flex:1;height:8px;border-radius:4px;background:rgba(0,0,0,.1);overflow:hidden}.sg-rs-bar b{display:block;height:100%;background:#f5a623}.sg-rs-bar span{min-width:2.8em}'
+			. '.sg-review-summary.sgk{margin:0 0 1.2em;--k0-pad:18px 20px}.sg-review-summary.sgk small{opacity:.8}.sgk .sg-rs-points [aria-hidden]{color:var(--k-ink,currentColor)!important}.sg-rs-is-quote>small{display:block}.sgk .sg-rs-bars{margin:0 0 8px}.sgk .sg-rs-bar i{background:var(--k-line,rgba(0,0,0,.1))}.sgk .sg-rs-bar b{background:var(--k-accent,#f5a623)}'
+			. '@media(min-width:561px){.sg-rs-is-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(170px,38%);column-gap:26px;align-items:start}.sg-rs-is-columns>*{grid-column:1}.sg-rs-is-columns>h4{grid-column:1/-1}.sg-rs-is-columns>.sg-rs-bars{grid-column:2;grid-row:2/span 6}}'
+			. '.sg-rs-is-number .sg-rs-big{font-size:3em;font-weight:700;line-height:1;margin:0 0 6px;color:var(--k-accent,inherit)}'
+			. '.sg-rs-is-quote{text-align:center}.sg-rs-is-quote .sg-rs-text{font-size:1.18em;line-height:1.5;margin:8px auto 10px;max-width:34em}.sg-rs-is-quote .sg-rs-text::before{content:"\\201C";display:block;font:700 2.6em/.7 Georgia,serif;color:var(--k-accent,currentColor)}.sg-rs-is-quote .sg-rs-points{display:inline-block;text-align:left}'
+			. '.sg-rs-is-strip .sg-rs-points{display:flex;flex-wrap:wrap;gap:4px 18px}'
+			. '.sg-rs-is-cards .sg-rs-points{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.sg-rs-is-cards .sg-rs-points li{padding:10px 12px;border-radius:min(var(--k-radius,8px),14px);background:var(--k-soft,#fff);border:1px solid var(--k-line,rgba(0,0,0,.1))}</style>';
 	}
 
 	/**

@@ -179,7 +179,9 @@ class ShopGlut_Login_Forms {
 		$first   = $start && 'login' === $form ? 'start' : $form;
 		$this->enqueue();
 
-		$out = '<div class="sglr sglr--' . esc_attr( $design ) . '" id="' . esc_attr( $uid ) . '" data-first="' . esc_attr( $first ) . '" data-redirect="' . esc_url( $args['redirect'] ) . '">';
+		// In the popup the window has the template's box.
+		$attr = 'popup' === $args['where'] ? 'class="sglr sglr--' . esc_attr( $design ) . '"' : ShopGlut_Kit::box( 'login-register', 'sglr sglr--' . $design );
+		$out  = '<div ' . $attr . ' id="' . esc_attr( $uid ) . '" data-first="' . esc_attr( $first ) . '" data-redirect="' . esc_url( $args['redirect'] ) . '">';
 		if ( 'split' === $design || apply_filters( 'shopglut_login_design_side', false, $design ) ) {
 			$out .= '<div class="sglr-side"><strong>' . esc_html( $this->text( 'side_title', get_bloginfo( 'name' ) ) ) . '</strong><p>' . esc_html( $this->text( 'side_text', __( 'Sign in to follow your orders, keep your wishlist and check out faster.', 'shopglut' ) ) ) . '</p></div>';
 		}
@@ -313,7 +315,7 @@ class ShopGlut_Login_Forms {
 		if ( is_user_logged_in() || 'off' === $place ) {
 			return;
 		}
-		echo '<dialog class="sglr-dialog sglr-dialog--' . ( 'panel' === $place ? 'panel' : 'popup' ) . '" id="sglr-dialog" aria-label="' . esc_attr__( 'Log in or create an account', 'shopglut' ) . '"><button type="button" class="sglr-close" data-sglr-close aria-label="' . esc_attr__( 'Close', 'shopglut' ) . '">' . self::icon( 'close' ) . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed icon.
+		echo '<dialog ' . ShopGlut_Kit::box( 'login-register', 'sglr-dialog sglr-dialog--' . ( 'panel' === $place ? 'panel' : 'popup' ) ) . ' id="sglr-dialog" aria-label="' . esc_attr__( 'Log in or create an account', 'shopglut' ) . '"><button type="button" class="sglr-close" data-sglr-close aria-label="' . esc_attr__( 'Close', 'shopglut' ) . '">' . self::icon( 'close' ) . '</button>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed icon.
 		echo $this->html( array( 'where' => 'popup' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped where it is made.
 		echo '</dialog>';
 	}

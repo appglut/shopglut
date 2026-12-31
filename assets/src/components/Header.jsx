@@ -16,7 +16,7 @@ export default function Header({ actions = null }) {
   const items = applyFilters('shopglut.header.items', [
     { key: 'shopglut', label: __( 'Dashboard', 'shopglut' ), href: _pg.dashboard },
     { key: 'shopglut-modules', label: __( 'Modules', 'shopglut' ), href: _pg.modules },
-    { key: 'shopglut-templates', label: __( 'Woo Themes', 'shopglut' ), href: _pg.templates },
+    { key: 'shopglut-themes', label: __( 'Woo Themes', 'shopglut' ), href: _pg.templates },
     { key: 'shopglut-settings', label: __( 'Global Settings', 'shopglut' ), href: _pg.settings },
     { key: 'shopglut-tools', label: __( 'Tools', 'shopglut' ), href: _pg.tools },
     ...(_pg.pro ? [{ key: 'shopglut-pro', label: __( '⭐ Go Pro', 'shopglut' ), href: _pg.pro, pro: true }] : []),

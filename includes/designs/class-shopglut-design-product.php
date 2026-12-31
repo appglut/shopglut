@@ -459,7 +459,7 @@ class ShopGlut_Design_Product extends ShopGlut_Design_View {
 			return '';
 		}
 		// The accordion column folds the description and facts beside the price; the other tabs stay below.
-		if ( 'three-acc' === $this->r( 'layout' ) && 'accordion' !== $kind && ! ( class_exists( 'ShopGlut_Product_Tabs_Templates' ) && ShopGlut_Product_Tabs_Templates::active_layout() ) ) {
+		if ( 'three-acc' === $this->r( 'layout' ) && 'accordion' !== $kind && ! ( class_exists( 'ShopGlut_Product_Tabs_Templates' ) && ShopGlut_Product_Tabs_Templates::active_design() ) ) {
 			$facts = array();
 			foreach ( $panes as $i => $pane ) {
 				if ( in_array( $pane[0], array( 'description', 'additional_information' ), true ) ) {
@@ -484,7 +484,7 @@ class ShopGlut_Design_Product extends ShopGlut_Design_View {
 			$kind = 'centre';
 		}
 		// A Product Tabs design is in use: show tabs, also where this page design folds or stacks them.
-		if ( in_array( $kind, array( 'accordion', 'sections' ), true ) && class_exists( 'ShopGlut_Product_Tabs_Templates' ) && ShopGlut_Product_Tabs_Templates::active_layout() ) {
+		if ( in_array( $kind, array( 'accordion', 'sections' ), true ) && class_exists( 'ShopGlut_Product_Tabs_Templates' ) && ShopGlut_Product_Tabs_Templates::active_design() ) {
 			$kind = 'underline';
 		}
 		if ( 'accordion' === $kind ) {

@@ -801,7 +801,9 @@ ShopGlut_Schema::createSection(
 	array(
 		'title'  => __( 'Texts, rows and pages', 'shopglut' ),
 		'fields' => array(
-			array( 'id' => 'layout', 'type' => 'select', 'title' => __( 'Cart layout', 'shopglut' ), 'options' => array( 'drawer' => __( 'Drawer from the side', 'shopglut' ), 'popup' => __( 'Window in the middle', 'shopglut' ) ), 'default' => 'drawer' ),
+			array( 'id' => 'layout', 'type' => 'select', 'title' => __( 'Cart layout', 'shopglut' ), 'options' => array( 'drawer' => __( 'Drawer from the side', 'shopglut' ), 'popup' => __( 'Window in the middle', 'shopglut' ), 'floating' => __( 'Drawer that does not touch the edges', 'shopglut' ) ), 'default' => 'drawer' ),
+			array( 'id' => 'item-style', 'type' => 'select', 'title' => __( 'Style of the products', 'shopglut' ), 'options' => array( 'cards' => __( 'Cards', 'shopglut' ), 'lines' => __( 'Lines between them', 'shopglut' ), 'compact' => __( 'Small rows', 'shopglut' ), 'tint' => __( 'Tinted blocks', 'shopglut' ) ), 'default' => 'cards' ),
+			array( 'id' => 'header-style', 'type' => 'select', 'title' => __( 'Style of the heading', 'shopglut' ), 'options' => array( 'filled' => __( 'Filled bar', 'shopglut' ), 'plain' => __( 'Plain', 'shopglut' ), 'center' => __( 'Plain, centered', 'shopglut' ) ), 'default' => 'filled' ),
 			array( 'id' => 'header-title', 'type' => 'text', 'title' => __( 'Cart heading (empty = Shopping Cart)', 'shopglut' ), 'default' => '' ),
 			array( 'id' => 'checkout-button-label', 'type' => 'text', 'title' => __( 'Checkout button text', 'shopglut' ), 'default' => '' ),
 			array( 'id' => 'show-view-cart', 'type' => 'switcher', 'title' => __( 'Also show a View Cart button', 'shopglut' ), 'default' => 0 ),

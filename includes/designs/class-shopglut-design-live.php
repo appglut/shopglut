@@ -1,6 +1,6 @@
 <?php
 /**
- * Live preview in the layout editor of a product page design.
+ * Live preview in the layout editor of a product page design, and of the modules that name pages for it.
  *
  * The editor sends its unsaved settings here; they are kept as a draft of this user for a short time. The
  * demo beside the settings is a real product page (?shopglut_preview=ID&sg_live=1) drawn with that draft.
@@ -129,7 +129,8 @@ class ShopGlut_Design_Live {
 		(function () {
 			document.addEventListener('click', function (e) {
 				var a = e.target.closest('a[href]');
-				if (a && a.getAttribute('href').charAt(0) !== '#') { e.preventDefault(); }
+				/* a link that stays inside the demo, such as a chosen filter, works */
+				if (a && a.getAttribute('href').charAt(0) !== '#' && !/[?&]sg_live=1/.test(a.href)) { e.preventDefault(); }
 			}, true);
 			document.addEventListener('submit', function (e) { e.preventDefault(); }, true);
 		}());
@@ -143,7 +144,7 @@ class ShopGlut_Design_Live {
 	 * @param array $layout Layout.
 	 * @return array List of name and url.
 	 */
-	private static function products( $layout ) {
+	public static function products( $layout ) {
 		$out = array();
 		foreach ( array( 'variable', 'simple', 'grouped', 'external' ) as $type ) {
 			$found = wc_get_products(
@@ -181,7 +182,18 @@ class ShopGlut_Design_Live {
 		}
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- picks the editor's layout; read only.
 		$layout = ShopGlut_Layouts::get( isset( $_GET['layout_id'] ) ? absint( $_GET['layout_id'] ) : 0 );
-		if ( ! $layout || ! function_exists( 'wc_get_products' ) || ! ShopGlut_Design_Modules::is_product_design( $layout ) ) {
+		if ( ! $layout || ! function_exists( 'wc_get_products' ) ) {
+			return;
+		}
+		$product = ShopGlut_Design_Modules::is_product_design( $layout ) || 'product-tabs' === $layout['module'];
+		/**
+		 * Pages of the live demo beside a layout's options. Without any the editor shows the options only.
+		 *
+		 * @param array[] $pages  Pages: name, url. They are drawn with the unsaved options (see with_draft()).
+		 * @param array   $layout Layout.
+		 */
+		$pages = (array) apply_filters( 'shopglut_live_editor_pages', $product ? self::products( $layout ) : array(), $layout );
+		if ( ! $product && ! $pages ) {
 			return;
 		}
 		$url = SHOPGLUT_URL . 'includes/designs/assets/';
@@ -193,7 +205,9 @@ class ShopGlut_Design_Live {
 			'shopglutLive',
 			array(
 				'ajax'     => admin_url( 'admin-ajax.php' ),
-				'products' => self::products( $layout ),
+				'products' => $pages,
+				// The part of the page the demo opens at.
+				'focus'    => (string) apply_filters( 'shopglut_live_editor_focus', 'product-tabs' === $layout['module'] ? '.woocommerce-tabs, .sgd-tabs' : '', $layout ),
 				'i18n'     => array(
 					'hide'     => __( 'Hide settings', 'shopglut' ),
 					'show'     => __( 'Show settings', 'shopglut' ),

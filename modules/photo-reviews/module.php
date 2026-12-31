@@ -13,6 +13,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class ShopGlut_Module_Photo_Reviews extends ShopGlut_Module {
 
+	use ShopGlut_Kit_Module;
+
 	const META = '_sg_review_photos';
 
 	const VIDEO_MIMES = array( 'mp4|m4v' => 'video/mp4', 'webm' => 'video/webm', 'mov|qt' => 'video/quicktime' );
@@ -27,6 +29,11 @@ class ShopGlut_Module_Photo_Reviews extends ShopGlut_Module {
 			'description' => __( 'Customers add photos to their reviews; photos show with the review and in a strip above the reviews.', 'shopglut' ),
 			'icon'        => 'faCircleCheck',
 			'category'    => 'product',
+			'layouts'      => true,
+			'single_design' => true,
+			'wide_cards'   => true,
+			'layout_label' => __( 'Template', 'shopglut' ),
+			'layouts_label' => __( 'Templates', 'shopglut' ),
 			'order'       => 79,
 			'features'    => array(
 				__( 'Up to your limit of photos per review', 'shopglut' ),
@@ -35,12 +42,9 @@ class ShopGlut_Module_Photo_Reviews extends ShopGlut_Module {
 				__( '"Helpful" votes, sorting, verified badge and rating criteria', 'shopglut' ),
 			__( 'Review request emails and one review page per order', 'shopglut' ),
 			__( 'Review grids and sliders on any page', 'shopglut' ),
+				__( '15 free templates with Preview and Customize, 20 more in Pro', 'shopglut' ),
 			),
 		);
-	}
-
-	public function settings_sections() {
-		return $this->schema( $this->dir . 'settings/options.php', 'options' );
 	}
 
 	private function opt( $key, $default = '' ) {
@@ -48,6 +52,7 @@ class ShopGlut_Module_Photo_Reviews extends ShopGlut_Module {
 	}
 
 	public function boot() {
+		$this->kit()->boot();
 		add_shortcode( 'shopglut_review_photos', array( $this, 'shortcode' ) );
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			return;
@@ -310,8 +315,14 @@ class ShopGlut_Module_Photo_Reviews extends ShopGlut_Module {
 			return '';
 		}
 		$base = get_permalink( $product->get_id() );
+		$look = (string) $this->opt( 'summary_style', 'bars' );
+		$look = in_array( $look, array( 'number', 'chips', 'columns' ), true ) ? ' is-' . $look : '';
+		$out  = '<div class="sg-review-summary-bars' . $look . '">';
+		if ( $look && ' is-chips' !== $look ) {
+			$out .= '<div class="sg-average" aria-hidden="true"><b>' . esc_html( number_format_i18n( (float) $product->get_average_rating(), 1 ) ) . '</b><span class="sg-stars">★★★★★</span></div>';
+		}
 		/* translators: 1: average, 2: number of ratings. */
-		$out = '<div class="sg-review-summary-bars"><p><strong>' . esc_html( sprintf( __( '%1$s out of 5 from %2$d ratings', 'shopglut' ), number_format_i18n( (float) $product->get_average_rating(), 1 ), $rated ) ) . '</strong></p>';
+		$out .= '<p><strong>' . esc_html( sprintf( __( '%1$s out of 5 from %2$d ratings', 'shopglut' ), number_format_i18n( (float) $product->get_average_rating(), 1 ), $rated ) ) . '</strong></p>';
 		for ( $star = 5; $star >= 1; $star-- ) {
 			$count   = (int) ( $counts[ $star ] ?? 0 );
 			$percent = (int) round( 100 * $count / $rated );
@@ -392,6 +403,12 @@ class ShopGlut_Module_Photo_Reviews extends ShopGlut_Module {
 	}
 
 	public function strip() {
+		ob_start();
+		$this->top();
+		echo ShopGlut_Kit::wrap( 'photo-reviews', trim( ob_get_clean() ), 'sg-review-top' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- top() escapes.
+	}
+
+	private function top() {
 		$product = wc_get_product( get_the_ID() );
 		$this->enqueue();
 		if ( $product && $this->opt( 'summary', 1 ) ) {
@@ -411,6 +428,32 @@ class ShopGlut_Module_Photo_Reviews extends ShopGlut_Module {
 		if ( $thumbs ) {
 			echo '<div class="sg-review-photos sg-review-strip">' . $thumbs . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
+	}
+
+	/** Three sample reviews with the summary above them, for the template's demo page. */
+	public function demo() {
+		$p = ShopGlut_Kit::sample( 1 );
+		$this->enqueue();
+		$pictures = '';
+		foreach ( array( 1, 2, 4, 3 ) as $n ) {
+			$pictures .= '<a href="#"><img src="' . esc_url( ShopGlut_Kit::sample_image( $n ) ) . '" alt=""></a>';
+		}
+		$top  = $this->opt( 'summary', 1 ) ? $this->summary( $p ) : '';
+		$top .= $this->opt( 'gallery', 1 ) ? '<div class="sg-review-photos sg-review-strip">' . $pictures . '</div>' : '';
+		$html = '<div id="reviews" class="woocommerce-Reviews"><div id="comments"><h2 class="woocommerce-Reviews-title">' . esc_html__( 'Reviews', 'shopglut' ) . '</h2>' . ShopGlut_Kit::wrap( 'photo-reviews', $top, 'sg-review-top' ) . '<ol class="commentlist">';
+		$list = array(
+			array( 'Sam P.', 5, __( 'Gives a warm, steady light. It feels solid and was well packed.', 'shopglut' ), 1 ),
+			array( 'Alex R.', 4, __( 'Smaller than I thought, but it fits my desk well.', 'shopglut' ), 0 ),
+			array( 'Robin K.', 5, __( 'Bought a second one for the hall.', 'shopglut' ), 2 ),
+		);
+		foreach ( $list as $one ) {
+			$mark  = $this->opt( 'initials', 0 ) ? '<span class="avatar sg-initials" style="width:40px;height:40px;background:#64748b">' . esc_html( $one[0][0] ) . '</span>' : '';
+			$html .= '<li class="review"><div class="comment_container">' . $mark . '<div class="comment-text"><div class="sg-stars" aria-hidden="true">' . str_repeat( '★', $one[1] ) . str_repeat( '☆', 5 - $one[1] ) . '</div>'
+				. '<p class="meta"><strong class="woocommerce-review__author">' . esc_html( $one[0] ) . '</strong> ' . ( $this->opt( 'badge', 0 ) ? '<span class="sg-verified">✓ ' . esc_html__( 'Verified buyer', 'shopglut' ) . '</span>' : '' ) . '</p><div class="description"><p>' . esc_html( $one[2] ) . '</p></div>'
+				. ( $one[3] ? '<div class="sg-review-photos"><a href="#"><img src="' . esc_url( ShopGlut_Kit::sample_image( $one[3] ) ) . '" alt=""></a></div>' : '' )
+				. ( $this->opt( 'votes', 1 ) ? '<p><button type="button" class="sg-review-vote">' . esc_html__( 'Helpful', 'shopglut' ) . ' <span>3</span></button></p>' : '' ) . '</div></div></li>';
+		}
+		return '<div class="woocommerce">' . $html . '</ol></div></div></div>';
 	}
 
 	/**

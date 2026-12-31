@@ -44,3 +44,20 @@
 .sg-fbt-pop-actions{display:flex;gap:8px;justify-content:flex-end;margin:0}
 .sg-fbt-pop-close{position:absolute;top:8px;right:10px;background:none!important;border:0;padding:2px 6px;font-size:24px;color:#222!important;cursor:pointer}
 @media (max-width:480px){.sg-fbt li{flex-wrap:wrap}.sg-fbt-pop{align-items:flex-end;padding:0}.sg-fbt-pop-box{border-radius:12px 12px 0 0}}
+/* More layouts. */
+@media (min-width:561px){.sg-fbt-split .sg-fbt-form{display:grid;grid-template-columns:minmax(0,1fr) 240px;column-gap:28px;grid-auto-rows:min-content}.sg-fbt-split .sg-fbt-form>ul{grid-column:1;grid-row:1/span 9;margin:0}.sg-fbt-split .sg-fbt-form>:is(p,button){grid-column:2;margin:0 0 10px}}
+.sg-fbt-table li{padding:10px 0;border-bottom:1px solid var(--k-line,rgba(0,0,0,.12))}
+.sg-fbt-table .sg-fbt-total{text-align:right}
+.sg-fbt-table .sg-fbt-form{display:flex;flex-direction:column}.sg-fbt-table .sg-fbt-form>button{align-self:flex-end}
+/* With a template's skin. */
+.sg-fbt.sgk{--k0-pad:22px;--k0-heading:1.25em;margin:2em 0}
+.sgk .sg-fbt-total strong,.sgk .sg-fbt-row>span{color:var(--k-accent,inherit);opacity:1}
+.sgk .sg-fbt-saved{color:inherit;font-weight:600}
+.sgk .sg-fbt-badge{background:var(--k-accent,#dc2626);color:var(--k-on,#fff)}
+.sgk .sg-fbt-name a{color:inherit;text-decoration:underline;text-decoration-color:var(--k-line);text-underline-offset:3px}
+.sg-fbt-grid.sgk li,.sg-fbt-carousel.sgk li{background:var(--k-soft,transparent);border-color:var(--k-line);border-radius:min(var(--k-radius,10px),18px)}
+.sgk :is(.sg-fbt-thumb,.sg-fbt-row) img{border-radius:min(var(--k-radius,8px),14px)}
+.sg-fbt.sgk.sgk .sg-fbt-form button.button{color:var(--k-on,#fff)}
+.sg-fbt-pop-box.sgk{--k0-bg:#fff;--k0-ink:#222;--k0-pad:24px}
+.sg-fbt-pop-box.sgk h3,.sg-fbt-pop-box.sgk .sg-fbt-pop-close{color:inherit!important}
+.sg-fbt-pop-box.sgk li{border-color:var(--k-line,#eee)}

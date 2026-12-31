@@ -1,6 +1,9 @@
 <?php
 /**
- * Quick View: see and buy a product in a popup, from product cards of page designs that have a place for it.
+ * Quick View: see and buy a product in a popup, from the product cards of the shop.
+ *
+ * The module has two screens. Templates: choose one, and in its Customize screen everything about the popup and its
+ * button. Settings: what belongs to the store and to no template.
  *
  * @package ShopGlut
  */
@@ -30,12 +33,17 @@ class ShopGlut_Module_Quick_View extends ShopGlut_Module {
 			'icon'        => 'faEye',
 			'category'    => 'product',
 			'order'       => 85,
+			'layouts'       => true,
+			'single_design' => true,
+			'wide_cards'    => true,
+			'layout_label'  => __( 'Popup template', 'shopglut' ),
+			'layouts_label' => __( 'Popup templates', 'shopglut' ),
 			'pro_features' => array(
-				__( '10 more templates', 'shopglut' ),
+				__( '20 more templates: glass, poster, ticket, neon, two cards, picture slider and others', 'shopglut' ),
 				__( 'Hover button, button designs, picture slider and full screen, own content, related products, wishlist, compare, sharing, statistics', 'shopglut' ),
 			),
 			'features'    => array(
-				__( '10 free popup templates: centred, drawers, bottom sheet, full screen and more', 'shopglut' ),
+				__( '15 ready templates (windows, drawers, bottom sheet, full screen, in the page), with a live demo while you edit', 'shopglut' ),
 				__( 'Variations and add to cart inside the popup, previous / next products', 'shopglut' ),
 				__( 'Button position, icon, colours, effects and which parts show', 'shopglut' ),
 				__( 'On standard shop pages, on page designs, by block and shortcode', 'shopglut' ),
@@ -44,29 +52,59 @@ class ShopGlut_Module_Quick_View extends ShopGlut_Module {
 	}
 
 	/**
-	 * The ten popup designs.
+	 * Popup designs of the free templates: CSS class => name. Page designs can choose one of them.
 	 *
 	 * @return array
 	 */
 	public static function designs() {
-		return array(
-			'qv-center'  => __( 'Centred, photo left', 'shopglut' ),
-			'qv-reverse' => __( 'Centred, photo right', 'shopglut' ),
-			'qv-stacked' => __( 'Tall, photo on top', 'shopglut' ),
-			'qv-right'   => __( 'Drawer from the right', 'shopglut' ),
-			'qv-left'    => __( 'Drawer from the left', 'shopglut' ),
-			'qv-sheet'   => __( 'Bottom sheet', 'shopglut' ),
-			'qv-full'    => __( 'Full screen', 'shopglut' ),
-			'qv-compact' => __( 'Small and compact', 'shopglut' ),
-			'qv-gallery' => __( 'Large photo', 'shopglut' ),
-			'qv-dark'    => __( 'Dark', 'shopglut' ),
-		);
+		require_once __DIR__ . '/includes/class-templates.php';
+		$out = array();
+		foreach ( ShopGlut_Quick_View_Templates::defs() as $n => $def ) {
+			if ( $n <= ShopGlut_Quick_View_Templates::FREE ) {
+				$out[ $def[2] ] = $def[0];
+			}
+		}
+		return $out;
+	}
+
+	/**
+	 * Templates, each with a picture and a demo page.
+	 *
+	 * @return array
+	 */
+	public function templates() {
+		require_once $this->dir . 'includes/class-templates.php';
+		require_once $this->dir . 'includes/class-preview.php';
+		$out = array();
+		foreach ( ShopGlut_Quick_View_Templates::defs() as $n => $def ) {
+			$pro                    = $n > ShopGlut_Quick_View_Templates::FREE;
+			$out[ 'template' . $n ] = array(
+				'title'       => $def[0],
+				'description' => $def[1],
+				'image'       => $this->url . 'images/templates/template' . $n . '.webp?v=1',
+				// Without ShopGlut Pro its designs have no CSS to draw a page with: their picture is shown.
+				'preview'     => ! $pro || shopglut_is_pro() ? ShopGlut_Quick_View_Preview::url( 'template' . $n ) : '',
+				'pro'         => $pro,
+			);
+		}
+		return $out;
+	}
+
+	/** The Customize screen. */
+	public function layout_sections( $template, $layout ) {
+		require_once $this->dir . 'includes/class-templates.php';
+		require_once $this->dir . 'includes/class-fields.php';
+		return ShopGlut_Quick_View_Fields::sections( $layout );
 	}
 
 	public function boot() {
 		if ( ! class_exists( 'WooCommerce' ) ) {
 			return;
 		}
+		require_once $this->dir . 'includes/class-templates.php';
+		require_once $this->dir . 'includes/class-preview.php';
+		ShopGlut_Quick_View_Templates::init();
+		new ShopGlut_Quick_View_Preview( $this );
 		add_filter( 'shopglut_module_design_list', array( $this, 'design_list' ), 10, 2 );
 		add_filter( 'shopglut_design_card_actions', array( $this, 'button' ), 10, 3 );
 		add_action( 'wc_ajax_shopglut_quick_view', array( $this, 'ajax' ) );
@@ -107,7 +145,7 @@ class ShopGlut_Module_Quick_View extends ShopGlut_Module {
 	}
 
 	public function everywhere() {
-		$this->assets( (string) $this->opt( 'design', 'qv-center' ), (string) sanitize_hex_color( (string) $this->opt( 'accent' ) ) );
+		$this->assets();
 	}
 
 	/** A button after a cart line's product. */
@@ -145,36 +183,48 @@ class ShopGlut_Module_Quick_View extends ShopGlut_Module {
 		return shopglut_get_module_setting( 'quick-view', $key, $default );
 	}
 
-	/** Load the popup and remember which look it uses. */
-	private function assets( $design, $accent ) {
-		$designs      = (array) apply_filters( 'shopglut_module_design_list', self::designs(), 'quick-view' );
-		$this->design = isset( $designs[ $design ] ) ? $design : 'qv-center';
+	/**
+	 * Load the popup. The first button of a page decides its look.
+	 *
+	 * @param string $design Design a page design chose; '' for the template in use.
+	 * @param string $accent Accent color of a page design.
+	 */
+	private function assets( $design = '', $accent = '' ) {
+		static $printed = false;
+		if ( ! $printed && $design ) {
+			ShopGlut_Quick_View_Templates::force( $design );
+		}
 		wp_enqueue_style( 'shopglut-quick-view', $this->url . 'assets/quick-view.css', array(), filemtime( __DIR__ . '/assets/quick-view.css' ) );
 		wp_enqueue_script( 'shopglut-quick-view', $this->url . 'assets/quick-view.js', array( 'jquery' ), filemtime( __DIR__ . '/assets/quick-view.js' ), true );
 		wp_enqueue_script( 'wc-add-to-cart-variation' );
 		wp_enqueue_script( 'wc-add-to-cart' );
-		static $printed = false;
 		if ( $printed ) {
 			return;
 		}
-		$printed = true;
+		$printed      = true;
+		$this->design = ShopGlut_Quick_View_Templates::design();
+		$own          = (string) sanitize_hex_color( (string) $this->opt( 'accent' ) );
+		// A template a page design chose keeps the page's color; the one in use has its own first.
+		$accent       = ShopGlut_Quick_View_Templates::is_forced() && $accent ? $accent : ( $own ? $own : $accent );
+		$url          = WC_AJAX::get_endpoint( 'shopglut_quick_view' );
 		wp_localize_script(
 			'shopglut-quick-view',
 			'shopglutQuickView',
 			(array) apply_filters( 'shopglut_quick_view_script', array(
-				'url'    => WC_AJAX::get_endpoint( 'shopglut_quick_view' ),
+				'url'    => ShopGlut_Quick_View_Templates::is_forced() ? add_query_arg( 'sgqv_design', $this->design, $url ) : $url,
 				'add'    => WC_AJAX::get_endpoint( 'shopglut_quick_view_add' ),
 				'design' => $this->design,
 				'accent' => $accent,
+				'on'     => $accent && self::is_light( $accent ) ? '#111111' : '',
 				'close'  => __( 'Close quick view', 'shopglut' ),
 				'error'  => __( 'The product could not be loaded.', 'shopglut' ),
 				'added'  => __( 'Added to your cart.', 'shopglut' ),
 				'effect'  => sanitize_html_class( (string) $this->opt( 'effect', '' ) ),
 				'outside' => (bool) $this->opt( 'close_outside', 1 ),
-				'arrows'  => (bool) ( $this->opt( 'arrows', 0 ) || $this->opt( 'pro_arrows', 0 ) ),
+				'arrows'  => (bool) $this->opt( 'arrows', 0 ),
 				'history' => (bool) $this->opt( 'history', 0 ),
 				'inline'  => (bool) $this->opt( 'inline', 0 ),
-				'zoom'    => (bool) $this->opt( 'zoom', $this->opt( 'pro_zoom', 0 ) ),
+				'zoom'    => (bool) $this->opt( 'zoom', 0 ),
 				'loading' => (string) $this->opt( 'loading_text', '' ),
 				'mobile'  => (bool) $this->opt( 'mobile', 1 ),
 				'prev'    => __( 'Previous product', 'shopglut' ),
@@ -188,7 +238,13 @@ class ShopGlut_Module_Quick_View extends ShopGlut_Module {
 		do_action( 'shopglut_quick_view_assets' );
 	}
 
-	/** Colour and size settings. */
+	/** Whether dark text reads better on a color. */
+	private static function is_light( $hex ) {
+		$hex = 4 === strlen( $hex ) ? '#' . $hex[1] . $hex[1] . $hex[2] . $hex[2] . $hex[3] . $hex[3] : $hex;
+		return 0.299 * hexdec( substr( $hex, 1, 2 ) ) + 0.587 * hexdec( substr( $hex, 3, 2 ) ) + 0.114 * hexdec( substr( $hex, 5, 2 ) ) > 160;
+	}
+
+	/** Color and size settings. .sgqv is written three times to win over the designs. */
 	private function css() {
 		$color = function ( $key ) {
 			$value = trim( (string) $this->opt( $key, '' ) );
@@ -198,20 +254,20 @@ class ShopGlut_Module_Quick_View extends ShopGlut_Module {
 		$vars = array( 'color_bg' => '--paper', 'color_text' => '--ink', 'color_soft' => '--soft', 'color_price' => '--price', 'color_stars' => '--stars' );
 		foreach ( $vars as $key => $var ) {
 			if ( $color( $key ) ) {
-				$out .= '.sgqv{' . $var . ':' . $color( $key ) . '}';
+				$out .= '.sgqv.sgqv.sgqv{' . $var . ':' . $color( $key ) . '}';
 			}
 		}
 		$rules = array(
-			'color_overlay'  => '.sgqv{background:%s}',
-			'color_close'    => '.sgqv-close{color:%s}',
+			'color_overlay'  => '.sgqv.sgqv.sgqv{background:%s}',
+			'color_close'    => '.sgqv.sgqv.sgqv .sgqv-close{color:%s}',
 			'button_bg'      => '.sgqv-open.sgqv-open.sgqv-open.sgqv-open.sgqv-open{background:%s}',
 			'button_color'   => '.sgqv-open.sgqv-open.sgqv-open.sgqv-open.sgqv-open{color:%s}',
 			'button_border'  => '.sgqv-open.sgqv-open.sgqv-open.sgqv-open.sgqv-open{border:1px solid %s}',
 			'button_bg_hover'    => '.sgqv-open.sgqv-open.sgqv-open.sgqv-open.sgqv-open:hover{background:%s}',
 			'button_color_hover' => '.sgqv-open.sgqv-open.sgqv-open.sgqv-open.sgqv-open:hover{color:%s}',
-			'color_title'    => '.sgqv .sgqv-info h2{color:%s}',
-			'color_regular'  => '.sgqv .sgqv-price del{color:%s;opacity:1}',
-			'loading_color'  => '.sgqv-loading{color:%s}',
+			'color_title'    => '.sgqv.sgqv.sgqv .sgqv-info h2{color:%s}',
+			'color_regular'  => '.sgqv.sgqv.sgqv .sgqv-price del{color:%s;opacity:1}',
+			'loading_color'  => '.sgqv.sgqv.sgqv .sgqv-loading{color:%s}',
 		);
 		foreach ( $rules as $key => $rule ) {
 			if ( $color( $key ) ) {
@@ -222,18 +278,18 @@ class ShopGlut_Module_Quick_View extends ShopGlut_Module {
 			$out .= '.sgqv-open.sgqv-open.sgqv-open.sgqv-open.sgqv-open{border-radius:' . absint( $this->opt( 'button_radius' ) ) . 'px}';
 		}
 		if ( absint( $this->opt( 'width', 0 ) ) ) {
-			$out .= '@media(min-width:701px){.sgqv:not(.sgqv-full):not(.sgqv-right):not(.sgqv-left) .sgqv-box{width:min(' . absint( $this->opt( 'width' ) ) . 'px,100%)}}';
+			$out .= '@media(min-width:701px){.sgqv.sgqv.sgqv:not(.sgqv-full):not(.sgqv-inline) .sgqv-box{width:min(' . absint( $this->opt( 'width' ) ) . 'px,100%)}}';
 		}
 		$sizes = array(
-			'height'         => '@media(min-width:701px){.sgqv:not(.sgqv-full):not(.sgqv-right):not(.sgqv-left):not(.sgqv-inline) .sgqv-box{height:min(%dpx,calc(100vh - 40px))}}',
-			'radius'         => '.sgqv:not(.sgqv-full):not(.sgqv-right):not(.sgqv-left):not(.sgqv-sheet) .sgqv-box{border-radius:%dpx}',
-			'z_index'        => '.sgqv{z-index:%d}',
-			'title_size'     => '.sgqv .sgqv-info h2{font-size:%dpx}',
-			'price_size'     => '.sgqv .sgqv-price{font-size:%dpx}',
-			'popup_padding'  => '.sgqv .sgqv-info{padding:%dpx}',
-			'close_size'     => '.sgqv-close{font-size:%dpx}',
-			'thumb_size'     => '.sgqv .sgqv-thumbs img{width:%1$dpx;height:%1$dpx}',
-			'icon_size'      => '.sgqv-open svg,.sgqv-open img{width:%1$dpx;height:%1$dpx}',
+			'height'         => '@media(min-width:701px){.sgqv.sgqv.sgqv:not(.sgqv-full):not(.sgqv-right):not(.sgqv-left):not(.sgqv-inline) .sgqv-box{height:min(%dpx,calc(100vh - 40px))}}',
+			'radius'         => '.sgqv.sgqv.sgqv:not(.sgqv-full):not(.sgqv-right):not(.sgqv-left):not(.sgqv-sheet) .sgqv-box{border-radius:%dpx}',
+			'z_index'        => '.sgqv.sgqv.sgqv{z-index:%d}',
+			'title_size'     => '.sgqv.sgqv.sgqv .sgqv-info h2{font-size:%dpx}',
+			'price_size'     => '.sgqv.sgqv.sgqv .sgqv-price{font-size:%dpx}',
+			'popup_padding'  => '.sgqv.sgqv.sgqv .sgqv-info{padding:%dpx}',
+			'close_size'     => '.sgqv.sgqv.sgqv .sgqv-close{font-size:%dpx}',
+			'thumb_size'     => '.sgqv.sgqv.sgqv .sgqv-thumbs img{width:%1$dpx;height:%1$dpx}',
+			'icon_size'      => '.sgqv-open.sgqv-open svg,.sgqv-open.sgqv-open img{width:%1$dpx;height:%1$dpx}',
 		);
 		foreach ( $sizes as $key => $rule ) {
 			if ( absint( $this->opt( $key, 0 ) ) ) {
@@ -244,14 +300,14 @@ class ShopGlut_Module_Quick_View extends ShopGlut_Module {
 			$out .= '.sgqv-open.sgqv-open.sgqv-open.sgqv-open.sgqv-open{padding:' . preg_replace( '/(\d+)(px)?/', '$1px', trim( (string) $this->opt( 'button_padding' ) ) ) . '}';
 		}
 		if ( 'left' === $this->opt( 'thumbs', 'below' ) || 'right' === $this->opt( 'thumbs', 'below' ) ) {
-			$out .= '.sgqv .sgqv-media{display:flex;gap:10px;align-items:flex-start}.sgqv .sgqv-photo{flex:1;min-width:0}.sgqv .sgqv-thumbs{flex-direction:column;flex-wrap:nowrap;margin:0;max-height:420px;overflow:auto;order:' . ( 'left' === $this->opt( 'thumbs' ) ? -1 : 1 ) . '}';
+			$out .= '.sgqv.sgqv.sgqv .sgqv-media{display:flex;gap:10px;align-items:flex-start}.sgqv.sgqv.sgqv .sgqv-photo{flex:1;min-width:0}.sgqv.sgqv.sgqv .sgqv-thumbs{flex-direction:column;flex-wrap:nowrap;margin:0;max-height:420px;overflow:auto;order:' . ( 'left' === $this->opt( 'thumbs' ) ? -1 : 1 ) . '}';
 		}
 		if ( ! $this->opt( 'close_button', 1 ) ) {
 			// Still there for the keyboard and screen readers.
-			$out .= '.sgqv-close{opacity:0}.sgqv-close:focus-visible{opacity:1}';
+			$out .= '.sgqv.sgqv.sgqv .sgqv-close{opacity:0}.sgqv.sgqv.sgqv .sgqv-close:focus-visible{opacity:1}';
 		}
 		if ( ! $this->opt( 'show_quantity', 1 ) ) {
-			$out .= '.sgqv form.cart:not(.grouped_form) .quantity{display:none!important}';
+			$out .= '.sgqv.sgqv.sgqv form.cart:not(.grouped_form) .quantity{display:none!important}';
 		}
 		if ( ! $this->opt( 'mobile', 1 ) ) {
 			$out .= '@media(max-width:700px){.sgqv-open{display:none!important}}';
@@ -282,8 +338,23 @@ class ShopGlut_Module_Quick_View extends ShopGlut_Module {
 		if ( post_password_required( $p->get_id() ) ) {
 			return '<a class="sgqv-open sgqv-link" href="' . esc_url( $p->get_permalink() ) . '">' . esc_html( $text ) . '</a>';
 		}
-		$show = (string) $this->opt( 'button_content', 'text' );
-		$this->assets( (string) $this->opt( 'design', 'qv-center' ), (string) sanitize_hex_color( (string) $this->opt( 'accent' ) ) );
+		$this->assets();
+		$class = trim( ( 'link' === $type ? 'sgqv-link' : 'button' ) . ' sgqv-open sgqv-standard ' . $class . ' ' . $this->opt( 'button_class', '' ) );
+		if ( 'image' === $this->opt( 'position', 'after' ) && ! $kind ) {
+			$class .= ' sgqv-onimage';
+		}
+		return $this->tag( $p, (string) apply_filters( 'shopglut_quick_view_button_class', $class ), $this->inside( $text ) );
+	}
+
+	/** The button element. $inner is escaped. */
+	private function tag( $p, $class, $inner ) {
+		/* translators: %s: product name */
+		return '<button type="button" class="' . esc_attr( $class ) . '" data-quick-view="' . (int) $p->get_id() . '" aria-haspopup="dialog" aria-label="' . esc_attr( sprintf( __( 'Quick view: %s', 'shopglut' ), $p->get_name() ) ) . '">' . $inner . '</button>';
+	}
+
+	/** Icon and text of the button. */
+	private function inside( $text ) {
+		$show  = (string) $this->opt( 'button_content', 'text' );
 		$paths = array(
 			'eye'    => '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
 			'search' => '<circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/>',
@@ -292,20 +363,14 @@ class ShopGlut_Module_Quick_View extends ShopGlut_Module {
 			'expand' => '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
 			'info'   => '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/>',
 		);
-		$own   = (string) $this->opt( 'icon_url', $this->opt( 'pro_icon', '' ) );
+		$own   = (string) $this->opt( 'icon_url', '' );
 		$icon  = $own
 			? '<img src="' . esc_url( $own ) . '" alt="" width="16" height="16">'
 			: '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">' . ( $paths[ $this->opt( 'icon', 'eye' ) ] ?? $paths['eye'] ) . '</svg>';
 		$icon  = (string) apply_filters( 'shopglut_quick_view_icon', $icon );
 		$words = 'icon' !== $show ? '<span>' . esc_html( $text ) . '</span>' : '';
 		$icon  = 'text' !== $show ? $icon : '';
-		$inner = 'right' === $this->opt( 'icon_side', 'left' ) ? $words . $icon : $icon . $words;
-		$class = trim( ( 'link' === $type ? 'sgqv-link' : 'button' ) . ' sgqv-open sgqv-standard ' . $class . ' ' . $this->opt( 'button_class', '' ) );
-		if ( 'image' === $this->opt( 'position', 'after' ) && ! $kind ) {
-			$class .= ' sgqv-onimage';
-		}
-		/* translators: %s: product name */
-		return '<button type="button" class="' . esc_attr( (string) apply_filters( 'shopglut_quick_view_button_class', $class ) ) . '" data-quick-view="' . (int) $p->get_id() . '" aria-haspopup="dialog" aria-label="' . esc_attr( sprintf( __( 'Quick view: %s', 'shopglut' ), $p->get_name() ) ) . '">' . $inner . '</button>';
+		return 'right' === $this->opt( 'icon_side', 'left' ) ? $words . $icon : $icon . $words;
 	}
 
 	public function loop_button() {
@@ -338,10 +403,31 @@ class ShopGlut_Module_Quick_View extends ShopGlut_Module {
 		if ( ! $view->has_slot( 'card_quick_view' ) || ShopGlut_Design_Modules::hidden( 'quick-view' ) || ! $this->wanted( $p->get_id() ) ) {
 			return $html;
 		}
-		$chosen = ShopGlut_Module_Designs::chosen( 'quick-view', $view );
-		$this->assets( $chosen ? $chosen : 'qv-center', $view->accent() );
-		/* translators: %s: product name */
-		return $html . '<button type="button" class="sgqv-open" data-quick-view="' . (int) $p->get_id() . '" aria-haspopup="dialog" aria-label="' . esc_attr( sprintf( __( 'Quick view: %s', 'shopglut' ), $p->get_name() ) ) . '">' . esc_html( (string) $this->opt( 'button_text', __( 'Quick view', 'shopglut' ) ) ) . '</button>';
+		$this->assets( ShopGlut_Module_Designs::chosen( 'quick-view', $view ), $view->accent() );
+		$class = trim( 'sgqv-open ' . ( 'link' === $this->opt( 'button_type', 'button' ) ? 'sgqv-link ' : '' ) . $this->opt( 'button_class', '' ) );
+		return $html . $this->tag( $p, $class, $this->inside( (string) $this->opt( 'button_text', __( 'Quick view', 'shopglut' ) ) ) );
+	}
+
+	/**
+	 * Pictures of a product: address, large and small picture.
+	 *
+	 * @param WC_Product $p    Product.
+	 * @param bool       $all  With the gallery.
+	 * @param string     $size Picture size.
+	 * @return array[]
+	 */
+	private function pictures( $p, $all, $size ) {
+		$out = array();
+		foreach ( ShopGlut_Quick_View_Preview::sample_images( $p->get_id() ) as $url ) {
+			$image = '<img src="' . esc_url( $url ) . '" alt="" width="600" height="600">';
+			$out[] = array( $url, $image, $image );
+		}
+		if ( ! $out ) {
+			foreach ( array_filter( array_merge( array( $p->get_image_id() ), $p->get_gallery_image_ids() ) ) as $id ) {
+				$out[] = array( (string) wp_get_attachment_image_url( $id, $size ), wp_get_attachment_image( $id, $size ), wp_get_attachment_image( $id, 'woocommerce_gallery_thumbnail' ) );
+			}
+		}
+		return array_slice( $out, 0, $all ? 8 : 1 );
 	}
 
 	/** The popup's parts as the settings choose them. */
@@ -350,15 +436,15 @@ class ShopGlut_Module_Quick_View extends ShopGlut_Module {
 			return (bool) $this->opt( 'show_' . $key, $default );
 		};
 		$size  = (string) $this->opt( 'image_size', 'woocommerce_single' );
-		$ids   = array_values( array_filter( array_merge( array( $p->get_image_id() ), $show( 'gallery' ) ? $p->get_gallery_image_ids() : array() ) ) );
-		$ids   = array_slice( $ids, 0, 8 );
 		$media = '';
 		if ( $show( 'image' ) ) {
-			$photo  = $ids ? wp_get_attachment_image( $ids[0], $size ) : wc_placeholder_img( $size );
+			$images = $this->pictures( $p, $show( 'gallery' ), $size );
+			$photo  = $images ? $images[0][1] : wc_placeholder_img( $size );
 			$thumbs = '';
-			if ( count( $ids ) > 1 ) {
-				foreach ( $ids as $image ) {
-					$thumbs .= '<button type="button" data-qv-thumb="' . esc_url( (string) wp_get_attachment_image_url( $image, $size ) ) . '">' . wp_get_attachment_image( $image, 'woocommerce_gallery_thumbnail' ) . '</button>';
+			if ( count( $images ) > 1 ) {
+				foreach ( $images as $i => $image ) {
+					/* translators: %d: number of the picture */
+					$thumbs .= '<button type="button" data-qv-thumb="' . esc_url( $image[0] ) . '" aria-label="' . esc_attr( sprintf( __( 'Picture %d', 'shopglut' ), $i + 1 ) ) . '">' . $image[2] . '</button>';
 				}
 				$thumbs = '<div class="sgqv-thumbs">' . $thumbs . '</div>';
 			}
@@ -384,8 +470,8 @@ class ShopGlut_Module_Quick_View extends ShopGlut_Module {
 			ob_start();
 			woocommerce_template_single_add_to_cart();
 			$cart = ob_get_clean();
-			if ( $this->opt( 'buy_now', $this->opt( 'pro_buy_now', 0 ) ) && $p->is_type( 'simple' ) && $p->is_purchasable() && $p->is_in_stock() ) {
-				$cart .= '<p><a class="button alt sgqv-buy" rel="nofollow" href="' . esc_url( add_query_arg( 'add-to-cart', $p->get_id(), wc_get_checkout_url() ) ) . '">' . esc_html( (string) $this->opt( 'buy_text', $this->opt( 'pro_buy_text', __( 'Buy now', 'shopglut' ) ) ) ) . '</a></p>';
+			if ( $this->opt( 'buy_now', 0 ) && $p->is_type( 'simple' ) && $p->is_purchasable() && $p->is_in_stock() ) {
+				$cart .= '<p><a class="button alt sgqv-buy" rel="nofollow" href="' . esc_url( add_query_arg( 'add-to-cart', $p->get_id(), wc_get_checkout_url() ) ) . '">' . esc_html( (string) $this->opt( 'buy_text', __( 'Buy now', 'shopglut' ) ) ) . '</a></p>';
 			}
 			$cart = (string) apply_filters( 'shopglut_quick_view_cart_html', $cart, $p );
 			// The description can sit under the add to cart instead of above it.
@@ -454,6 +540,16 @@ class ShopGlut_Module_Quick_View extends ShopGlut_Module {
 	/** The popup content. Public and read only: the same information as the product page. */
 	public function ajax() {
 		$id = isset( $_GET['product_id'] ) ? absint( $_GET['product_id'] ) : 0; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$design = isset( $_GET['sgqv_design'] ) ? sanitize_key( wp_unslash( $_GET['sgqv_design'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		if ( $design ) {
+			ShopGlut_Quick_View_Templates::force( $design );
+		}
+		$sample = ShopGlut_Quick_View_Preview::sample( $id );
+		if ( $sample ) {
+			$GLOBALS['product'] = $sample; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+			add_action( 'woocommerce_simple_add_to_cart', 'woocommerce_simple_add_to_cart', 30 );
+			wp_send_json_success( array( 'html' => (string) apply_filters( 'shopglut_quick_view_html', $this->content( $sample ), $sample ) ) );
+		}
 		$p  = $id ? wc_get_product( $id ) : false;
 		if ( ! $p || $p->is_type( 'variation' ) || 'publish' !== $p->get_status() || ! $p->is_visible() || post_password_required( $id ) ) {
 			wp_send_json_error( null, 404 );

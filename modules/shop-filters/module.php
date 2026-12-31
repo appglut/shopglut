@@ -2,6 +2,9 @@
 /**
  * Shop Filters: product filters (categories, tags, attributes, price, rating, stock) for the shop.
  *
+ * The module has two tabs. Templates: a ready set of filters, and in its Customize screen every option. Settings: what
+ * belongs to the store and to no template.
+ *
  * @package ShopGlut
  */
 
@@ -37,18 +40,18 @@ class ShopGlut_Module_Shop_Filters extends ShopGlut_Module {
 			'single_design' => true,
 			'template_url'  => true,
 			'wide_cards'    => true,
-			'layout_label' => __( 'Filter', 'shopglut' ),
-			'layouts_label' => __( 'Filters', 'shopglut' ),
+			'layout_label' => __( 'Filter template', 'shopglut' ),
+			'layouts_label' => __( 'Filter templates', 'shopglut' ),
 			'features'     => array(
 				__( 'Category, tag, attribute, price, rating and stock filters', 'shopglut' ),
 				__( 'Checkbox, radio, dropdown, button, color, image, slider and tree designs', 'shopglut' ),
-				__( '7 ready templates; switch each filter on or off and set it up', 'shopglut' ),
+				__( '15 ready templates, with a live demo while you switch filters on or off and set them up', 'shopglut' ),
 				__( 'Include / exclude terms per filter', 'shopglut' ),
 				__( 'Sort by, custom taxonomies, SKU search, counts that follow the results', 'shopglut' ),
 				__( 'Load more, endless scroll, mobile drawer, widget', 'shopglut' ),
 			),
 			'pro_features' => array(
-				__( '17 more templates: dropdown bar, side drawer, dark, glass and others', 'shopglut' ),
+				__( '20 more templates: dropdown bar, side drawer, mega menu, dark, glass and others', 'shopglut' ),
 				__( 'Custom field filters and a report of filters used', 'shopglut' ),
 				__( '"New in the last days" filter', 'shopglut' ),
 				__( 'Chosen filters in the page title', 'shopglut' ),
@@ -57,18 +60,21 @@ class ShopGlut_Module_Shop_Filters extends ShopGlut_Module {
 	}
 
 	/**
-	 * The 24 filter templates: 1-7 free, 8-24 Pro.
+	 * The templates. The Preview button shows each one over the products of the shop; a Pro one without Pro its picture.
 	 *
 	 * @return array
 	 */
 	public function templates() {
 		require_once $this->dir . 'frontend/class-shopglut-filters-templates.php';
-		$out = array();
+		$out   = array();
+		$ready = class_exists( 'ShopGlut_Filters_Preview' );
 		foreach ( ShopGlut_Filters_Templates::names() as $n => $name ) {
 			$out[ 'template' . $n ] = array(
 				'title'       => $name[0],
 				'description' => $name[1],
-				'pro'         => $n > ShopGlut_Filters_Templates::FREE,
+				'image'       => $this->url . 'images/templates/template' . $n . '.webp?v=1',
+				'pro'         => ShopGlut_Filters_Templates::is_pro( $n ),
+				'preview'     => $ready && ShopGlut_Filters_Templates::available( $n ) ? ShopGlut_Filters_Preview::url( 'template' . $n ) : '',
 			);
 		}
 		return $out;
@@ -90,56 +96,9 @@ class ShopGlut_Module_Shop_Filters extends ShopGlut_Module {
 		update_option( 'shopglut_filters_templates', 1 );
 	}
 
-	/**
-	 * Layout options.
-	 *
-	 * @param string $template Template ID.
-	 * @param array  $layout   Layout row.
-	 * @return array
-	 */
+	/** The Customize screen. */
 	public function layout_sections( $template, $layout ) {
-		require_once $this->dir . 'frontend/class-shopglut-filters-appearance.php';
-		return self::extend_editor( $this->schema( $this->dir . 'settings/filter.php' ) );
-	}
-
-	/**
-	 * Add filter types to the editor's "Filter type" choice, and any extra fields after it.
-	 *
-	 * @param array $fields Sections or fields, at any depth.
-	 * @return array
-	 */
-	public static function extend_editor( $fields ) {
-		$out = array();
-		foreach ( $fields as $key => $field ) {
-			$extra = array();
-			if ( is_array( $field ) ) {
-				if ( isset( $field['id'], $field['options'] ) && 'filter-type' === $field['id'] ) {
-					if ( taxonomy_exists( 'product_brand' ) ) {
-						$field['options']['product-brand'] = __( 'Brands', 'shopglut' );
-					}
-					$field['options']['product-search']  = __( 'Search box', 'shopglut' );
-					$field['options']['product-orderby'] = __( 'Sort by', 'shopglut' );
-					foreach ( class_exists( 'ShopGlut_Shop_Filters' ) ? ShopGlut_Shop_Filters::extra_taxonomies() : array() as $name => $label ) {
-						$field['options'][ 'tax-' . $name ] = $label;
-					}
-					/** More filter types: type => name. */
-					$field['options'] = (array) apply_filters( 'shopglut_filter_types', $field['options'] );
-					/** More settings after the filter type. */
-					$extra = (array) apply_filters( 'shopglut_filter_type_fields', array() );
-				} else {
-					$field = self::extend_editor( $field );
-				}
-			}
-			if ( is_int( $key ) ) {
-				$out[] = $field;
-				foreach ( $extra as $more ) {
-					$out[] = $more;
-				}
-			} else {
-				$out[ $key ] = $field;
-			}
-		}
-		return $out;
+		return class_exists( 'ShopGlut_Filters_Fields' ) ? ShopGlut_Filters_Fields::sections( $layout ) : array();
 	}
 
 	public function settings_sections() {
@@ -157,18 +116,29 @@ class ShopGlut_Module_Shop_Filters extends ShopGlut_Module {
 		}
 		require_once $this->dir . 'frontend/class-shopglut-filters-templates.php';
 		require_once $this->dir . 'frontend/class-shopglut-filters-appearance.php';
+		require_once $this->dir . 'frontend/class-shopglut-filters-fields.php';
+		require_once $this->dir . 'frontend/class-shopglut-filters-preview.php';
+		ShopGlut_Filters_Fields::init();
 		$this->move_old_layouts();
 		add_filter( 'shopglut_new_layout_settings', array( $this, 'new_settings' ), 10, 3 );
 		require_once $this->dir . 'frontend/class-shopglut-shop-filters.php';
 		$this->front = new ShopGlut_Shop_Filters( $this->url );
+		new ShopGlut_Filters_Preview( $this->front );
 		require_once $this->dir . 'frontend/class-shopglut-filters-extras.php';
 		new ShopGlut_Filters_Extras( $this->url );
 		require_once __DIR__ . '/frontend/class-shopglut-filters-tools.php';
 		( new ShopGlut_Filters_Tools() )->boot();
 		require_once $this->dir . 'frontend/class-shopglut-filters-widget.php';
-		add_action( 'widgets_init', static function () {
+		$widget = static function () {
 			register_widget( 'ShopGlut_Filters_Widget' );
-		} );
+		};
+		// The loader may boot modules after WordPress has set up its widgets.
+		if ( did_action( 'widgets_init' ) ) {
+			$widget();
+			$GLOBALS['wp_widget_factory']->widgets['ShopGlut_Filters_Widget']->_register();
+		} else {
+			add_action( 'widgets_init', $widget );
+		}
 	}
 
 	/**

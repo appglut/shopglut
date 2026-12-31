@@ -24,14 +24,17 @@ class ShopGlut_Product_Table_Places {
 		if ( is_admin() ) {
 			return;
 		}
-		if ( (string) $this->m->opt( 'archive_table', '' ) && $this->is_chosen_archive() ) {
+		// "Stop using" on the template takes its tables off the store pages; a saved table does not need one.
+		$used  = (bool) ShopGlut_Product_Table_Preview::layout() || (bool) shopglut_get_active_layout( 'product-table' );
+		$table = (string) $this->m->opt( 'archive_table', '' );
+		if ( $table && ( $used || absint( $table ) ) && $this->is_chosen_archive() ) {
 			remove_action( 'woocommerce_before_shop_loop', 'woocommerce_result_count', 20 );
 			remove_action( 'woocommerce_before_shop_loop', 'woocommerce_catalog_ordering', 30 );
 			add_action( 'woocommerce_before_shop_loop', array( $this, 'archive' ), 40 );
 			add_filter( 'render_block_woocommerce/product-collection', array( $this, 'archive_block' ) );
 		}
 		$mode = (string) $this->m->opt( 'variation_table', '' );
-		if ( $mode && is_product() ) {
+		if ( $mode && $used && is_product() ) {
 			$product = wc_get_product( get_queried_object_id() );
 			/** Whether this variable product gets the table. */
 			if ( $product && $product->is_type( 'variable' ) && apply_filters( 'shopglut_pt_variation_table', true, $product ) ) {
@@ -90,7 +93,7 @@ class ShopGlut_Product_Table_Places {
 			return;
 		}
 		$columns = (string) $this->m->opt( 'variation_columns', '' );
-		$atts = $this->m->atts( array( 'product' => $product->get_id(), 'columns' => $columns ? $columns : 'image,name,sku,price,stock,qty,cart', 'search' => 'no', 'filter' => 'no', 'sort_menu' => 'no', 'ajax' => 'no', 'pagination' => 'none' ) );
+		$atts = $this->m->atts( array( 'product' => $product->get_id(), 'columns' => $columns ? $columns : 'image,name,sku,price,stock,qty,cart', 'search' => 'no', 'filter' => 'no', 'sort_menu' => 'no', 'ajax' => 'no', 'pagination' => 'none', 'source' => '', 'roles' => '' ) );
 		echo $this->m->view->table( $atts ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- the view escapes.
 	}
 }

@@ -360,6 +360,7 @@ class ShopGlut_Ajax {
 		$builder = in_array( $module->id(), ShopGlut_Designs::builders(), true );
 		$used    = $builder ? ShopGlut_Designs::in_use( $module ) : array_fill_keys( array_column( ShopGlut_Layouts::active( $module->id() ), 'template' ), 'all' );
 		$mine    = ShopGlut_Designs::layouts_by_template( $module );
+		$store   = $module->template_store();
 		foreach ( $templates as $id => $tpl ) {
 			$cards[] = array_merge(
 				$tpl,
@@ -373,10 +374,30 @@ class ShopGlut_Ajax {
 					'customized' => $this->template_customized( $module, (string) $id, $mine ),
 					// The name the owner gave it in the editor.
 					'own_name'  => $this->own_name( $mine[ $id ] ?? 0, $tpl['title'] ),
-				)
+				),
+				$store ? $store->card( (string) $id ) : array()
 			);
 		}
 		return $cards;
+	}
+
+	/**
+	 * The template asked for, of a module that keeps its templates itself.
+	 *
+	 * @param ShopGlut_Module $module Module.
+	 * @return string Template ID.
+	 * @throws Exception When the template cannot be used.
+	 */
+	private function own_template( $module ) {
+		$template  = shopglut_sanitize_template( $this->param( 'template' ) );
+		$templates = $module->get_templates();
+		if ( ! isset( $templates[ $template ] ) ) {
+			throw new Exception( esc_html( __( 'Unknown template.', 'shopglut' ) ) );
+		}
+		if ( $templates[ $template ]['locked'] ) {
+			throw new Exception( esc_html( __( 'This template needs ShopGlut Pro.', 'shopglut' ) ) );
+		}
+		return $template;
 	}
 
 	/**
@@ -493,6 +514,11 @@ class ShopGlut_Ajax {
 	private function reset_template() {
 		$this->require_post();
 		$module   = $this->request_module();
+		if ( $module->template_store() ) {
+			$template = $this->own_template( $module );
+			$module->template_store()->reset( $template );
+			return array( 'reset' => $template );
+		}
 		$template = shopglut_sanitize_template( $this->param( 'template' ) );
 		if ( in_array( $module->id(), ShopGlut_Admin::TEMPLATE_PAGES, true ) && class_exists( 'ShopGlut_Swatches_Attributes' ) ) {
 			$layout   = ShopGlut_Swatches_Attributes::template_style( $template );
@@ -522,6 +548,9 @@ class ShopGlut_Ajax {
 	private function customize_design() {
 		$this->require_post();
 		$module = $this->request_module();
+		if ( $module->template_store() ) {
+			return array( 'edit_url' => $module->template_store()->edit_url( $this->own_template( $module ) ) );
+		}
 		$layout = $this->template_layout( $module );
 		// A ready-made template of a module with a templates page opens by its name, not by a number.
 		if ( in_array( $module->id(), ShopGlut_Admin::TEMPLATE_PAGES, true ) && class_exists( 'ShopGlut_Swatches_Attributes' ) ) {
@@ -541,6 +570,9 @@ class ShopGlut_Ajax {
 	private function apply_design() {
 		$this->require_post();
 		$module = $this->request_module();
+		if ( $module->template_store() ) {
+			return array( 'switched_off' => $module->template_store()->apply( $this->own_template( $module ) ) );
+		}
 		$layout = $this->template_layout( $module );
 		if ( ShopGlut_Designs::is_design( $layout['template'] ) ) {
 			return array(
@@ -583,6 +615,11 @@ class ShopGlut_Ajax {
 	private function stop_template() {
 		$this->require_post();
 		$module   = $this->request_module();
+		if ( $module->template_store() ) {
+			$template = $this->own_template( $module );
+			$module->template_store()->stop( $template );
+			return array( 'stopped' => $template );
+		}
 		$template = shopglut_sanitize_template( $this->param( 'template' ) );
 		foreach ( ShopGlut_Layouts::active( $module->id() ) as $layout ) {
 			if ( $layout['template'] === $template ) {

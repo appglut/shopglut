@@ -1,111 +1,86 @@
-/* Product tabs: open a tab from a link (#tab-name) and show the tabs as an accordion on small screens. */
+/* Product tabs: open a tab from a link (#tab-name), at first or on mouse over, and show the tabs as an accordion on
+   the chosen screens. Works on WooCommerce's tabs and on those a ShopGlut page design draws. */
 ( function () {
 	'use strict';
-	var design = document.querySelector( '.sgd-tabs' );
-	var box = document.querySelector( '.woocommerce-tabs' );
-	if ( ! box && design ) {
-		// Tabs drawn by a ShopGlut product design: open from a link, and on mouse over.
-		var open = function () {
-			var key = location.hash.replace( '#tab-', '' );
-			if ( ! key || key === location.hash ) {
-				return;
-			}
-			var button = design.querySelector( '.th>button[data-key="' + CSS.escape( key ) + '"]' );
-			var panel = document.getElementById( 'tab-' + key );
-			if ( button ) {
-				button.click();
-			} else if ( panel && 'DETAILS' === panel.tagName ) {
-				panel.open = true;
-			}
-			if ( panel ) {
-				design.scrollIntoView();
-			}
-		};
-		var firstKey = window.sgProductTabs && window.sgProductTabs.first;
-		if ( firstKey && ! location.hash ) {
-			var firstButton = design.querySelector( '.th>button[data-key="' + CSS.escape( firstKey ) + '"]' );
-			if ( firstButton ) {
-				firstButton.click();
-			}
-		}
-		window.addEventListener( 'hashchange', open );
-		window.addEventListener( 'load', open );
-		if ( window.sgProductTabs && parseInt( window.sgProductTabs.hover, 10 ) ) {
-			design.querySelectorAll( '.th>button' ).forEach( function ( b ) {
-				b.addEventListener( 'mouseenter', function () {
-					b.click();
-				} );
-			} );
-		}
-	}
+	var options = window.sgProductTabs || {};
+	var woo = document.querySelector( '.woocommerce-tabs' );
+	var box = woo || document.querySelector( '.sgd-tabs' );
 	if ( ! box ) {
 		return;
 	}
-	var links = box.querySelectorAll( 'ul.tabs a[href^="#tab-"]' );
+	var tabs = [];
+	box.querySelectorAll( woo ? 'ul.tabs a[href^="#tab-"]' : ':scope>.th>button[data-key]' ).forEach( function ( head ) {
+		var key = woo ? head.getAttribute( 'href' ).slice( 5 ) : head.getAttribute( 'data-key' );
+		var panel = document.getElementById( 'tab-' + key );
+		if ( panel ) {
+			tabs.push( { key: key, head: head, panel: panel } );
+		}
+	} );
+	function find( key ) {
+		return tabs.filter( function ( tab ) {
+			return tab.key === key;
+		} )[ 0 ];
+	}
+	function open( key ) {
+		var tab = find( key );
+		if ( tab ) {
+			tab.head.click();
+			if ( tab.fold ) {
+				fold( tab, true );
+			}
+			return tab.panel;
+		}
+		/* A page design can fold its tabs or show them all. */
+		var panel = document.getElementById( 'tab-' + key );
+		if ( panel && box.contains( panel ) && 'DETAILS' === panel.tagName ) {
+			panel.open = true;
+		}
+		return panel;
+	}
 
 	function fromHash() {
-		links.forEach( function ( a ) {
-			if ( a.getAttribute( 'href' ) === location.hash ) {
-				a.click();
-				box.scrollIntoView();
-			}
-		} );
-	}
-	window.addEventListener( 'hashchange', fromHash );
-	window.addEventListener( 'load', fromHash );
-	var first = window.sgProductTabs && window.sgProductTabs.first;
-	if ( first && ! location.hash ) {
-		var start = box.querySelector( 'ul.tabs a[href="#tab-' + CSS.escape( first ) + '"]' );
-		if ( start ) {
-			start.click();
+		if ( 0 === location.hash.indexOf( '#tab-' ) && open( location.hash.slice( 5 ) ) ) {
+			box.scrollIntoView();
 		}
 	}
 
-	if ( window.sgProductTabs && parseInt( window.sgProductTabs.hover, 10 ) ) {
-		links.forEach( function ( a ) {
-			a.addEventListener( 'mouseenter', function () {
-				a.click();
+	if ( options.first && ! location.hash ) {
+		open( options.first );
+	}
+	if ( parseInt( options.hover, 10 ) ) {
+		tabs.forEach( function ( tab ) {
+			tab.head.addEventListener( 'mouseenter', function () {
+				tab.head.click();
 			} );
 		} );
 	}
 
-	var width = window.sgProductTabs ? parseInt( window.sgProductTabs.accordion, 10 ) : 0;
-	if ( ! width || ! links.length ) {
-		return;
+	function fold( tab, on ) {
+		tab.fold.setAttribute( 'aria-expanded', on ? 'true' : 'false' );
+		tab.panel.classList.toggle( 'sg-acc-open', on );
 	}
-	var heads = [];
-	links.forEach( function ( a ) {
-		var panel = box.querySelector( a.getAttribute( 'href' ) );
-		if ( ! panel ) {
-			return;
-		}
-		var head = document.createElement( 'button' );
-		head.type = 'button';
-		head.className = 'sg-acc-head';
-		head.textContent = a.textContent.trim();
-		head.setAttribute( 'aria-controls', panel.id );
-		panel.parentNode.insertBefore( head, panel );
-		head.addEventListener( 'click', function () {
-			set( head, panel, 'true' !== head.getAttribute( 'aria-expanded' ) );
+	if ( options.accordion && tabs.length ) {
+		var first = location.hash.slice( 5 ) || options.first;
+		tabs.forEach( function ( tab, i ) {
+			tab.fold = document.createElement( 'button' );
+			tab.fold.type = 'button';
+			tab.fold.className = 'sg-acc-head';
+			tab.fold.textContent = tab.head.textContent.trim();
+			tab.fold.setAttribute( 'aria-controls', tab.panel.id );
+			tab.panel.parentNode.insertBefore( tab.fold, tab.panel );
+			tab.fold.addEventListener( 'click', function () {
+				fold( tab, 'true' !== tab.fold.getAttribute( 'aria-expanded' ) );
+			} );
+			fold( tab, find( first ) ? tab.key === first : 0 === i );
 		} );
-		heads.push( [ head, panel ] );
-	} );
-	function set( head, panel, open ) {
-		head.setAttribute( 'aria-expanded', open ? 'true' : 'false' );
-		panel.classList.toggle( 'sg-acc-open', open );
+		var query = window.matchMedia( options.accordion );
+		var apply = function () {
+			box.classList.toggle( 'sg-accordion', query.matches );
+		};
+		query.addEventListener( 'change', apply );
+		apply();
 	}
-	// Open the tab chosen as "open at first" (or named in the link), else the first one.
-	var wanted = location.hash.replace( '#', '' ) || ( first ? 'tab-' + first : '' );
-	var openAt = Math.max( 0, heads.findIndex( function ( pair ) {
-		return pair[ 1 ].id === wanted;
-	} ) );
-	heads.forEach( function ( pair, i ) {
-		set( pair[ 0 ], pair[ 1 ], i === openAt );
-	} );
-	var query = window.matchMedia( '(max-width:' + width + 'px)' );
-	function apply() {
-		box.classList.toggle( 'sg-accordion', query.matches );
-	}
-	query.addEventListener( 'change', apply );
-	apply();
+
+	window.addEventListener( 'hashchange', fromHash );
+	window.addEventListener( 'load', fromHash );
 }() );

@@ -45,6 +45,7 @@
 		dialog.hidden = true;
 		dialog.innerHTML = '<div class="sgqv-box" role="dialog" aria-modal="true" aria-labelledby="sgqv-title"><button type="button" class="sgqv-close">×</button><div class="sgqv-content" style="display:contents"></div></div>';
 		if (cfg.accent) { dialog.style.setProperty('--acc', cfg.accent); }
+		if (cfg.on) { dialog.style.setProperty('--on', cfg.on); }
 		if (cfg.effect) { dialog.className += ' sgqv-fx-' + cfg.effect; }
 		box = dialog.firstChild;
 		content = box.lastChild;
@@ -130,7 +131,8 @@
 			window.history[pushed ? 'replaceState' : 'pushState']({ sgqv: current }, '', address);
 			pushed = true;
 		}
-		box.firstChild.focus({ preventScroll: true });
+		/* the demo beside the Customize screen must not take the focus from the settings */
+		if (!cfg.demo) { box.firstChild.focus({ preventScroll: true }); }
 		if (inline) { dialog.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
 		$.getJSON(cfg.url, { product_id: id }).done(function (r) {
 			if (mine !== request) { return; }
@@ -190,6 +192,7 @@
 			$form.find('.sgqv-note').remove();
 			$('<p class="sgqv-note" role="status">').text(text).appendTo($form);
 		}
+		if (cfg.demo) { note(cfg.added); $button.prop('disabled', false); return; }
 		$.post(cfg.add, data).done(function (r) {
 			if (!r || r.error) { note((r && r.message) || cfg.error); return; }
 			$(document.body).trigger('added_to_cart', [r.fragments, r.cart_hash, $button]);

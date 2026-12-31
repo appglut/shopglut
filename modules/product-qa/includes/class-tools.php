@@ -189,7 +189,7 @@ class ShopGlut_Product_Qa_Tools {
 
 	/** Settings and FAQs as one array. CAPTCHA secrets stay out. */
 	public function backup_data() {
-		$settings = get_option( ShopGlut_Panels::module_option( 'product-qa' ), array() );
+		$settings = ShopGlut_Product_Qa_Templates::flat();
 		unset( $settings['captcha_secret'], $settings['openai_key'] );
 		$faqs = array();
 		foreach ( get_posts( array( 'post_type' => ShopGlut_Module_Product_Qa::FAQ, 'post_status' => array( 'publish', 'draft' ), 'numberposts' => -1 ) ) as $post ) {
@@ -201,7 +201,7 @@ class ShopGlut_Product_Qa_Tools {
 	}
 
 	/**
-	 * Restore a backup. Settings are merged; a FAQ whose question exists already is left alone.
+	 * Restore a backup. Settings are merged, those of a template into that template, which is then used; a FAQ whose question exists already is left alone.
 	 *
 	 * @param array $data Backup.
 	 * @return int|false FAQs added, or false.
@@ -211,9 +211,7 @@ class ShopGlut_Product_Qa_Tools {
 			return false;
 		}
 		if ( ! empty( $data['settings'] ) && is_array( $data['settings'] ) ) {
-			$option = ShopGlut_Panels::module_option( 'product-qa' );
-			$clean  = map_deep( $data['settings'], 'wp_kses_post' );
-			update_option( $option, array_merge( (array) get_option( $option, array() ), $clean ) );
+			ShopGlut_Product_Qa_Templates::apply_flat( map_deep( $data['settings'], 'wp_kses_post' ) );
 		}
 		$have = wp_list_pluck( get_posts( array( 'post_type' => ShopGlut_Module_Product_Qa::FAQ, 'post_status' => 'any', 'numberposts' => -1 ) ), 'post_title' );
 		$added = 0;

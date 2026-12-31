@@ -69,3 +69,107 @@ dialog.sg-size-dialog[open].fx-flip{animation:sgsc-flip .35s}
 /* A large picture must not push the table out of the popup's first screen. */
 .sg-size-charts .sg-size-image img{display:block;width:auto;height:auto;max-height:min(320px,34vh);margin:0 auto 12px}
 dialog.sg-size-dialog .sg-size-title{margin:0 0 14px}
+
+/* Templates 1-15 (16-35 are in ShopGlut Pro). Colors come from the options; :where() keeps rules light where options and
+   ShopGlut Pro colors must win. */
+/* 2 Striped rows */
+.sg-size-link.sgsc-template2 .is-button{border-radius:8px;font-weight:600}
+.sg-size-charts.sgsc-template2 table.sg-size-table th,.sg-size-charts.sgsc-template2 table.sg-size-table td{border-left:0;border-right:0;padding:11px 12px}
+/* 3 Clean lines */
+.sg-size-charts.sgsc-template3 table.sg-size-table thead th{font-size:.78em;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.sg-size-charts.sgsc-template3 table.sg-size-table th,.sg-size-charts.sgsc-template3 table.sg-size-table td{padding:14px 10px}
+.sg-size-charts.sgsc-template3 table.sg-size-table tr>:first-child{text-align:left;font-weight:600}
+.sg-size-link.sgsc-template3 .is-link{text-underline-offset:4px}
+/* 4 Size column */
+.sg-size-charts.sgsc-template4 table.sg-size-table tbody tr:not(.sg-size-section)>:first-child{background:var(--sgsc-head-bg,#0f5e8c);color:var(--sgsc-head-color,#fff);font-weight:700}
+.sg-size-charts.sgsc-template4 table.sg-size-table th,.sg-size-charts.sgsc-template4 table.sg-size-table td{padding:11px 12px}
+/* 5 Row cards */
+.sg-size-charts.sgsc-template5 table.sg-size-table{border-collapse:separate;border-spacing:0 8px}
+.sg-size-charts.sgsc-template5 table.sg-size-table th,.sg-size-charts.sgsc-template5 table.sg-size-table td{padding:12px;border-width:var(--sgsc-border-width,1px) 0}
+.sg-size-charts.sgsc-template5 table.sg-size-table tr>:first-child{border-left-width:var(--sgsc-border-width,1px);border-radius:10px 0 0 10px;font-weight:700}
+.sg-size-charts.sgsc-template5 table.sg-size-table tr>:last-child{border-right-width:var(--sgsc-border-width,1px);border-radius:0 10px 10px 0}
+.sg-size-charts.sgsc-template5 table.sg-size-table tr>:only-child{border-radius:10px}
+.sg-size-charts.sgsc-template5 table.sg-size-table tbody tr{filter:drop-shadow(0 2px 3px rgba(30,20,60,.07))}
+.sg-size-charts.sgsc-template5 .sg-size-scroll{padding:0 2px 4px}
+/* 6 Dark popup */
+dialog.sg-size-dialog:where(.sgsc-template6){background:#111827;color:#f3f4f6}
+.sg-size-inline:where(.sgsc-template6),.sg-size-charts:where(.sgsc-template6){color:#f3f4f6}
+.sg-size-inline:where(.sgsc-template6),:not(dialog,.sg-size-inline)>.sg-size-charts:where(.sgsc-template6){padding:20px;border-radius:12px;background:#111827}
+.sgsc-template6 .sg-size-title{color:inherit}
+.sg-size-charts.sgsc-template6 table.sg-size-table thead th{border-bottom:2px solid currentColor}
+.sg-size-charts.sgsc-template6 table.sg-size-table th,.sg-size-charts.sgsc-template6 table.sg-size-table td{padding:11px 12px}
+.sg-size-charts:where(.sgsc-template6) .sg-size-tabs button,.sg-size-charts:where(.sgsc-template6) .sg-size-units button,.sg-size-charts:where(.sgsc-template6) .sg-size-systems button{border-color:#4b5563}
+.sg-size-charts:where(.sgsc-template6) .sg-size-tabs button[aria-selected=true],.sg-size-charts:where(.sgsc-template6) .sg-size-units button[aria-pressed=true],.sg-size-charts:where(.sgsc-template6) .sg-size-systems button[aria-pressed=true]{background:#f3f4f6;color:#111827}
+/* 7 Size pills */
+.sg-size-link.sgsc-template7 .is-button{border-color:transparent;border-radius:999px;padding:9px 20px}
+.sg-size-charts.sgsc-template7 table.sg-size-table th,.sg-size-charts.sgsc-template7 table.sg-size-table td{padding:12px}
+.sg-size-charts.sgsc-template7 table.sg-size-table thead th{border:0}
+.sg-size-charts.sgsc-template7 table.sg-size-table thead th:first-child{border-radius:999px 0 0 999px}
+.sg-size-charts.sgsc-template7 table.sg-size-table thead th:last-child{border-radius:0 999px 999px 0}
+.sgsc-template7 .sg-size-name{display:inline-block;min-width:44px;box-sizing:border-box;padding:4px 12px;border-radius:999px;background:var(--sgsc-head-color,#9d3c5b);color:var(--sgsc-head-bg,#fff);font-weight:700}
+.sgsc-template7 .sg-size-tabs button,.sgsc-template7 .sg-size-units button,.sgsc-template7 .sg-size-systems button{border-radius:999px}
+/* 8 Title banner */
+dialog.sg-size-dialog.sgsc-template8 .sg-size-title,.sg-size-inline.sgsc-template8 .sg-size-title{padding:18px 56px 18px 20px;background:var(--sgsc-banner,#2f5d50);color:var(--sgsc-banner-text,#fff)}
+dialog.sg-size-dialog.sgsc-template8 .sg-size-title{margin:calc(-1*var(--sgsc-pad,20px)) calc(-1*var(--sgsc-pad,20px)) var(--sgsc-pad,20px)}
+dialog.sg-size-dialog.sgsc-template8 .sg-size-close{position:absolute;top:16px;right:14px;float:none;color:var(--sgsc-banner-text,#fff)}
+.sg-size-inline.sgsc-template8 .sg-size-title{margin:0 0 14px;border-radius:10px}
+.sg-size-charts.sgsc-template8 table.sg-size-table thead th{background:transparent;color:var(--sgsc-head-bg,#2f5d50);border-bottom:2px solid currentColor}
+/* Templates that give cells another display must still hide the size systems not chosen. */
+.sg-size-charts table.sg-size-table [hidden]{display:none!important}
+/* 9 Size cards */
+.sg-size-charts.sgsc-template9 table.sg-size-table{display:block}
+.sg-size-charts.sgsc-template9 table.sg-size-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.sg-size-charts.sgsc-template9 table.sg-size-table tbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.sg-size-charts.sgsc-template9 table.sg-size-table tbody tr{display:block;overflow:hidden;border:1px solid var(--sgsc-border-color,#d8dce3);border-radius:12px}
+.sg-size-charts.sgsc-template9 table.sg-size-table tbody td,.sg-size-charts.sgsc-template9 table.sg-size-table tbody th{display:flex;justify-content:space-between;gap:8px;border:0;padding:7px 12px;font-weight:600}
+.sg-size-charts.sgsc-template9 table.sg-size-table tbody tr>:not(:first-child)::before{content:attr(data-label);font-weight:400;opacity:.7;text-align:left}
+.sg-size-charts.sgsc-template9 table.sg-size-table tbody tr>:first-child{justify-content:center;padding:9px 12px;background:var(--sgsc-head-bg,#1f2937);color:var(--sgsc-head-color,#fff);font-size:1.15em;font-weight:700}
+.sg-size-charts.sgsc-template9 table.sg-size-table tbody tr.sg-size-section{grid-column:1/-1}
+/* 10 Column stripes */
+.sg-size-link.sgsc-template10 .is-link{text-decoration-thickness:2px;text-underline-offset:4px}
+.sg-size-charts.sgsc-template10 table.sg-size-table{border-collapse:separate;border-spacing:0}
+.sg-size-charts.sgsc-template10 table.sg-size-table th,.sg-size-charts.sgsc-template10 table.sg-size-table td{padding:12px;border:0}
+.sg-size-charts.sgsc-template10 table.sg-size-table thead th:first-child{border-radius:10px 0 0}
+.sg-size-charts.sgsc-template10 table.sg-size-table thead th:last-child{border-radius:0 10px 0 0}
+.sg-size-charts.sgsc-template10 table.sg-size-table tbody tr>:nth-child(odd){background:var(--sgsc-stripe,#ecfeff)}
+.sg-size-charts.sgsc-template10 table.sg-size-table tbody tr>:first-child{font-weight:700}
+.sg-size-charts.sgsc-template10 table.sg-size-table tbody tr:last-child>*{border-bottom:3px solid var(--sgsc-head-bg,#0e7490)}
+.sg-size-charts.sgsc-template10 table.sg-size-table.is-hover tbody tr:hover>*,.sg-size-charts.sgsc-template10 table.sg-size-table.is-hover tbody td.is-col{background:var(--sgsc-hover,#a5f3fc)}
+/* 11 Notebook */
+dialog.sg-size-dialog:where(.sgsc-template11),.sg-size-inline:where(.sgsc-template11),:not(dialog,.sg-size-inline)>.sg-size-charts:where(.sgsc-template11){padding-left:64px;border-radius:4px 14px 14px 4px;background:radial-gradient(circle at 24px 28px,#8d93a0 0 7px,transparent 8px) 0 0/48px 56px repeat-y,linear-gradient(90deg,transparent 50px,#e88c8c 50px 52px,transparent 52px),#fffdf3;color:#26304a}
+.sg-size-inline:where(.sgsc-template11),:not(dialog,.sg-size-inline)>.sg-size-charts:where(.sgsc-template11){padding-top:20px;padding-right:20px;padding-bottom:20px}
+.sg-size-charts.sgsc-template11 table.sg-size-table thead th{background:transparent;border-bottom:2px solid currentColor}
+.sg-size-charts.sgsc-template11 table.sg-size-table th,.sg-size-charts.sgsc-template11 table.sg-size-table td{padding:10px 8px}
+.sg-size-charts.sgsc-template11 table.sg-size-table tr>:first-child{text-align:left;font-weight:700}
+.sg-size-charts:where(.sgsc-template11) .sg-size-units button[aria-pressed=true],.sg-size-charts:where(.sgsc-template11) .sg-size-tabs button[aria-selected=true]{background:#1e3a8a}
+/* 12 Tiles */
+.sg-size-link.sgsc-template12 .is-button{border-color:transparent;border-radius:10px}
+.sg-size-charts.sgsc-template12 table.sg-size-table{border-collapse:separate;border-spacing:6px}
+.sg-size-charts.sgsc-template12 table.sg-size-table th,.sg-size-charts.sgsc-template12 table.sg-size-table td{padding:11px 10px;border:0;border-radius:9px}
+.sg-size-charts.sgsc-template12 table.sg-size-table tbody tr>:first-child{background:var(--sgsc-head-bg,#ffedd5);color:var(--sgsc-head-color,#9a3412);font-weight:700}
+/* 13 Ledger */
+dialog.sg-size-dialog:where(.sgsc-template13){max-width:500px;border-radius:0}
+.sg-size-charts.sgsc-template13{font-variant-numeric:tabular-nums}
+.sg-size-charts.sgsc-template13 table.sg-size-table{border-top:4px double currentColor;border-bottom:4px double currentColor}
+.sg-size-charts.sgsc-template13 table.sg-size-table th,.sg-size-charts.sgsc-template13 table.sg-size-table td{padding:4px 8px;text-align:right;border-bottom-style:dotted}
+.sg-size-charts.sgsc-template13 table.sg-size-table thead th{border-bottom:1px solid currentColor}
+.sg-size-charts.sgsc-template13 table.sg-size-table tr>:first-child{text-align:left}
+.sg-size-charts.sgsc-template13 table.sg-size-table tbody tr:last-child>*{border-bottom:0}
+.sgsc-template13 .sg-size-tabs button,.sgsc-template13 .sg-size-units button,.sgsc-template13 .sg-size-systems button{border-radius:0;padding:2px 9px;font-size:.85em}
+/* 14 Big numbers */
+.sg-size-link.sgsc-template14 .is-button{border-color:transparent;border-radius:4px;font-weight:600}
+.sg-size-charts.sgsc-template14 table.sg-size-table thead th{padding:4px 10px;border:0;font-size:.8em;font-weight:500}
+.sg-size-charts.sgsc-template14 table.sg-size-table tbody td,.sg-size-charts.sgsc-template14 table.sg-size-table tbody th{padding:12px 10px;font-size:1.45em;font-weight:700;line-height:1.2;letter-spacing:-.01em}
+.sg-size-charts.sgsc-template14 table.sg-size-table tbody tr:not(.sg-size-section)>:first-child{color:#b45309}
+.sg-size-charts.sgsc-template14 table.sg-size-table tr>:first-child{text-align:left}
+@media(max-width:600px){.sg-size-charts.sgsc-template14 table.sg-size-table tbody td,.sg-size-charts.sgsc-template14 table.sg-size-table tbody th{font-size:1.15em;padding:10px 6px}}
+/* 15 Tape edge */
+.sg-size-link.sgsc-template15 .is-button{border-color:transparent;border-radius:0;padding:8px 18px 12px;background-image:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 7px);background-repeat:no-repeat;background-size:100% 5px;background-position:0 100%}
+dialog.sg-size-dialog.sgsc-template15 .sg-size-title,.sg-size-inline.sgsc-template15 .sg-size-title,:not(dialog,.sg-size-inline)>.sg-size-charts.sgsc-template15::before{padding:16px 56px 34px 20px;background:repeating-linear-gradient(90deg,var(--sgsc-banner-text,#1c1917) 0 1.5px,transparent 1.5px 50px) 20px 100%/100% 24px no-repeat,repeating-linear-gradient(90deg,var(--sgsc-banner-text,#1c1917) 0 1px,transparent 1px 10px) 20px 100%/100% 12px no-repeat,var(--sgsc-banner,#facc15);color:var(--sgsc-banner-text,#1c1917)}
+dialog.sg-size-dialog.sgsc-template15 .sg-size-title{margin:calc(-1*var(--sgsc-pad,20px)) calc(-1*var(--sgsc-pad,20px)) var(--sgsc-pad,20px)}
+.sg-size-inline.sgsc-template15 .sg-size-title{margin:0 0 14px}
+:not(dialog,.sg-size-inline)>.sg-size-charts.sgsc-template15::before{content:"";display:block;margin:0 0 14px;padding:26px 0 0;--sgsc-banner:var(--sgsc-head-bg);--sgsc-banner-text:var(--sgsc-head-color)}
+dialog.sg-size-dialog.sgsc-template15 .sg-size-close{position:absolute;top:14px;right:14px;float:none;color:var(--sgsc-banner-text,#1c1917)}
+.sg-size-charts.sgsc-template15 table.sg-size-table thead th{background:transparent;color:inherit;border-bottom:2px solid currentColor}
+.sg-size-charts.sgsc-template15 table.sg-size-table th,.sg-size-charts.sgsc-template15 table.sg-size-table td{padding:11px 10px}
+.sg-size-charts.sgsc-template15 table.sg-size-table tbody tr>:first-child{font-weight:700}

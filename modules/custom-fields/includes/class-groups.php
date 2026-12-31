@@ -175,8 +175,8 @@ class ShopGlut_Field_Groups {
 			'intro'      => sanitize_text_field( (string) ( $raw['intro'] ?? '' ) ),
 			'place'      => isset( $places[ $place ] ) || ( '' !== $place && ! isset( self::places()[ $on ] ) ) ? $place : (string) key( $places ),
 			'card'       => empty( $raw['card'] ) ? 0 : 1,
-			'look'       => sanitize_key( (string) ( $raw['look'] ?? 'table' ) ),
-			'card_look'  => sanitize_key( (string) ( $raw['card_look'] ?? 'badges' ) ),
+			'look'       => sanitize_key( (string) ( $raw['look'] ?? '' ) ),
+			'card_look'  => sanitize_key( (string) ( $raw['card_look'] ?? '' ) ),
 			'title'      => sanitize_text_field( (string) ( $raw['title'] ?? '' ) ),
 			'rest'       => isset( $raw['rest'] ) && ! $raw['rest'] ? 0 : 1,
 			'account'    => empty( $raw['account'] ) ? 0 : 1,
@@ -193,8 +193,9 @@ class ShopGlut_Field_Groups {
 	/** Every published group in its set order: ID => group. */
 	public static function all() {
 		if ( null === self::$all ) {
-			self::$all = array();
-			foreach ( ShopGlut_Product_Rules::published( self::POST_TYPE ) as $post ) {
+			$draft     = did_action( 'init' ) ? ShopGlut_Field_Templates::draft_groups() : null;
+			self::$all = (array) $draft;
+			foreach ( null === $draft ? ShopGlut_Product_Rules::published( self::POST_TYPE ) : array() as $post ) {
 				$group = self::from_post( $post );
 				if ( isset( self::kinds()[ $group['on'] ] ) ) {
 					self::$all[ $post->ID ] = $group;

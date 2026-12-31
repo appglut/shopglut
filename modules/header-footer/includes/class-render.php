@@ -71,6 +71,17 @@ class ShopGlut_Site_Render {
 		nocache_headers();
 	}
 
+	/** HTML of a design that is not saved, for its preview page. */
+	public function sample( $data ) {
+		$this->draft = array( 'id' => 0 ) + $data;
+		return $this->draw( $this->draft );
+	}
+
+	/** Panels that open over the page. */
+	public function drawers() {
+		return implode( '', $this->drawers );
+	}
+
 	/** Whether the editor's preview is drawn. */
 	public function is_preview() {
 		return (bool) $this->draft;
@@ -118,7 +129,7 @@ class ShopGlut_Site_Render {
 			$color = sanitize_hex_color( (string) $this->module->opt( $key ) );
 			$css  .= $color ? ';--sghf-' . $var . ':' . $color : '';
 		}
-		$css .= '}@media(max-width:' . ( $break - .02 ) . 'px){.sghf .sghf-no-phone,.sghf.sghf-no-phone{display:none!important}.sghf-row.is-stack .sghf-cols{grid-template-columns:minmax(0,1fr)!important}.sghf-row.is-stack .sghf-col{justify-content:center;text-align:center}.sghf-row.is-pairs .sghf-cols{grid-template-columns:1fr 1fr!important}.sghf-fold>.sghf-fold-body{display:none}.sghf-fold.is-open>.sghf-fold-body{display:block}.sghf-fold>.sghf-h button{pointer-events:auto}.sghf-fold>.sghf-h .sghf-i{display:block}.sghf-row.is-fold .sghf-cols{grid-template-columns:minmax(0,1fr)!important;gap:0!important}body.has-sghf-bar{padding-bottom:62px}body.has-sghf-bar .shopglut-floating-cart{margin-bottom:66px}body.has-sghf-bar:has(.sghf--bar .sghf-cart-n) .shopglut-floating-cart{display:none!important}}'
+		$css .= '}@media(max-width:' . ( $break - .02 ) . 'px){.sghf .sghf-no-phone,.sghf.sghf-no-phone{display:none!important}.sghf-row.is-stack .sghf-cols{grid-template-columns:minmax(0,1fr)!important}.sghf-row.is-stack .sghf-col{justify-content:center;text-align:center}.sghf-row.is-pairs .sghf-cols{grid-template-columns:1fr 1fr!important}.sghf-fold>.sghf-fold-body{display:none}.sghf-fold.is-open>.sghf-fold-body{display:block}.sghf-fold>.sghf-h button{pointer-events:auto}.sghf-fold>.sghf-h .sghf-i{display:block}.sghf-row.is-fold .sghf-cols{grid-template-columns:minmax(0,1fr)!important;gap:20px!important}.sghf-row.is-fold .sghf-col{justify-content:flex-start}body.has-sghf-bar{padding-bottom:62px}body.has-sghf-bar .shopglut-floating-cart{margin-bottom:66px}body.has-sghf-bar:has(.sghf--bar .sghf-cart-n) .shopglut-floating-cart{display:none!important}}'
 			. '@media(min-width:' . $break . 'px){.sghf .sghf-no-desktop,.sghf.sghf-no-desktop{display:none!important}.sghf--bar{display:none!important}}';
 		wp_add_inline_style( 'sg-site', $css );
 		wp_add_inline_script( 'sg-site', 'window.sghfData=' . wp_json_encode( array( 'ajax' => admin_url( 'admin-ajax.php' ), 'open' => $this->module->opt( 'mega_open', 'hover' ), 'fail' => __( 'Something went wrong. Please try again.', 'shopglut' ) ), JSON_HEX_TAG ) . ';', 'before' );
@@ -145,6 +156,8 @@ class ShopGlut_Site_Render {
 			$class[] = $look['sticky'] ? 'is-sticky' : '';
 			$class[] = 'up' === $look['sticky'] ? 'is-up' : '';
 			$class[] = $look['transparent'] ? 'is-over' : '';
+			// Light text gets a soft shade behind it: a page may start with something light.
+			$class[] = $look['transparent'] && self::light( $look['over_color'] ) ? 'has-shade' : '';
 			$class[] = $look['shrink'] ? 'is-shrink' : '';
 			$class[] = $look['shadow'] ? 'has-shadow' : '';
 			$class[] = $look['line'] ? 'has-line' : '';
@@ -168,6 +181,17 @@ class ShopGlut_Site_Render {
 		 * @param array  $part Part.
 		 */
 		return (string) apply_filters( 'shopglut_site_html', $out, $part );
+	}
+
+	/** Whether a color is light. */
+	private static function light( $color ) {
+		$hex = ltrim( (string) $color, '#' );
+		$hex = strlen( $hex ) < 6 ? preg_replace( '/(.)/', '$1$1', substr( $hex, 0, 3 ) ) : substr( $hex, 0, 6 );
+		if ( 6 !== strlen( $hex ) || ! ctype_xdigit( $hex ) ) {
+			return false;
+		}
+		list( $r, $g, $b ) = array_map( 'hexdec', str_split( $hex, 2 ) );
+		return .299 * $r + .587 * $g + .114 * $b > 150;
 	}
 
 	private function assets_on() {
@@ -463,6 +487,10 @@ class ShopGlut_Site_Render {
 
 	private function el_countdown( $set ) {
 		$date = preg_match( '/^\d{4}-\d{2}-\d{2}([ T]\d{1,2}:\d{2})?$/', trim( $set['end'] ) ) ? date_create_immutable( trim( $set['end'] ), wp_timezone() ) : null;
+		if ( ! $date && $this->draft ) {
+			// While it is being built: three days, until a date is typed.
+			$date = current_datetime()->modify( '+3 days' );
+		}
 		if ( ! $date || $date->getTimestamp() <= time() ) {
 			return '';
 		}
@@ -761,7 +789,7 @@ class ShopGlut_Site_Render {
 			$found = get_block_template( ( $attrs['theme'] ?? get_stylesheet() ) . '//' . $attrs['slug'], 'wp_template_part' );
 			$area  = $found ? $found->area : '';
 		}
-		if ( ! in_array( $area, array( 'header', 'footer' ), true ) || is_admin() || wp_is_serving_rest_request() ) {
+		if ( ! in_array( $area, array( 'header', 'footer' ), true ) || is_admin() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
 			return $html;
 		}
 		$new   = $this->get( $area );

@@ -41,3 +41,6 @@ modules/size-chart/shopglut-size-chart-module.md
 modules/size-chart/shopglut-size-chart-features.md
 # Internal planning notes, one pair per module.
 modules/*/shopglut-*.md
+
+# No Markdown notes in the release.
+*.md

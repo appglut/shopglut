@@ -84,3 +84,16 @@ Tags: **[N]** new (no code exists yet).
 - [ ] WooCommerce's variation JS initializes again on each popup open, with no duplicate event bindings.
 - [ ] Focus is trapped in the modal, Esc closes it, and focus returns to the button.
 - [ ] Works on cards rendered by Shop & Archive layouts, Shop Filters' AJAX results and infinite scroll (delegated events).
+
+## Settings and Templates (30 Dec 2026)
+- Two tabs. Templates: 15 free (1-15) and 20 Pro (16-35), each with Preview, Customize, Reset and Apply. Names of all: `includes/class-templates.php`;
+  starting values of the Pro ones: `templates.php` in the Pro module, their CSS: `assets/designs/popups.css` in ShopGlut Pro.
+- All popup and button options are in Customize (`includes/class-fields.php`). `LOOK` options belong to a template; `SHARED` ones (where the button
+  shows, texts, behavior) stay in the module's option and are the same for every template.
+- Settings: only the Back button option, the shortcode help and, with Pro, counting and the report button.
+- Demo page (`includes/class-preview.php`): `?sg_qv_demo=templateN`, shop managers only. Nothing goes into the cart there.
+- One template for the whole store; a page design can still choose another popup in its editor.
+- Card pictures are shots of the demo page: redo them when a design changes.
+- Old settings move to the matching template once (`upgrade()`). Release free and Pro together.
+- [x] Chrome, theme Smokehouse: both tabs, Preview, Customize with live demo, saving, Apply, shop page, "In the page", variations, report; all 35 templates drawn at desktop and phone width; script: upgrade, Pro off, a page design's own popup
+- [ ] Not tested: other themes, real phones, classic cart / mini cart buttons with the new templates, block theme, really adding to the cart since the change

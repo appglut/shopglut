@@ -361,6 +361,7 @@ class ShopGlut_Design_Flow extends ShopGlut_Design_View {
 		/* translators: %s: email */
 		$sub    = sprintf( __( 'A confirmation was sent to %s.', 'shopglut' ), $order->get_billing_email() );
 		$failed = $order->has_status( 'failed' );
+		$closed = $order->has_status( array( 'cancelled', 'refunded' ) );
 		// The order number is in the facts strip and the summary block; a design with neither says it under the thank-you.
 		$zones    = array_merge( (array) $this->r( 'main', array() ), (array) $this->r( 'aside', array() ), (array) $this->r( 'after', array() ) );
 		$numbered = ( $this->r( 'strip', '' ) && $this->show( 'strip' ) ) || ( in_array( 'summary', $zones, true ) && $this->show( 'body' ) );
@@ -369,10 +370,17 @@ class ShopGlut_Design_Flow extends ShopGlut_Design_View {
 			$sub = sprintf( __( 'Order #%1$s. A confirmation was sent to %2$s.', 'shopglut' ), $order->get_order_number(), $order->get_billing_email() );
 		}
 
-		$html  = $this->open();
-		$html .= $this->title_area( __( 'Order complete', 'shopglut' ) );
-		$html .= $this->steps( 3 );
-		if ( $failed ) {
+		$html = $this->open();
+		ob_start();
+		do_action( 'woocommerce_before_thankyou', $order->get_id() );
+		$before = trim( (string) ob_get_clean() );
+		$html  .= $this->title_area( __( 'Order complete', 'shopglut' ) );
+		$html  .= $before ? '<div class="wrap">' . $before . '</div>' : '';
+		$html  .= $this->steps( 3 );
+		if ( $closed ) {
+			/* translators: 1: order number, 2: status, for example Cancelled */
+			$html .= '<div class="wrap"><p class="woocommerce-info">' . esc_html( sprintf( __( 'Order #%1$s: %2$s.', 'shopglut' ), $order->get_order_number(), wc_get_order_status_name( $order->get_status() ) ) ) . '</p></div>';
+		} elseif ( $failed ) {
 			$html .= '<div class="wrap"><p class="woocommerce-error">' . esc_html__( 'Your payment did not go through.', 'shopglut' ) . ' <a href="' . esc_url( $order->get_checkout_payment_url() ) . '">' . esc_html__( 'Try the payment again', 'shopglut' ) . '</a></p></div>';
 		} elseif ( $this->show( 'hero' ) ) {
 			$img = '';
@@ -381,7 +389,7 @@ class ShopGlut_Design_Flow extends ShopGlut_Design_View {
 				$first = $items ? reset( $items )->get_product() : null;
 				$img   = $first ? $first->get_image( 'full' ) : '';
 			}
-			$html .= '<div class="thanks ' . esc_attr( $hero ) . '">' . $img . '<div class="wrap"><span class="tick">' . self::icon( 'check' ) . '</span><div><h2>' . esc_html( $title ) . '</h2><p>' . esc_html( $sub ) . '</p></div></div></div>';
+			$html .= '<div class="thanks ' . esc_attr( $hero ) . '">' . $img . '<div class="wrap"><span class="tick okmark">' . self::icon( 'check' ) . '</span><div><h2>' . esc_html( $title ) . '</h2><p>' . esc_html( $sub ) . '</p></div></div></div>';
 		}
 		if ( $this->r( 'strip', '' ) && $this->show( 'strip' ) ) {
 			$facts = array(
@@ -414,6 +422,8 @@ class ShopGlut_Design_Flow extends ShopGlut_Design_View {
 			$layout = $this->r( 'layout', 'centred' );
 			$html  .= '<div class="wrap sgd-complete co-' . esc_attr( $layout ) . '"><div class="co-main">' . $columns['main'] . '</div>' . ( $columns['aside'] ? '<aside class="co-aside">' . $columns['aside'] . '</aside>' : '' ) . '</div>';
 			$html  .= $columns['after'] ? '<div class="wrap sgd-complete">' . $columns['after'] . '</div>' : '';
+			$extra = $this->block_downloads( $order ) . $this->block_note( $order );
+			$html .= $extra ? '<div class="wrap sgd-complete">' . $extra . '</div>' : '';
 			// A design without order steps still has a place for the courier and tracking number.
 			if ( ! in_array( 'timeline', (array) $this->r( 'main', array() ), true ) ) {
 				$tracking = ShopGlut_Slots::draw( 'order_tracking', null, $order );
@@ -539,6 +549,23 @@ class ShopGlut_Design_Flow extends ShopGlut_Design_View {
 	/** Full order details (WooCommerce's table with addresses off). @return string */
 	private function block_details( $order ) {
 		return '<div class="sgd-block">' . $this->block_table( $order ) . '</div>';
+	}
+
+	/** Files the customer may download now. @return string */
+	private function block_downloads( $order ) {
+		$out = '';
+		if ( $order->has_downloadable_item() && $order->is_download_permitted() ) {
+			foreach ( $order->get_downloadable_items() as $file ) {
+				$out .= '<li><a href="' . esc_url( $file['download_url'] ) . '">' . esc_html( $file['product_name'] . ' — ' . $file['download_name'] ) . '</a></li>';
+			}
+		}
+		return $out ? '<div class="sgd-block sgd-files"><h3>' . esc_html__( 'Your downloads', 'shopglut' ) . '</h3><ul>' . $out . '</ul></div>' : '';
+	}
+
+	/** What the customer wrote at checkout. @return string */
+	private function block_note( $order ) {
+		$note = trim( (string) $order->get_customer_note() );
+		return $note ? '<div class="sgd-block sgd-note"><h3>' . esc_html__( 'Your note', 'shopglut' ) . '</h3><p>' . nl2br( esc_html( $note ) ) . '</p></div>' : '';
 	}
 
 	/** Items and totals. @return string */

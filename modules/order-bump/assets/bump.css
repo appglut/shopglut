@@ -28,3 +28,27 @@
 .sg-bump-pop{position:fixed;inset:0;z-index:10000010;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
 .sg-bump-pop-box{position:relative;background:#fff;border-radius:12px;padding:36px 20px 8px;width:100%;max-width:460px;max-height:86vh;overflow:auto}
 .sg-bump-pop-close{position:absolute;top:6px;right:10px;background:none!important;border:0;padding:2px 6px;font-size:24px;color:#222!important;cursor:pointer}
+/* More designs. */
+.sg-bump-picture{border-style:solid;border-width:1px}
+.sg-bump-picture .sg-bump-body img{width:38%!important;height:auto!important;aspect-ratio:1;border-radius:8px}
+.sg-bump-compact{border-style:solid;border-width:1px;padding:10px 12px}
+.sg-bump-compact .sg-bump-body{align-items:center;margin-top:6px}
+.sg-bump-compact .sg-bump-body img{width:36px!important;height:36px!important}
+.sg-bump-compact .sg-bump-info{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px}
+.sg-bump-compact .sg-bump-info p{margin:0}
+.sg-bump-button{border-style:solid;border-width:1px;display:flex;flex-direction:column}
+.sg-bump-button .sg-bump-head{order:2;justify-content:center;margin-top:12px!important;padding:11px 14px;border-radius:6px;background:var(--sgb-accent);color:var(--k-on,#fff)}
+.sg-bump-button .sg-bump-head strong{color:inherit}
+.sg-bump-button .sg-bump-body{margin-top:0}
+.sg-bump-button .sg-bump-ribbon{align-self:flex-start}
+/* With a template's skin. */
+.sg-bump.sgk{--sgb-line:var(--k-line,#d97706);--sgb-bg:var(--k-bg,#fffbeb);--sgb-ink:var(--k-ink,#1d2327);--sgb-accent:var(--k-accent,#d97706);--k0-border:1px;--k0-line:var(--sgb-line);--k0-bg:var(--sgb-bg);--k0-ink:var(--sgb-ink);--k0-pad:14px;--k0-radius:10px}
+.sg-bump-dashed.sgk{border-style:var(--k-style,dashed);border-width:max(2px,var(--k-border,2px));border-color:var(--k-accent)}
+.sg-bump-button.sgk.sgk .sg-bump-head,.sg-bump-banner.sgk.sgk .sg-bump-head{color:var(--k-on,#fff)}
+.sg-bump-minimal.sgk{border-left:0;border-right:0}
+.sg-bump-banner.sgk.sgk{padding:0}
+.sg-bump-banner.sgk .sg-bump-head{background:var(--k-accent)}
+.sg-bump-banner.sgk .sg-bump-head :is(strong,span){color:var(--k-on,#fff)}
+.sg-bump-banner.sgk .sg-bump-head input{accent-color:auto}
+.sgk .sg-bump-ribbon{color:var(--k-on,#fff)}
+.sgk.sg-bump .sg-bump-info h4{--k0-heading:15px}

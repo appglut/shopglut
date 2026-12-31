@@ -143,12 +143,29 @@
 			if ( c.regular > c.rate && ! c.formula && ! c.matrix.length ) {
 				summary += ', ' + c.save.replace( '%s', money( ( c.regular - c.rate ) * amount * ( 100 - off ) / 100 ) );
 			}
-			out.textContent = money( price ) + ' (' + summary + ')';
+			var small = document.createElement( 'small' );
+			small.textContent = ' (' + summary + ')';
+			out.textContent = money( price );
+			out.appendChild( small );
 			if ( pop ) { pop.querySelector( '.sg-measure-chosen' ).textContent = out.textContent; }
+			/* The ready size that is typed now. */
+			box.querySelectorAll( '.sg-m-pick' ).forEach( function ( button ) {
+				var same = button.dataset.size.split( 'x' ).every( function ( n, i ) { return sizes()[ i ] && parseFloat( sizes()[ i ].value ) === parseFloat( n ); } );
+				button.setAttribute( 'aria-pressed', same ? 'true' : 'false' );
+			} );
 			box.querySelectorAll( '.sg-m-slide' ).forEach( function ( slide ) {
 				var typed = field( slide.dataset.for.slice( 5 ) );
 				if ( typed && typed.value && document.activeElement !== slide ) { slide.value = typed.value; }
 			} );
+		}
+		function sizes() { return box.querySelectorAll( '.sgm-dim input[type=number]' ); }
+		function fill( size ) {
+			var parts = size.split( 'x' );
+			sizes().forEach( function ( input, i ) {
+				if ( undefined !== parts[ i ] && ! input.readOnly ) { input.value = parts[ i ]; }
+			} );
+			remember();
+			update();
 		}
 		function remember() {
 			try {
@@ -156,7 +173,7 @@
 			} catch ( e ) {}
 		}
 		try {
-			( c.prefill ? [] : JSON.parse( window.sessionStorage.getItem( key ) ) || [] ).forEach( function ( v, i ) {
+			( c.prefill ? [] : ( ! c.demo && JSON.parse( window.sessionStorage.getItem( key ) ) ) || c.demo || [] ).forEach( function ( v, i ) {
 				var input = field( [ 'width', 'length', 'height', 'amount' ][ i ] );
 				if ( input && v ) { input.value = v; }
 			} );
@@ -171,6 +188,8 @@
 			}
 		}
 		box.addEventListener( 'click', function ( event ) {
+			var pick = event.target.closest( '.sg-m-pick' );
+			if ( pick ) { fill( pick.dataset.size ); return; }
 			var plus = event.target.classList.contains( 'sg-m-plus' );
 			if ( plus || event.target.classList.contains( 'sg-m-minus' ) ) {
 				setPacks( Math.max( 1, ( parseInt( packInput.value, 10 ) || 0 ) + ( plus ? 1 : -1 ) ) );
@@ -226,11 +245,7 @@
 		} );
 		box.addEventListener( 'change', function ( event ) {
 			if ( event.target.classList.contains( 'sg-m-size' ) && event.target.value ) {
-				var parts = event.target.value.split( 'x' );
-				box.querySelectorAll( 'input[type=number][name^=sg_m_]' ).forEach( function ( input, i ) {
-					if ( undefined !== parts[ i ] ) { input.value = parts[ i ]; }
-				} );
-				remember();
+				fill( event.target.value );
 			}
 			update();
 		} );

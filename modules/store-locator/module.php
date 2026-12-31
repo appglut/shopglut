@@ -15,10 +15,15 @@ defined( 'ABSPATH' ) || exit;
  */
 class ShopGlut_Module_Store_Locator extends ShopGlut_Module {
 
+	use ShopGlut_Kit_Module;
+
 	const POST_TYPE = 'sg_store';
 	const TAX       = 'sg_store_cat';
 	const META      = '_sg_store_data';
 	const DAYS      = array( 'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun' );
+
+	/** @var array[]|null Sample stores of the demo page. */
+	private $sample = null;
 
 	public function id() {
 		return 'store-locator';
@@ -30,6 +35,11 @@ class ShopGlut_Module_Store_Locator extends ShopGlut_Module {
 			'description' => __( 'A list of your shops or pickup points with search, map, hours and directions.', 'shopglut' ),
 			'icon'        => 'faStore',
 			'category'    => 'engagement',
+			'layouts'       => true,
+			'single_design' => true,
+			'wide_cards'    => true,
+			'layout_label'  => __( 'Store list template', 'shopglut' ),
+			'layouts_label' => __( 'Store list templates', 'shopglut' ),
 			'post_type'   => self::POST_TYPE,
 			'items_label' => __( 'Stores', 'shopglut' ),
 			'order'       => 125,
@@ -37,14 +47,11 @@ class ShopGlut_Module_Store_Locator extends ShopGlut_Module {
 				__( 'Stores with photo, contact details, categories and weekly hours with "Open now"', 'shopglut' ),
 				__( 'Map of all stores (OpenStreetMap, no API key)', 'shopglut' ),
 				__( 'Search by name or address, category and distance filters, nearest first', 'shopglut' ),
-				__( 'Grouped markers with pop-ups, three layouts, holidays and temporary closing', 'shopglut' ),
+				__( 'Grouped markers with pop-ups, holidays and temporary closing', 'shopglut' ),
+				__( '15 free templates with Preview and Customize, 20 more in Pro', 'shopglut' ),
 				__( 'CSV import and export', 'shopglut' ),
 			),
 		);
-	}
-
-	public function settings_sections() {
-		return $this->schema( $this->dir . 'settings/options.php', 'options' );
 	}
 
 	private function opt( $key, $default = '' ) {
@@ -52,6 +59,7 @@ class ShopGlut_Module_Store_Locator extends ShopGlut_Module {
 	}
 
 	public function boot() {
+		$this->kit()->boot();
 		add_action( 'init', array( $this, 'register_types' ) );
 		add_shortcode( 'shopglut_stores', array( $this, 'shortcode' ) );
 		if ( is_admin() ) {
@@ -194,6 +202,9 @@ class ShopGlut_Module_Store_Locator extends ShopGlut_Module {
 	 * @return array[]
 	 */
 	public function stores( $category = '' ) {
+		if ( null !== $this->sample ) {
+			return $this->sample;
+		}
 		$args = array( 'post_type' => self::POST_TYPE, 'post_status' => 'publish', 'numberposts' => 1000, 'orderby' => array( 'menu_order' => 'ASC', 'title' => 'ASC' ) );
 		if ( ! get_posts( array( 'post_type' => self::POST_TYPE, 'post_status' => 'publish', 'numberposts' => 1, 'fields' => 'ids' ) ) ) {
 			return '' === $category ? $this->lines( $this->opt( 'stores' ) ) : array();
@@ -216,6 +227,25 @@ class ShopGlut_Module_Store_Locator extends ShopGlut_Module {
 		return $out;
 	}
 
+	/** The list with sample stores and a drawn map, for the demo page only. */
+	public function demo() {
+		$list  = array(
+			array( __( 'Old Town Shop', 'shopglut' ), __( '12 Market Street', 'shopglut' ), 40.7126, -74.0132, 'shop', __( 'Shop', 'shopglut' ) ),
+			array( __( 'Riverside Store', 'shopglut' ), __( '48 River Road', 'shopglut' ), 40.7211, -73.9961, 'shop', __( 'Shop', 'shopglut' ) ),
+			array( __( 'Station Pickup Point', 'shopglut' ), __( '3 Station Square', 'shopglut' ), 40.7052, -73.9934, 'pickup', __( 'Pickup point', 'shopglut' ) ),
+			array( __( 'Garden Corner', 'shopglut' ), __( '27 Garden Lane', 'shopglut' ), 40.7285, -74.0083, 'pickup', __( 'Pickup point', 'shopglut' ) ),
+		);
+		$hours = array_fill_keys( self::DAYS, '08:00-22:00' );
+		$this->sample = array();
+		foreach ( $list as $i => $one ) {
+			$this->sample[] = self::clean_data( array( 'address' => $one[1], 'phone' => '555-010' . ( $i + 1 ), 'hours' => $hours, 'closed' => 2 === $i, 'lat' => $one[2], 'lng' => $one[3] ) ) + array( 'id' => 0, 'name' => $one[0], 'categories' => array( $one[4] => $one[5] ), 'image' => $this->url . 'images/sample-' . ( $i + 1 ) . '.svg', 'about' => '', 'url' => '' );
+		}
+		$html = $this->shortcode();
+		wp_add_inline_script( 'sg-stores', 'sgStores.tile=' . wp_json_encode( $this->url . 'images/sample-map.svg' ) . ';', 'before' );
+		$this->sample = null;
+		return $html;
+	}
+
 	/** Directions link. */
 	public static function directions( $s ) {
 		$dest = null !== $s['lat'] && null !== $s['lng'] ? $s['lat'] . ',' . $s['lng'] : $s['address'];
@@ -229,6 +259,7 @@ class ShopGlut_Module_Store_Locator extends ShopGlut_Module {
 		$point .= $color ? ' data-color="' . esc_attr( $color ) . '"' : '';
 		$h     = '<li data-i="' . (int) $index . '" data-name="' . esc_attr( $s['name'] ) . '" data-cat="' . esc_attr( implode( ' ', array_keys( $s['categories'] ) ) ) . '"' . $point . ' tabindex="0">';
 		$h    .= $s['image'] && $this->opt( 'show_image', 1 ) ? '<img src="' . esc_url( $s['image'] ) . '" alt="" loading="lazy">' : '';
+		$h    .= '<div class="sg-store-text">';
 		$h    .= '<strong>' . ( $s['url'] ? '<a href="' . esc_url( $s['url'] ) . '">' . esc_html( $s['name'] ) . '</a>' : esc_html( $s['name'] ) ) . '</strong> <small class="sg-store-distance"></small>';
 		$open  = self::is_open( $s['hours'], current_datetime(), $s['holidays'] );
 		if ( $s['closed'] ) {
@@ -251,7 +282,7 @@ class ShopGlut_Module_Store_Locator extends ShopGlut_Module {
 			$h .= '</small></details>';
 		}
 		$h .= '<br><a class="sg-store-directions" href="' . esc_url( self::directions( $s ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'Get directions', 'shopglut' ) . '</a>';
-		return $h . '</li>';
+		return $h . '</div></li>';
 	}
 
 	/**
@@ -261,7 +292,7 @@ class ShopGlut_Module_Store_Locator extends ShopGlut_Module {
 	 * @return string
 	 */
 	public function shortcode( $atts = array() ) {
-		$atts   = shortcode_atts( array( 'category' => '', 'map' => $this->opt( 'show_map', 1 ) ? 1 : 0, 'height' => 420, 'unit' => $this->opt( 'unit', 'km' ), 'layout' => $this->opt( 'layout', 'side' ) ), $atts, 'shopglut_stores' );
+		$atts   = shortcode_atts( array( 'category' => '', 'map' => $this->opt( 'show_map', 1 ) ? 1 : 0, 'height' => max( 200, (int) $this->opt( 'map_height', 420 ) ), 'unit' => $this->opt( 'unit', 'km' ), 'layout' => $this->opt( 'layout', 'side' ) ), $atts, 'shopglut_stores' );
 		$stores = $this->stores( (string) $atts['category'] );
 		if ( ! $stores ) {
 			return '';
@@ -281,6 +312,7 @@ class ShopGlut_Module_Store_Locator extends ShopGlut_Module {
 				'close'    => __( 'Close', 'shopglut' ),
 				/* translators: %d: number of stores. */
 				'count'    => __( '%d stores', 'shopglut' ),
+				'one'      => __( '1 store', 'shopglut' ),
 				'notFound' => __( 'That place was not found.', 'shopglut' ),
 			)
 		);
@@ -295,9 +327,14 @@ class ShopGlut_Module_Store_Locator extends ShopGlut_Module {
 		foreach ( $stores as $s ) {
 			$cats += $s['categories'];
 		}
-		$layout = in_array( $atts['layout'], array( 'side', 'below', 'above' ), true ) ? $atts['layout'] : 'side';
+		$layout = in_array( $atts['layout'], array( 'side', 'left', 'below', 'above', 'overlay' ), true ) ? $atts['layout'] : 'side';
+		$height = max( 200, min( 900, (int) $atts['height'] ) );
+		$class  = 'sg-stores layout-' . ( $map || 'overlay' !== $layout ? $layout : 'side' );
+		foreach ( array( 'item' => array( 'item_style', 'cards' ), 'photo' => array( 'photo_place', 'right' ), 'bar' => array( 'bar_style', 'open' ), 'link' => array( 'link_style', 'text' ), 'tone' => array( 'map_tone', 'normal' ) ) as $name => $o ) {
+			$class .= ' ' . $name . '-' . sanitize_html_class( (string) $this->opt( $o[0], $o[1] ), $o[1] );
+		}
 		$pin    = sanitize_hex_color( (string) $this->opt( 'pin_color', '#d92d20' ) );
-		$h  = '<div class="sg-stores layout-' . $layout . '"' . ( $pin ? ' style="--sg-pin:' . $pin . '"' : '' ) . ' data-unit="' . ( 'mi' === $atts['unit'] ? 'mi' : 'km' ) . '"><h3>' . esc_html( $this->opt( 'heading', __( 'Find a store', 'shopglut' ) ) ) . '</h3><div class="sg-stores-bar">';
+		$h  = '<div ' . ShopGlut_Kit::box( 'store-locator', $class, ( $pin ? '--sg-pin:' . $pin . ';' : '' ) . '--sg-map-h:' . $height . 'px;' ) . ' data-unit="' . ( 'mi' === $atts['unit'] ? 'mi' : 'km' ) . '"><h3>' . esc_html( $this->opt( 'heading', __( 'Find a store', 'shopglut' ) ) ) . '</h3><div class="sg-stores-bar">';
 		$h .= '<input type="search" class="sg-stores-q" placeholder="' . esc_attr__( 'Search by area or name…', 'shopglut' ) . '" aria-label="' . esc_attr__( 'Search stores', 'shopglut' ) . '">';
 		if ( count( $cats ) > 1 ) {
 			asort( $cats );
@@ -330,7 +367,7 @@ class ShopGlut_Module_Store_Locator extends ShopGlut_Module {
 		}
 		$h .= '</ul>';
 		if ( $map ) {
-			$h .= '<div class="sg-stores-map" style="height:' . max( 200, min( 900, (int) $atts['height'] ) ) . 'px" role="region" aria-label="' . esc_attr__( 'Store map', 'shopglut' ) . '"></div>';
+			$h .= '<div class="sg-stores-map" style="height:' . $height . 'px" role="region" aria-label="' . esc_attr__( 'Store map', 'shopglut' ) . '"></div>';
 		}
 		return $h . '</div><p class="sg-stores-none" hidden>' . esc_html__( 'No store matches.', 'shopglut' ) . '</p></div>';
 	}

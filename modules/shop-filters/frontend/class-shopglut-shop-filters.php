@@ -9,7 +9,8 @@
  * the rest (sgf_cat, sgf_tag, sgf_stock, sgf_onsale) are applied to the main product query here.
  *
  * Saved shape: settings[shopg_filter_options_settings][shopglut-filter-settings-main-tab]
- * [shopg-filter-add-new][i][shopg-filter-accordion][shopg-filter-sub-tabbed][field].
+ * [shopg-filter-add-new][i][field]; layouts saved up to 2.8.0 have [i][shopg-filter-accordion][shopg-filter-sub-tabbed][field].
+ * The Customize screen shows it in sections of its own (ShopGlut_Filters_Fields).
  *
  * @package ShopGlut
  */
@@ -20,6 +21,10 @@ defined( 'ABSPATH' ) || exit;
  * ShopGlut_Shop_Filters class.
  */
 class ShopGlut_Shop_Filters {
+
+	/** Where a layout keeps the panel: settings[ BOX ][ TAB ]. */
+	const BOX = 'shopg_filter_options_settings';
+	const TAB = 'shopglut-filter-settings-main-tab';
 
 	/**
 	 * Module URL.
@@ -67,12 +72,13 @@ class ShopGlut_Shop_Filters {
 	 * ------------------------------------------------------------------- */
 
 	/**
-	 * The filter panel layout for this page.
+	 * The filter panel layout for this page. On a demo, the one being looked at.
 	 *
 	 * @return array|null
 	 */
 	private static function layout() {
-		return shopglut_get_active_layout( 'shop-filters' );
+		$preview = ShopGlut_Filters_Preview::layout();
+		return $preview ? $preview : shopglut_get_active_layout( 'shop-filters' );
 	}
 
 	/**
@@ -81,8 +87,8 @@ class ShopGlut_Shop_Filters {
 	 * @param array $layout Layout.
 	 * @return array
 	 */
-	private static function settings( $layout ) {
-		$s = isset( $layout['settings']['shopg_filter_options_settings']['shopglut-filter-settings-main-tab'] ) ? $layout['settings']['shopg_filter_options_settings']['shopglut-filter-settings-main-tab'] : array();
+	public static function settings( $layout ) {
+		$s = $layout['settings'][ self::BOX ][ self::TAB ] ?? array();
 		return is_array( $s ) ? $s : array();
 	}
 
@@ -106,7 +112,7 @@ class ShopGlut_Shop_Filters {
 	}
 
 	/**
-	 * Whether the panel shows on this page ("Show On Pages").
+	 * Whether the panel shows on this page ("Show on").
 	 *
 	 * @param array $layout Layout.
 	 * @return bool
@@ -115,8 +121,8 @@ class ShopGlut_Shop_Filters {
 		if ( ! function_exists( 'is_shop' ) || ! ( is_shop() || is_product_taxonomy() ) ) {
 			return false;
 		}
-		$pages = (array) ( self::settings( $layout )['filter-show-on-pages'] ?? array() );
-		return ! $pages || in_array( 'Woo Shop Page', $pages, true );
+		$where = (string) ( self::settings( $layout )['sgf-show-on'] ?? '' );
+		return '' === $where || ( 'shop' === $where ) === is_shop();
 	}
 
 	/* ---------------------------------------------------------------------
@@ -325,7 +331,7 @@ class ShopGlut_Shop_Filters {
 	 */
 	private static function position( $layout ) {
 		$position = (string) ( self::settings( $layout )['filter-position'] ?? 'top' );
-		if ( 9 === ShopGlut_Filters_Templates::number( $layout['template'] ?? '' ) ) {
+		if ( ShopGlut_Filters_Templates::is_drawer( ShopGlut_Filters_Templates::number( $layout['template'] ?? '' ) ) ) {
 			return 'top';
 		}
 		return in_array( $position, array( 'left', 'right' ), true ) ? $position : 'top';
@@ -341,6 +347,18 @@ class ShopGlut_Shop_Filters {
 		 */
 		$atts = (array) apply_filters( 'shopglut_filter_sidebar', array( 'class' => 'sgf-layout sgf-pos-' . self::position( $layout ), 'style' => '' ), self::settings( $layout ) );
 		return '<div class="' . esc_attr( $atts['class'] ) . '" style="' . esc_attr( $atts['style'] ) . '"><div class="sgf-side">' . $panel . '</div><div class="sgf-results">';
+	}
+
+	/**
+	 * A panel with a list of products, as the layout places them.
+	 *
+	 * @param array  $layout Layout.
+	 * @param string $list   Escaped HTML of the products.
+	 * @return string
+	 */
+	public function beside( $layout, $list ) {
+		$panel = $this->panel( $layout );
+		return $panel && 'top' !== self::position( $layout ) ? $this->sidebar_start( $layout, $panel ) . $list . '</div></div>' : $panel . $list;
 	}
 
 	/** Fewer products in a row beside a sidebar. */
@@ -364,8 +382,7 @@ class ShopGlut_Shop_Filters {
 		if ( ! $layout || ! self::shows_here( $layout ) ) {
 			return $html;
 		}
-		$panel = $this->panel( $layout );
-		return $panel && 'top' !== self::position( $layout ) ? $this->sidebar_start( $layout, $panel ) . $html . '</div></div>' : $panel . $html;
+		return $this->beside( $layout, $html );
 	}
 
 	/**
@@ -413,7 +430,7 @@ class ShopGlut_Shop_Filters {
 		} else {
 			$url = wc_get_page_permalink( 'shop' );
 		}
-		return is_wp_error( $url ) ? home_url( '/' ) : $url;
+		return add_query_arg( ShopGlut_Filters_Preview::args(), is_wp_error( $url ) ? home_url( '/' ) : $url );
 	}
 
 	/**
@@ -440,6 +457,7 @@ class ShopGlut_Shop_Filters {
 		$class    = 'shopglut-filters' . ( self::opt( 'drawer', 0 ) ? ' sgf-drawer' : '' ) . ShopGlut_Filters_Templates::form_class( $number );
 		$apply    = trim( (string) ( $settings['filter-apply-button-text'] ?? '' ) );
 		$reset    = trim( (string) ( $settings['filter-reset-button-text'] ?? '' ) );
+		$heading  = trim( (string) ( $settings['sgf-heading'] ?? '' ) );
 		ob_start();
 		if ( $css ) {
 			echo '<style>' . wp_strip_all_tags( $css ) . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- our own style sheet.
@@ -447,7 +465,7 @@ class ShopGlut_Shop_Filters {
 		?>
 		<form class="<?php echo esc_attr( (string) apply_filters( 'shopglut_filter_form_class', $class ) ); ?>" style="<?php echo esc_attr( self::style_vars( (array) ( $settings['sgf-style'] ?? array() ) ) ); ?>" method="get" action="<?php echo esc_url( self::base_url() ); ?>" data-layout="<?php echo esc_attr( $layout['id'] ); ?>">
 			<div class="sgf-head">
-				<button type="button" class="sgf-toggle" aria-expanded="true"><?php echo shopglut_icon( 'filter' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php esc_html_e( 'Filters', 'shopglut' ); ?></button>
+				<button type="button" class="sgf-toggle" aria-expanded="true"><?php echo shopglut_icon( 'filter' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php echo esc_html( $heading ? $heading : __( 'Filters', 'shopglut' ) ); ?></button>
 				<?php echo $this->active_chips(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped inside. ?>
 			</div>
 			<div class="sgf-groups">
@@ -481,10 +499,16 @@ class ShopGlut_Shop_Filters {
 			$color = self::color( $style[ $key ] ?? '' );
 			if ( $color ) {
 				$out .= '--sgf-' . $var . ':' . $color . ';';
+				if ( 'accent' === $key ) {
+					$out .= '--sgf-on:' . ShopGlut_Filters_Templates::text_on( $color ) . ';';
+				}
 			}
 		}
 		if ( isset( $style['radius'] ) && is_numeric( $style['radius'] ) ) {
 			$out .= '--sgf-radius:' . min( 60, absint( $style['radius'] ) ) . 'px;';
+		}
+		if ( ! empty( $style['size'] ) && is_numeric( $style['size'] ) ) {
+			$out .= 'font-size:' . min( 24, max( 10, absint( $style['size'] ) ) ) . 'px;';
 		}
 		return $out;
 	}
@@ -497,7 +521,7 @@ class ShopGlut_Shop_Filters {
 	private function active_chips() {
 		$chips = array();
 		$base  = remove_query_arg( 'paged' );
-		$taxonomies = array( 'sgf_cat' => 'product_cat', 'sgf_tag' => 'product_tag' );
+		$taxonomies = array( 'sgf_cat' => 'product_cat', 'sgf_tag' => 'product_tag', 'sgf_brand' => 'product_brand' );
 		foreach ( self::extra_taxonomies() as $name => $label ) {
 			$taxonomies[ 'sgf_tx_' . $name ] = $name;
 		}
@@ -594,6 +618,7 @@ class ShopGlut_Shop_Filters {
 		$accent = self::color( $item['filter-accent'] ?? '' );
 		if ( $accent ) {
 			$style .= '--sgf-accent:' . $accent . ';';
+			$style .= '--sgf-on:' . ShopGlut_Filters_Templates::text_on( $accent ) . ';';
 		}
 		$limit = absint( $item['filter-term-limit'] ?? 0 );
 		$id    = 'sgf-g-' . $i;
@@ -633,6 +658,38 @@ class ShopGlut_Shop_Filters {
 	}
 
 	/**
+	 * Where a filter of terms keeps its settings; empty for the other types.
+	 *
+	 * @param string $type Filter type.
+	 * @return array taxonomy, param (address), design, mode (all, include, exclude), include, exclude.
+	 */
+	public static function term_keys( $type ) {
+		$known = array( 'product-categories' => array( 'product_cat', 'sgf_cat', 'category' ), 'product-tags' => array( 'product_tag', 'sgf_tag', 'tag' ), 'product-brand' => array( 'product_brand', 'sgf_brand', 'product_brand' ) );
+		$look  = 'filter-term-appearance';
+		if ( isset( $known[ $type ] ) ) {
+			list( $taxonomy, $param, $name ) = $known[ $type ];
+		} elseif ( 0 === strpos( $type, 'tax-' ) ) {
+			$taxonomy = substr( $type, 4 );
+			$name     = $taxonomy;
+			$param    = 'sgf_tx_' . $taxonomy;
+			if ( ! isset( self::extra_taxonomies()[ $taxonomy ] ) ) {
+				return array();
+			}
+		} elseif ( taxonomy_is_product_attribute( $type ) ) {
+			$taxonomy = $type;
+			$name     = $type;
+			$param    = 'filter_' . wc_attribute_taxonomy_slug( $type );
+			$look     = 'filter-' . $type . '-appearance';
+		} else {
+			return array();
+		}
+		if ( ! taxonomy_exists( $taxonomy ) ) {
+			return array();
+		}
+		return array( 'taxonomy' => $taxonomy, 'param' => $param, 'design' => $look, 'mode' => 'filter-' . $name . '-exclude-include-button', 'include' => 'shopg-filter-include-' . $name, 'exclude' => 'shopg-filter-exclude-' . $name ); // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- A key of our own data, not a post query.
+	}
+
+	/**
 	 * Inside of a filter group.
 	 *
 	 * @param array  $item Filter settings.
@@ -640,20 +697,17 @@ class ShopGlut_Shop_Filters {
 	 * @return string
 	 */
 	private function group_body( $item, $type ) {
-		$count = ! empty( $item['show-count'] );
+		$keys = self::term_keys( $type );
+		if ( $keys ) {
+			return $this->terms_body( $item, $keys['taxonomy'], $keys['param'], (string) ( $item[ $keys['design'] ] ?? 'check-list' ), ! empty( $item['show-count'] ), (string) ( $item[ $keys['mode'] ] ?? 'all' ), (array) ( $item[ $keys['include'] ] ?? array() ), (array) ( $item[ $keys['exclude'] ] ?? array() ) );
+		}
 		switch ( $type ) {
-			case 'product-categories':
-				return $this->terms_body( $item, 'product_cat', 'sgf_cat', (string) ( $item['filter-term-appearance'] ?? 'check-list' ), $count, (string) ( $item['filter-category-exclude-include-button'] ?? 'all' ), (array) ( $item['shopg-filter-include-category'] ?? array() ), (array) ( $item['shopg-filter-exclude-category'] ?? array() ) );
-			case 'product-tags':
-				return $this->terms_body( $item, 'product_tag', 'sgf_tag', (string) ( $item['filter-term-appearance'] ?? 'check-list' ), $count, (string) ( $item['filter-tag-exclude-include-button'] ?? 'all' ), (array) ( $item['shopg-filter-include-tag'] ?? array() ), (array) ( $item['shopg-filter-exclude-tag'] ?? array() ) );
 			case 'product-price':
 				return $this->price_body( $item );
 			case 'product-rating':
 				return $this->rating_body( $item );
 			case 'product-stock':
 				return $this->stock_body( $item );
-			case 'product-brand':
-				return taxonomy_exists( 'product_brand' ) ? $this->terms_body( $item, 'product_brand', 'sgf_brand', (string) ( $item['filter-term-appearance'] ?? 'check-list' ), $count, 'all', array(), array() ) : '';
 			case 'product-search':
 				$hint = trim( (string) ( $item['filter-search-placeholder'] ?? '' ) );
 				$hint = $hint ? $hint : __( 'Search these products', 'shopglut' );
@@ -688,18 +742,7 @@ class ShopGlut_Shop_Filters {
 		 * @param array  $item Filter settings.
 		 * @param string $type Type.
 		 */
-		$other = (string) apply_filters( 'shopglut_filter_group_body', '', $item, $type );
-		if ( '' !== $other ) {
-			return $other;
-		}
-		if ( 0 === strpos( $type, 'tax-' ) && isset( self::extra_taxonomies()[ substr( $type, 4 ) ] ) ) {
-			return $this->terms_body( $item, substr( $type, 4 ), 'sgf_tx_' . substr( $type, 4 ), (string) ( $item['filter-term-appearance'] ?? 'check-list' ), $count, 'all', array(), array() );
-		}
-		if ( taxonomy_exists( $type ) && taxonomy_is_product_attribute( $type ) ) {
-			$mode = (string) ( $item[ 'filter-' . $type . '-exclude-include-button' ] ?? 'all' );
-			return $this->terms_body( $item, $type, 'filter_' . wc_attribute_taxonomy_slug( $type ), (string) ( $item[ 'filter-' . $type . '-appearance' ] ?? 'check-list' ), $count, $mode, (array) ( $item[ 'shopg-filter-include-' . $type ] ?? array() ), (array) ( $item[ 'shopg-filter-exclude-' . $type ] ?? array() ) );
-		}
-		return '';
+		return (string) apply_filters( 'shopglut_filter_group_body', '', $item, $type );
 	}
 
 	/**
@@ -940,8 +983,8 @@ class ShopGlut_Shop_Filters {
 	 * @return void
 	 */
 	public function enqueue() {
-		wp_register_style( 'shopglut-filters', $this->url . 'frontend/assets/filters.css', array(), SHOPGLUT_VERSION );
-		wp_register_script( 'shopglut-filters', $this->url . 'frontend/assets/filters.js', array(), SHOPGLUT_VERSION, true );
+		wp_register_style( 'shopglut-filters', $this->url . 'frontend/assets/filters.css', array(), SHOPGLUT_VERSION . '.' . filemtime( __DIR__ . '/assets/filters.css' ) );
+		wp_register_script( 'shopglut-filters', $this->url . 'frontend/assets/filters.js', array(), SHOPGLUT_VERSION . '.' . filemtime( __DIR__ . '/assets/filters.js' ), true );
 		wp_localize_script( 'shopglut-filters', 'shopglutFilters', array(
 			'ajax'      => (bool) self::opt( 'ajax', 1 ),
 			'scrollTop' => (bool) self::opt( 'scroll_top', 0 ),

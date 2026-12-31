@@ -4,6 +4,9 @@
  * Comments. Questions are comments of type "sg_question" on the product, so moderation, spam checks and
  * replies use WordPress's own tools.
  *
+ * The module has two tabs. Templates: a look for the questions, and in its Customize screen every option of how they
+ * show and work. Settings: the way to the questions and FAQs, spam protection and the AI key.
+ *
  * @package ShopGlut
  */
 
@@ -28,16 +31,78 @@ class ShopGlut_Module_Product_Qa extends ShopGlut_Module {
 			'description'  => __( 'Customers ask questions on the product page and you answer them; answers help the next buyers.', 'shopglut' ),
 			'icon'         => 'faPenToSquare',
 			'category'     => 'product',
-			'post_type'   => self::FAQ,
-			'items_label' => __( 'FAQs', 'shopglut' ),
 			'order'        => 78,
+			'layouts'       => true,
+			'single_design' => true,
+			'template_url'  => true,
+			'wide_cards'    => true,
+			'layout_label'  => __( 'Q&A template', 'shopglut' ),
+			'layouts_label' => __( 'Q&A templates', 'shopglut' ),
 			'features'     => array(
 				__( 'Customer questions and answers, in a tab or elsewhere on the product page', 'shopglut' ),
+				__( '15 ready templates, with a live demo of your product page while you edit', 'shopglut' ),
 				__( 'FAQ library for all, chosen or single products, with categories and starter sets', 'shopglut' ),
 				__( 'Search, votes, buyer mark, styles, blocks, Elementor widgets and shortcodes', 'shopglut' ),
 				__( 'Moderation, CAPTCHA, consent box; editable emails; AI FAQ writing; CSV import and export', 'shopglut' ),
 			),
+			'pro_features' => array(
+				__( '20 more templates: messenger, timeline, sticky notes, glass, neon, notebook and others', 'shopglut' ),
+				__( 'A different template for chosen products, categories or tags', 'shopglut' ),
+				__( 'Answers by past buyers, best answer, FAQ columns, branded emails, reports and AI drafts', 'shopglut' ),
+			),
 		);
+	}
+
+	/** The templates. The Preview button shows each one with sample questions; a Pro one without Pro its picture. */
+	public function templates() {
+		$this->load_templates();
+		$out = array();
+		foreach ( ShopGlut_Product_Qa_Templates::defs() as $n => $def ) {
+			$out[ 'template' . $n ] = array(
+				'title'       => $def[0],
+				'description' => $def[1],
+				'image'       => $this->url . 'images/templates/template' . $n . '.webp?v=1',
+				'pro'         => $n > ShopGlut_Product_Qa_Templates::FREE,
+				'preview'     => $def[4] ? ShopGlut_Product_Qa_Preview::url( 'template' . $n ) : '',
+			);
+		}
+		return $out;
+	}
+
+	private function load_templates() {
+		foreach ( array( 'view', 'templates', 'fields', 'preview' ) as $file ) {
+			require_once $this->dir . 'includes/class-' . $file . '.php';
+		}
+	}
+
+	/** The Customize screen. */
+	public function layout_sections( $template, $layout ) {
+		$this->load_templates();
+		return ShopGlut_Product_Qa_Fields::sections( $layout );
+	}
+
+	/** Free: one template for all products. Pro adds products, categories and tags. */
+	public function display_fields() {
+		$free = array(
+			array(
+				'type'    => 'notice',
+				'style'   => 'info',
+				'content' => esc_html__( 'This template is used for the questions of all products. Applying another template replaces it. ShopGlut Pro can use different templates for chosen products, categories or tags.', 'shopglut' ),
+			),
+		);
+		/**
+		 * "Where to show" fields of a Product Q&A template.
+		 *
+		 * @param array $fields Fields.
+		 */
+		return (array) apply_filters( 'shopglut_product_qa_display_fields', $free );
+	}
+
+	/** Whether a template applies to a product. Without Pro only "all products" does. */
+	public function layout_matches( $layout, $context ) {
+		$rules   = isset( $layout['settings']['display'] ) ? (array) $layout['settings']['display'] : array();
+		$matches = 'all' === ( $rules['apply_to'] ?? 'all' ) && empty( $rules['exclude'] );
+		return (bool) apply_filters( 'shopglut_product_qa_layout_matches', $matches, $layout, $context );
 	}
 
 	public function settings_sections() {
@@ -47,6 +112,7 @@ class ShopGlut_Module_Product_Qa extends ShopGlut_Module {
 	/** @var ShopGlut_Product_Qa_View */
 	public $view;
 
+	/** A setting: of the template in use, or of the store (ShopGlut_Product_Qa_Templates::setting()). */
 	public function setting( $key, $default = '' ) {
 		return shopglut_get_module_setting( 'product-qa', $key, $default );
 	}
@@ -66,6 +132,9 @@ class ShopGlut_Module_Product_Qa extends ShopGlut_Module {
 
 	public function boot() {
 		require_once SHOPGLUT_PATH . 'includes/class-shopglut-product-rules.php';
+		$this->load_templates();
+		ShopGlut_Product_Qa_Templates::init();
+		new ShopGlut_Product_Qa_Preview( $this );
 		add_action( 'init', array( $this, 'register_faq' ) );
 		add_filter( 'comments_open', array( $this, 'faq_comments_open' ), 20, 2 );
 		add_action( 'wp_ajax_sg_qa_preview', array( $this, 'ajax_preview' ) );
@@ -192,6 +261,10 @@ class ShopGlut_Module_Product_Qa extends ShopGlut_Module {
 	 */
 	public function faq_items( $product_id ) {
 		$items = array();
+		$mine  = ShopGlut_Product_Qa_Preview::wants_samples( array() ) ? $this->has_entries( $product_id ) : true;
+		if ( ShopGlut_Product_Qa_Preview::wants_samples( $mine ) ) {
+			return ShopGlut_Product_Qa_Preview::sample_faqs();
+		}
 		foreach ( $this->faqs( $product_id ) as $post ) {
 			$items[] = $this->view()->item( $post, $product_id );
 		}
@@ -207,6 +280,16 @@ class ShopGlut_Module_Product_Qa extends ShopGlut_Module {
 		 * @param int   $product_id Product.
 		 */
 		return apply_filters( 'shopglut_qa_faq_items', $items, $product_id );
+	}
+
+	/** Version of the style sheet: a changed file is loaded again. */
+	public function css_version() {
+		return SHOPGLUT_VERSION . '.' . filemtime( $this->dir . 'assets/qa.css' );
+	}
+
+	/** Whether a product has a question or a FAQ of its own to show. */
+	private function has_entries( $product_id ) {
+		return $product_id && ( $this->faqs( $product_id ) || array_filter( (array) get_post_meta( $product_id, '_sg_own_faqs', true ) ) || get_comments( array( 'post_id' => $product_id, 'type' => self::TYPE, 'parent' => 0, 'status' => 'approve', 'count' => true ) ) );
 	}
 
 	/** Count how often a FAQ was opened. */
@@ -244,7 +327,7 @@ class ShopGlut_Module_Product_Qa extends ShopGlut_Module {
 		$title = (string) $this->opt( 'tab_title', __( 'Questions & Answers', 'shopglut' ) );
 		global $product;
 		if ( $product && $this->opt( 'tab_count', 1 ) ) {
-			$count = (int) get_comments( array( 'post_id' => $product->get_id(), 'type' => self::TYPE, 'parent' => 0, 'status' => 'approve', 'count' => true ) );
+			$count = ShopGlut_Product_Qa_Preview::layout() ? count( $this->questions( $product->get_id() ) ) : (int) get_comments( array( 'post_id' => $product->get_id(), 'type' => self::TYPE, 'parent' => 0, 'status' => 'approve', 'count' => true ) );
 			if ( $count ) {
 				$title .= ' (' . $count . ')';
 			}
@@ -305,7 +388,12 @@ class ShopGlut_Module_Product_Qa extends ShopGlut_Module {
 	 */
 	public function questions( $product_id ) {
 		$out = array();
-		$qs  = get_comments( array( 'post_id' => $product_id, 'type' => self::TYPE, 'parent' => 0, 'status' => 'approve', 'orderby' => 'comment_date_gmt', 'order' => 'DESC' ) );
+		$qs  = array();
+		if ( ShopGlut_Product_Qa_Preview::layout() && ShopGlut_Product_Qa_Preview::wants_samples( $this->has_entries( $product_id ) ) ) {
+			$out = ShopGlut_Product_Qa_Preview::sample_questions();
+		} else {
+			$qs = get_comments( array( 'post_id' => $product_id, 'type' => self::TYPE, 'parent' => 0, 'status' => 'approve', 'orderby' => 'comment_date_gmt', 'order' => 'DESC' ) );
+		}
 		foreach ( $qs as $q ) {
 			$answers = get_comments( array( 'post_id' => $product_id, 'parent' => $q->comment_ID, 'status' => 'approve', 'orderby' => 'comment_date_gmt', 'order' => 'ASC' ) );
 			usort(
@@ -493,23 +581,23 @@ class ShopGlut_Module_Product_Qa extends ShopGlut_Module {
 	/** One question with its answers. */
 	public function question_html( $row, $with_form = true ) {
 		$q = $row['q'];
-		echo '<div class="sg-qa-item is-question" id="sg-q-' . (int) $q->comment_ID . '"><p class="sg-qa-q"><strong>' . esc_html__( 'Q:', 'shopglut' ) . '</strong> ' . esc_html( $q->comment_content ) . ' <small>— ' . esc_html( $q->comment_author ) . ', ' . esc_html( get_comment_date( '', $q ) ) . '</small>';
+		echo '<div class="sg-qa-item is-question" id="sg-q-' . (int) $q->comment_ID . '"><p class="sg-qa-q"><strong class="sg-qa-mark">' . esc_html__( 'Q:', 'shopglut' ) . '</strong> <span class="sg-qa-body"><span class="sg-qa-text">' . esc_html( $q->comment_content ) . '</span> <small>— ' . esc_html( $q->comment_author ) . ', ' . esc_html( get_comment_date( '', $q ) ) . '</small>';
 		if ( $this->opt( 'question_votes', 1 ) ) {
 			echo ' <button type="button" class="sg-qa-vote" data-kind="question" data-id="' . (int) $q->comment_ID . '">' . esc_html__( 'I have this question too', 'shopglut' ) . ' <span>' . (int) get_comment_meta( $q->comment_ID, '_sg_helpful', true ) . '</span></button>';
 			if ( $this->opt( 'question_down', 0 ) ) {
 				echo ' <button type="button" class="sg-qa-vote" data-kind="down" data-id="' . (int) $q->comment_ID . '">' . esc_html__( 'Not useful', 'shopglut' ) . ' <span>' . (int) get_comment_meta( $q->comment_ID, '_sg_down', true ) . '</span></button>';
 			}
 		}
-		echo '</p>';
+		echo '</span></p>';
 		if ( ! $row['a'] && '' !== (string) $this->opt( 'awaiting_text', '' ) ) {
 			echo '<p class="sg-qa-a sg-qa-awaiting"><em>' . esc_html( $this->opt( 'awaiting_text', '' ) ) . '</em></p>';
 		}
 		foreach ( $row['a'] as $a ) {
-			echo '<div class="sg-qa-a"><strong>' . esc_html__( 'A:', 'shopglut' ) . '</strong> ' . wp_kses_post( wpautop( $a->comment_content ) ) . ' ' . wp_kses_post( $this->answer_mark( $a ) );
+			echo '<div class="sg-qa-a"><strong class="sg-qa-mark">' . esc_html__( 'A:', 'shopglut' ) . '</strong> <div class="sg-qa-body">' . wp_kses_post( wpautop( $a->comment_content ) ) . ' ' . wp_kses_post( $this->answer_mark( $a ) );
 			if ( $this->opt( 'votes', 1 ) ) {
 				echo ' <button type="button" class="sg-qa-vote" data-kind="answer" data-id="' . (int) $a->comment_ID . '">' . esc_html__( 'Helpful', 'shopglut' ) . ' <span>' . (int) get_comment_meta( $a->comment_ID, '_sg_helpful', true ) . '</span></button>';
 			}
-			echo '</div>';
+			echo '</div></div>';
 		}
 		if ( $with_form ) {
 			$this->answer_form( $q );
@@ -632,7 +720,7 @@ class ShopGlut_Module_Product_Qa extends ShopGlut_Module {
 	}
 
 	public function enqueue() {
-		wp_enqueue_style( 'sg-qa', $this->url . 'assets/qa.css', array(), SHOPGLUT_VERSION );
+		wp_enqueue_style( 'sg-qa', $this->url . 'assets/qa.css', array(), $this->css_version() );
 		wp_enqueue_script( 'sg-qa', $this->url . 'assets/qa.js', array(), SHOPGLUT_VERSION, true );
 		wp_localize_script( 'sg-qa', 'sgQa', array( 'ajax' => admin_url( 'admin-ajax.php' ), 'page' => is_singular() ? (int) get_queried_object_id() : 0 ) );
 		static $css = false;
@@ -640,7 +728,7 @@ class ShopGlut_Module_Product_Qa extends ShopGlut_Module {
 			$css  = true;
 			$more = trim( wp_strip_all_tags( wp_specialchars_decode( (string) $this->opt( 'custom_css', '' ), ENT_QUOTES ) ) );
 			$wide = (int) $this->opt( 'width', 0 );
-			$more = ( $wide > 0 ? '.sg-qa{max-width:' . $wide . 'px}' : '' ) . $more;
+			$more = ( $wide > 0 ? '.sg-qa{max-width:' . $wide . 'px}' : '' ) . ShopGlut_Product_Qa_Templates::css() . $more;
 			if ( $more ) {
 				wp_add_inline_style( 'sg-qa', $more );
 			}

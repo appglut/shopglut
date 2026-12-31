@@ -1787,3 +1787,48 @@
 .shopglut-mini-cart-sidebar .shopglut-checkout-button { display: block; text-align: center; }
 /* Keep toasts clear of the open drawer header */
 body:has(.shopglut-mini-cart-sidebar.active) .shopglut-toast-container.top-right { top: 96px; }
+
+/* ===================================
+   Styles of the products and the heading, and the template's box
+   =================================== */
+.shopglut-mini-cart-sidebar.item-lines .shopglut-cart-item{border-width:0 0 1px;border-radius:0;padding:16px 0;margin:0;background:none;box-shadow:none;transform:none}
+.shopglut-mini-cart-sidebar.item-compact .shopglut-cart-item{border-width:0 0 1px;border-radius:0;padding:10px 0;margin:0;gap:12px;background:none;box-shadow:none;transform:none}
+.shopglut-mini-cart-sidebar.item-compact .shopglut-cart-item-details{gap:2px}
+.shopglut-mini-cart-sidebar.item-compact .shopglut-cart-item-price{font-size:14px;margin:0}
+.shopglut-mini-cart-sidebar.item-compact .shopglut-quantity-btn,.shopglut-mini-cart-sidebar.item-compact .shopglut-quantity-input{height:26px}
+.shopglut-mini-cart-sidebar.item-compact .shopglut-quantity-btn{width:26px}
+.shopglut-mini-cart-sidebar.item-tint .shopglut-cart-item{border:0;box-shadow:none;transform:none;background:var(--k-soft,rgba(128,128,128,.1))}
+.shopglut-mini-cart-sidebar:is(.header-plain,.header-center) .shopglut-cart-header{background:none!important;color:inherit!important;border-bottom:1px solid var(--k-line,var(--sg-border-color,#e0e0e0))}
+.shopglut-mini-cart-sidebar:is(.header-plain,.header-center) .shopglut-cart-header h3::before{display:none}
+.shopglut-mini-cart-sidebar:is(.header-plain,.header-center) :is(.shopglut-cart-count,.shopglut-cart-close){background:rgba(128,128,128,.16)}
+.shopglut-mini-cart-sidebar.header-center .shopglut-cart-header h3{flex:1;justify-content:center;padding-left:36px}
+.shopglut-mini-cart-sidebar.layout-floating{height:auto;top:16px;bottom:16px;border-radius:16px;overflow:hidden}
+.shopglut-mini-cart-sidebar.layout-floating.position-right{right:16px}
+.shopglut-mini-cart-sidebar.layout-floating.position-left{left:16px}
+@media (max-width:768px){.shopglut-mini-cart-sidebar.layout-floating{top:8px;bottom:8px;width:auto!important;max-width:none}.shopglut-mini-cart-sidebar.layout-floating.position-right{right:8px;left:8px}.shopglut-mini-cart-sidebar.layout-floating.position-left{left:8px;right:8px}}
+.shopglut-mini-cart-sidebar.sgk.sgk{position:fixed;padding:0;font-size:var(--k-text,16px)}
+.shopglut-mini-cart-sidebar.sgk:not(.layout-popup):not(.layout-floating){border-radius:0}
+.shopglut-mini-cart-sidebar.sgk.position-right:not(.layout-popup):not(.layout-floating){border-width:0 0 0 var(--k-border,0)}
+.shopglut-mini-cart-sidebar.sgk.position-left:not(.layout-popup):not(.layout-floating){border-width:0 var(--k-border,0) 0 0}
+.shopglut-mini-cart-sidebar.sgk-stripe.position-right:not(.layout-popup):not(.layout-floating){border-left:6px solid var(--k-accent)}
+.shopglut-mini-cart-sidebar.sgk-topbar.sgk-topbar.sgk-topbar.sgk-topbar{border-top:6px solid var(--k-accent)}
+.shopglut-mini-cart-sidebar.sgk .shopglut-cart-footer{background:none;border-color:var(--k-line)}
+.shopglut-mini-cart-sidebar.sgk .shopglut-cart-items{background:none}
+.shopglut-mini-cart-sidebar.sgk .shopglut-cart-item{border-radius:min(var(--k-radius,8px),18px)}
+.shopglut-mini-cart-sidebar.sgk:is(.item-lines,.item-compact) .shopglut-cart-item{border-radius:0}
+.shopglut-mini-cart-sidebar.sgk.item-cards .shopglut-cart-item,.shopglut-mini-cart-sidebar.sgk:not(.item-lines):not(.item-compact) .shopglut-cart-item{background:var(--k-soft)}
+.shopglut-mini-cart-sidebar.sgk.sgk .shopglut-cart-header h3{font-size:var(--k-heading,20px);font-family:var(--k-font,inherit);margin:0}
+.shopglut-mini-cart-sidebar.sgk.sgk .shopglut-cart-item-name{font-size:15px;margin:0}
+.shopglut-mini-cart-sidebar.sgk :is(.shopglut-cart-button-primary,.shopglut-checkout-button,.shopglut-cart-button-secondary,.shopglut-continue-shopping,.shopglut-empty-cart-button,.shopglut-cart-share-button,.shopglut-apply-coupon-btn){border-radius:min(var(--k-radius,8px),24px);box-shadow:none}
+.shopglut-mini-cart-sidebar.sgk .shopglut-quantity-controls{border:1px solid var(--k-line);border-radius:min(var(--k-radius,8px),12px);background:none;box-shadow:none}
+.shopglut-mini-cart-sidebar.sgk .shopglut-quantity-input{border:0;border-radius:0;background:none}
+.shopglut-mini-cart-sidebar.sgk :is(.shopglut-coupon-section,.shopglut-cart-subtotal,.shopglut-order-summary){background:var(--k-soft);border:1px solid var(--k-line);border-radius:min(var(--k-radius,8px),14px)}
+.shopglut-mini-cart-sidebar.sgk :is(.shopglut-coupon-toggle,.shopglut-coupon-toggle-label,.shopglut-order-summary-title,.shopglut-order-summary-header){background:none;color:inherit}
+.shopglut-mini-cart-sidebar.sgk .shopglut-apply-coupon-btn{background:var(--k-accent);color:var(--k-on)}
+.shopglut-mini-cart-sidebar.sgk .shopglut-cart-item-remove{background:none}
+.shopglut-mini-cart-sidebar.sgk .shopglut-empty-cart-button{border-color:var(--k-line);color:inherit}
+.shopglut-mini-cart-sidebar.sgk :is(.shopglut-cart-savings,.shopglut-cart-savings-label,.shopglut-cart-savings-amount,.shopglut-cart-discount,.shopglut-cart-discount-label,.shopglut-cart-discount-amount){color:inherit}
+.shopglut-mini-cart-sidebar.sgk-fold::before{left:auto;right:-1px;z-index:3}
+.shopglut-mini-cart-sidebar.layout-popup .shopglut-cart-items{flex:1 1 auto;min-height:min(240px,34vh)}
+.shopglut-mini-cart-sidebar.sgk{scrollbar-color:color-mix(in srgb,var(--k-ink) 35%,transparent) transparent}
+.shopglut-mini-cart-sidebar.sgk :is(.shopglut-cart-footer,.shopglut-mini-cart-footer){scrollbar-width:thin;scrollbar-color:inherit}

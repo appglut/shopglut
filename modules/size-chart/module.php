@@ -1,12 +1,16 @@
 <?php
 /**
- * Size Chart: any number of size tables (the module's Size charts list), assigned by product, category, tag, brand or
- * attribute, shown as a popup, a product tab or a table on the page.
+ * Size Chart: any number of size tables, assigned by product, category, tag, brand or attribute, shown as a popup, a
+ * product tab or a table on the page. The charts (ShopGlut_Size_Chart_List, one list for the store) and every option
+ * of the look and place (ShopGlut_Size_Chart_Templates) are edited in the Customize screen of a template.
  *
  * @package ShopGlut
  */
 
 defined( 'ABSPATH' ) || exit;
+
+require_once __DIR__ . '/includes/class-list.php';
+require_once __DIR__ . '/includes/class-templates.php';
 
 /**
  * ShopGlut_Module_Size_Chart class.
@@ -15,6 +19,9 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 
 	const POST_TYPE = 'sg_size_chart';
 	const META      = '_sg_size_chart_data';
+
+	/** @var ShopGlut_Size_Chart_Templates|null */
+	private $look = null;
 
 	public function id() {
 		return 'size-chart';
@@ -26,19 +33,69 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 			'description'  => __( 'A size chart link on product pages that opens a size table, per store, category or product.', 'shopglut' ),
 			'icon'         => 'faShirt',
 			'category'     => 'product',
-			'post_type'   => self::POST_TYPE,
-			'items_label' => __( 'Size charts', 'shopglut' ),
 			'order'        => 74,
+			'layouts'       => true,
+			'single_design' => true,
+			'layout_label'  => __( 'Size chart template', 'shopglut' ),
+			'layouts_label' => __( 'Size chart templates', 'shopglut' ),
 			'features'     => array(
 				__( 'Unlimited charts with a table editor, ready charts and CSV import / export', 'shopglut' ),
 				__( 'Assign by product, category, tag, brand, attribute or shipping class', 'shopglut' ),
 				__( 'Popup, product tab or table on the page, with a cm / inch switch', 'shopglut' ),
+				__( '15 templates, with a live demo while you edit the charts and the look', 'shopglut' ),
+			),
+			'pro_features' => array(
+				__( '20 more templates: side drawer, size picker, measure bars, heat map, hang tag, blueprint and others', 'shopglut' ),
+				__( 'Size finder, a chart per variation, charts by user role or country', 'shopglut' ),
+				__( 'Combined and exclude rules, popup size and colors, your own place on the page', 'shopglut' ),
 			),
 		);
 	}
 
+	/** Settings: what belongs to the store. */
 	public function settings_sections() {
 		return $this->schema( $this->dir . 'settings/options.php', 'options' );
+	}
+
+	/** Options of a template. They are changed with Customize. */
+	public function design_sections() {
+		return $this->schema( $this->dir . 'settings/design.php', 'options' );
+	}
+
+	/**
+	 * Templates: 1-15 free, 16-35 Pro. Each has a picture of its sample page; Preview opens the page itself.
+	 *
+	 * @return array
+	 */
+	public function templates() {
+		$out = array();
+		foreach ( ShopGlut_Size_Chart_Templates::names() as $n => $name ) {
+			$id         = 'template' . $n;
+			$out[ $id ] = array(
+				'title'       => $name[0],
+				'description' => $name[1],
+				'image'       => $this->url . 'images/previews/' . $id . '.jpg?v=2',
+				'pro'         => $n > ShopGlut_Size_Chart_Templates::FREE,
+			);
+			if ( ShopGlut_Size_Chart_Templates::available( $id ) ) {
+				$out[ $id ]['preview'] = ShopGlut_Size_Chart_Templates::page_url( $id );
+			}
+		}
+		return $out;
+	}
+
+	/** Customize: the size charts and every option of the template. */
+	public function layout_sections( $template, $layout ) {
+		return $this->look ? $this->look->editor( $template ) : array();
+	}
+
+	/**
+	 * Templates and options (null while the module is off).
+	 *
+	 * @return ShopGlut_Size_Chart_Templates|null
+	 */
+	public function look() {
+		return $this->look;
 	}
 
 	private function opt( $key, $default = '' ) {
@@ -47,8 +104,9 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 
 	public function boot() {
 		require_once SHOPGLUT_PATH . 'includes/class-shopglut-product-rules.php';
+		$this->look = new ShopGlut_Size_Chart_Templates( $this );
+		ShopGlut_Size_Chart_List::init();
 		add_action( 'init', array( $this, 'register_type' ) );
-		add_filter( 'rest_pre_dispatch', array( $this, 'guard_rest' ), 10, 3 );
 		add_shortcode( 'shopglut_size_chart', array( $this, 'shortcode' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'register_assets' ) );
 		// The popup's product arrives later, so its pages need these files too.
@@ -61,8 +119,6 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 		if ( is_admin() ) {
 			require_once $this->dir . 'includes/class-admin.php';
 			new ShopGlut_Size_Chart_Admin( $this );
-			require_once $this->dir . 'includes/class-wizard.php';
-			new ShopGlut_Size_Chart_Wizard( $this );
 		}
 		add_action( 'wp', array( $this, 'place' ) );
 		add_action( 'save_post_' . self::POST_TYPE, array( __CLASS__, 'flush_cache' ) );
@@ -73,28 +129,10 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 		add_filter( 'woocommerce_product_tabs', array( $this, 'product_tabs' ), 25 );
 	}
 
-	/** Size charts are their own post type, listed under Products. */
+	/** Size charts are their own post type, without admin screens: they are edited in the Customize screen. */
 	public function register_type() {
-		ShopGlut_Product_Rules::register_type( self::POST_TYPE, __( 'Size Charts', 'shopglut' ), __( 'Size Chart', 'shopglut' ), array( 'title', 'editor', 'thumbnail', 'page-attributes' ), array( 'show_in_rest' => true ) );
+		ShopGlut_Product_Rules::register_type( self::POST_TYPE, __( 'Size Charts', 'shopglut' ), __( 'Size Chart', 'shopglut' ), array( 'title', 'editor', 'thumbnail', 'page-attributes' ), array( 'show_ui' => false ) );
 		add_shortcode( 'shopglut_size_table', '__return_empty_string' );
-	}
-
-	/**
-	 * The REST routes exist for the block editor only: visitors see charts on products, where visibility rules apply.
-	 *
-	 * @param mixed           $result  Result so far.
-	 * @param WP_REST_Server  $server  Server.
-	 * @param WP_REST_Request $request Request.
-	 * @return mixed
-	 */
-	public function guard_rest( $result, $server, $request ) {
-		if ( preg_match( '#^/wp/v2/' . self::POST_TYPE . '(/|$)#', $request->get_route() ) ) {
-			$type = get_post_type_object( self::POST_TYPE );
-			if ( ! $type || ! current_user_can( $type->cap->edit_posts ) ) {
-				return new WP_Error( 'rest_forbidden', __( 'You cannot read size charts here.', 'shopglut' ), array( 'status' => rest_authorization_required_code() ) );
-			}
-		}
-		return $result;
 	}
 
 	/**
@@ -143,7 +181,7 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 
 	/** Published charts, in their set order. */
 	public function published_charts() {
-		return ShopGlut_Product_Rules::published( self::POST_TYPE );
+		return ShopGlut_Size_Chart_List::shown();
 	}
 
 	/**
@@ -157,7 +195,7 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 	}
 
 	/**
-	 * Chart data and editor content as a chart ready to draw (also used by the editor's preview).
+	 * Chart data and editor content as a chart ready to draw.
 	 *
 	 * @param array  $data    Cleaned data.
 	 * @param string $content Editor content.
@@ -177,7 +215,8 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 			'note'  => $data['note'],
 			'intro' => ShopGlut_Product_Rules::html( $parts[0] ),
 			'outro' => ShopGlut_Product_Rules::html( $parts[1] ?? '' ),
-			'image' => get_the_post_thumbnail( $id, 'large' ),
+			// Not get_the_post_thumbnail(): a chart that is not saved yet has no post.
+			'image' => wp_get_attachment_image( (int) get_post_meta( $id, '_thumbnail_id', true ), 'large' ),
 			'how'   => ShopGlut_Product_Rules::html( str_replace( '[shopglut_size_chart', '[[shopglut_size_chart', $data['how'] ) ),
 		) + array_intersect_key( $data, array_flip( array( 'show_as', 'style', 'head_bg', 'head_color', 'label', 'icon', 'image_pos' ) ) );
 	}
@@ -227,7 +266,7 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 		if ( ! $found ) {
 			$quick  = trim( (string) $this->opt( 'chart' ) );
 			// A page design changes the setting while it draws; the saved value does not change.
-			$design = '' !== $quick && $quick !== trim( (string) appglut_get_option( ShopGlut_Panels::module_option( 'size-chart' ), 'chart' ) );
+			$design = '' !== $quick && $quick !== trim( (string) $this->look->values()['chart'] );
 			if ( $design ) {
 				return $plain( self::text_rows( $quick ), trim( (string) $this->opt( 'note' ) ) );
 			}
@@ -242,6 +281,10 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 				if ( ! $cats || has_term( $cats, 'product_cat', $product->get_id() ) ) {
 					$found = $plain( self::text_rows( '' !== $quick ? $quick : $this->quick_default() ), trim( (string) $this->opt( 'note' ) ) );
 				}
+			}
+			// Someone previewing a template sees a chart on every product.
+			if ( ! $found && $this->look->previewing() ) {
+				$found = array( $this->sample_chart() );
 			}
 		}
 		if ( count( $found ) > 1 && ! $this->opt( 'several', true ) ) {
@@ -269,7 +312,8 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 	 * @return int[]
 	 */
 	private function matching_ids( $charts, $product_id ) {
-		$hours = absint( $this->opt( 'cache_hours', 0 ) );
+		// The unsaved charts of the live demo must not be remembered.
+		$hours = $this->look->previewing() ? 0 : absint( $this->opt( 'cache_hours', 0 ) );
 		$key   = 'sgsc_' . md5( get_option( 'shopglut_size_chart_version', '' ) . ':' . $product_id );
 		if ( $hours ) {
 			$cached = get_transient( $key );
@@ -427,7 +471,7 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 		 */
 		$tabs  = (bool) apply_filters( 'shopglut_size_chart_table_tabs', false );
 		$hours = absint( $this->opt( 'cache_hours', 0 ) );
-		$key   = 'sgsc_t_' . md5( wp_json_encode( array( get_option( 'shopglut_size_chart_version', '' ), SHOPGLUT_VERSION, $rows, $unit, $style, $header, $tabs, get_option( ShopGlut_Panels::module_option( 'size-chart' ) ) ) ) );
+		$key   = 'sgsc_t_' . md5( wp_json_encode( array( get_option( 'shopglut_size_chart_version', '' ), SHOPGLUT_VERSION, $rows, $unit, $style, $header, $tabs, $this->look->template(), $this->look->values() ) ) );
 		if ( $hours ) {
 			$cached = get_transient( $key );
 			if ( is_string( $cached ) ) {
@@ -472,6 +516,7 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 		if ( count( array_unique( $systems ) ) < 2 || ! $this->opt( 'system_switch', true ) ) {
 			$systems = array();
 		}
+		$sizes = self::shares( $head, $rows, $keep );
 		$mark = static function ( $i ) use ( $systems ) {
 			return isset( $systems[ $i ] ) ? ' data-sgsc-system="' . esc_attr( $systems[ $i ] ) . '"' : '';
 		};
@@ -510,11 +555,57 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 			foreach ( array_values( $row ) as $i => $cell ) {
 				$data  = $unit && ! in_array( $i, $keep, true ) ? ' data-sgsc-value="' . esc_attr( $cell ) . '"' : '';
 				$tag   = ! $i && 'top' !== $header ? 'th' : 'td';
-				$html .= '<' . $tag . ( 'th' === $tag ? ' scope="row"' : '' ) . $data . $mark( $i ) . $hide( $i ) . '>' . esc_html( $cell ) . '</' . $tag . '>';
+				// Templates that draw sizes as cards or bars use the column's title and the size of the number.
+				$data .= ' data-label="' . esc_attr( $head[ $i ] ?? '' ) . '"';
+				$data .= isset( $sizes[ $i ] ) ? self::share( $cell, $sizes[ $i ] ) : '';
+				$html .= '<' . $tag . ( 'th' === $tag ? ' scope="row"' : '' ) . $data . $mark( $i ) . $hide( $i ) . '>' . ( $i ? esc_html( $cell ) : '<span class="sg-size-name">' . esc_html( $cell ) . '</span>' ) . '</' . $tag . '>';
 			}
 			$html .= '</tr>';
 		}
-		return $html . '</tbody></table></div>';
+		$html .= '</tbody></table></div>';
+		/**
+		 * HTML of one table.
+		 *
+		 * @param string $html     HTML.
+		 * @param array  $rows     Rows under the header.
+		 * @param string $template Template used now.
+		 */
+		return (string) apply_filters( 'shopglut_size_chart_table_html', $html, $rows, $this->look->template() );
+	}
+
+	/** The number a cell stands for: the middle of a range such as 34-36. Null without a number. */
+	private static function number( $cell ) {
+		return preg_match_all( '/\d+(?:[.,]\d+)?/', (string) $cell, $m ) ? array_sum( array_map( static function ( $n ) {
+			return (float) str_replace( ',', '.', $n );
+		}, $m[0] ) ) / count( $m[0] ) : null;
+	}
+
+	/** Smallest and largest number of each measurement column: column => array( min, max ). */
+	private static function shares( $head, $rows, $keep ) {
+		$out = array();
+		foreach ( array_keys( $head ) as $i ) {
+			$numbers = array();
+			foreach ( in_array( $i, $keep, true ) ? array() : $rows as $row ) {
+				$n = self::is_section_row( $row ) ? null : self::number( $row[ $i ] ?? '' );
+				if ( null !== $n ) {
+					$numbers[] = $n;
+				}
+			}
+			if ( $numbers && max( $numbers ) > 0 ) {
+				$out[ $i ] = array( min( $numbers ), max( $numbers ) );
+			}
+		}
+		return $out;
+	}
+
+	/** Style of a cell: its share of the largest number, and its place between the smallest and the largest. */
+	private static function share( $cell, $size ) {
+		$n = self::number( $cell );
+		if ( null === $n ) {
+			return '';
+		}
+		$rank = $size[1] > $size[0] ? ( $n - $size[0] ) / ( $size[1] - $size[0] ) : 1;
+		return ' style="--sgsc-part:' . round( 100 * $n / $size[1] ) . ';--sgsc-rank:' . round( 100 * $rank ) . '"';
 	}
 
 	/** CSS variables from color settings: setting => variable. */
@@ -556,7 +647,7 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 		$style .= in_array( $line, array( 'solid', 'dashed', 'dotted' ), true ) ? '--sgsc-border-style:' . $line . ';' : '';
 		$size  = absint( $this->opt( 'font_size', 0 ) );
 		$style .= $size ? '--sgsc-font:' . max( 10, min( 30, $size ) ) . 'px;' : '';
-		$html  = '<div class="sg-size-charts" style="' . esc_attr( $style ) . '">';
+		$html  = '<div class="sg-size-charts sgsc-' . esc_attr( $this->look->template() ) . '" style="' . esc_attr( $style ) . '">';
 		$brand = trim( (string) $this->opt( 'brand', '' ) );
 		$html .= '' !== $brand ? '<p class="sg-size-brand">' . esc_html( $brand ) . '</p>' : '';
 		if ( $many ) {
@@ -619,8 +710,36 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 		return $html . '</div>';
 	}
 
+	/** A ready chart, for samples and previews. */
+	private function sample_chart() {
+		$presets = require $this->dir . 'includes/presets.php';
+		$preset  = $presets['men_tshirt'];
+		return $this->build_chart( self::clean_data( array( 'unit' => $preset[1], 'rows' => $preset[2] ) ), '', 0, $preset[0] );
+	}
+
+	/** Charts of the sample page: the store's own in the live demo, else a ready one. */
+	private function sample_charts() {
+		$own = $this->look->previewing() ? array_map( array( $this, 'from_post' ), array_slice( $this->published_charts(), 0, 8 ) ) : array();
+		return $own ? $own : array( $this->sample_chart() );
+	}
+
+	/**
+	 * Print the sample page's charts the way the options say.
+	 *
+	 * @return string HTML of the chart when it is shown as a product tab, else ''.
+	 */
+	public function sample() {
+		$mode   = (string) $this->opt( 'display', 'popup' );
+		$charts = $this->sample_charts();
+		if ( 'tab' === $mode ) {
+			return $this->render_charts( $charts );
+		}
+		$this->output( $charts, 'inline' === $mode ? 'inline' : 'popup' );
+		return '';
+	}
+
 	public function register_assets() {
-		wp_register_style( 'sg-size-chart', $this->url . 'assets/front.css', array(), SHOPGLUT_VERSION );
+		wp_register_style( 'sg-size-chart', $this->url . 'assets/front.css', array(), SHOPGLUT_VERSION . '.' . filemtime( $this->dir . 'assets/front.css' ) );
 		wp_register_script( 'sg-size-chart', $this->url . 'assets/front.js', array(), SHOPGLUT_VERSION, true );
 		$css = trim( wp_strip_all_tags( (string) $this->opt( 'custom_css', '' ) ) );
 		if ( '' !== $css ) {
@@ -653,7 +772,7 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 		$title = (string) $this->opt( 'title', __( 'Size chart', 'shopglut' ) );
 		if ( 'inline' === $mode ) {
 			// render_charts() and heading() escape everything they print.
-			echo '<div class="sg-size-inline">' . $this->heading( $title ) . $this->render_charts( $charts ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<div class="sg-size-inline sgsc-' . esc_attr( $this->look->template() ) . '" style="' . esc_attr( $this->title_colors() ) . '">' . $this->heading( $title ) . $this->render_charts( $charts ) . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 			return;
 		}
 		$text = (string) $this->opt( 'link_text', __( 'Size chart', 'shopglut' ) );
@@ -675,13 +794,19 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 		return '<' . $tag . ' class="sg-size-title">' . esc_html( $title ) . '</' . $tag . '>';
 	}
 
+	/** Header colors for templates that color the title too: it is outside the charts, which have their own. */
+	private function title_colors() {
+		$preset = self::color_presets()[ (string) $this->opt( 'color_preset', '' ) ] ?? null;
+		return $preset ? '--sgsc-banner:' . $preset[1] . ';--sgsc-banner-text:' . $preset[2] . ';' : $this->vars( array( 'head_bg' => '--sgsc-banner', 'head_color' => '--sgsc-banner-text' ) );
+	}
+
 	/** One popup and the link that opens it. */
 	private function popup( $charts, $text, $title, $icon_key = '' ) {
 		static $number = 0;
 		$id       = 'sg-size-dialog-' . ( ++$number ) . '-' . wp_rand( 100, 9999 );
 		$class    = 'button' === $this->opt( 'link_style', 'link' ) ? 'is-button' : 'is-link';
 		$floating = 'floating' === $this->opt( 'position', 'before_form' ) && doing_action( 'wp_footer' );
-		$wrap     = 'sg-size-link';
+		$wrap     = 'sg-size-link sgsc-' . $this->look->template();
 		$place    = $this->vars( array( 'link_color' => '--sgsc-link-color', 'button_bg' => '--sgsc-button-bg', 'link_hover' => '--sgsc-link-hover', 'button_hover_bg' => '--sgsc-button-hover' ) );
 		if ( $floating ) {
 			$wrap  .= ' is-floating' . ( 'left' === $this->opt( 'float_side', 'right' ) ? ' is-left' : '' );
@@ -702,7 +827,7 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 		 *
 		 * @param string $classes Classes.
 		 */
-		$classes = apply_filters( 'shopglut_size_dialog_class', 'sg-size-dialog' . ( in_array( $effect, array( 'fade', 'zoom', 'zoom-out', 'slide', 'slide-down', 'slide-left', 'slide-right', 'flip' ), true ) ? ' fx-' . $effect : '' ) );
+		$classes = apply_filters( 'shopglut_size_dialog_class', 'sg-size-dialog sgsc-' . $this->look->template() . ( in_array( $effect, array( 'fade', 'zoom', 'zoom-out', 'slide', 'slide-down', 'slide-left', 'slide-right', 'flip' ), true ) ? ' fx-' . $effect : '' ) );
 		$overlay = '';
 		$color   = sanitize_hex_color( (string) $this->opt( 'overlay_color' ) );
 		if ( $color ) {
@@ -710,9 +835,9 @@ class ShopGlut_Module_Size_Chart extends ShopGlut_Module {
 			$alpha   = min( 100, absint( $this->opt( 'overlay_opacity', 45 ) ) ) / 100;
 			$overlay = '--sgsc-overlay:rgba(' . implode( ',', array_map( 'hexdec', str_split( substr( $hex, 1 ), 2 ) ) ) . ',' . $alpha . ')';
 		}
-		$padding = (string) $this->opt( 'popup_padding', '' );
-		$overlay .= '' !== $overlay ? ';' : '';
-		$overlay .= '' !== $padding ? 'padding:' . min( 80, absint( $padding ) ) . 'px' : '';
+		$overlay .= ( '' !== $overlay ? ';' : '' ) . $this->title_colors();
+		$padding  = (string) $this->opt( 'popup_padding', '' );
+		$overlay .= '' !== $padding ? '--sgsc-pad:' . min( 80, absint( $padding ) ) . 'px;padding:var(--sgsc-pad)' : '';
 		$body     = $this->render_charts( $charts );
 		// A template keeps the chart and its pictures unloaded until the popup is opened.
 		$body = $this->opt( 'load_on_open', false ) ? '<template>' . $body . '</template>' : $body;

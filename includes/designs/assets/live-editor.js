@@ -142,17 +142,25 @@
 
 		/* loading, keeping the place on the page */
 		var scroll = 0;
+		var opened = -1; /* where the demo itself went; a page still there follows its part when that moves */
 		function load(url) {
 			screen.classList.add('is-loading');
 			try { scroll = url ? 0 : frame.contentWindow.scrollY; } catch (e) { scroll = 0; }
+			if (Math.abs(scroll - opened) < 2) { scroll = 0; }
 			/* before the demo page has opened there is nothing to reload yet */
 			if (!url) { try { if (frame.contentWindow.location.href === 'about:blank') { url = pick.value; } } catch (e) { url = pick.value; } }
 			if (url) { frame.src = url; return; }
-			try { frame.contentWindow.location.reload(); } catch (e) { frame.src = pick.value; }
+			/* the browser would go back to the old place after ours was set */
+			try { frame.contentWindow.history.scrollRestoration = 'manual'; frame.contentWindow.location.reload(); } catch (e) { frame.src = pick.value; }
 		}
 		frame.addEventListener('load', function () {
 			screen.classList.remove('is-loading');
-			try { frame.contentWindow.scrollTo({ top: scroll, behavior: 'instant' }); } catch (e) { /* not our page */ }
+			try {
+				var part = !scroll && data.focus && frame.contentDocument.querySelector(data.focus);
+				if (part) { scroll = Math.max(0, part.getBoundingClientRect().top + frame.contentWindow.scrollY - 140); }
+				frame.contentWindow.scrollTo({ top: scroll, behavior: 'instant' });
+				opened = part ? frame.contentWindow.scrollY : -1;
+			} catch (e) { /* not our page */ }
 		});
 
 		/* follow the settings: every change is sent as a draft, then the demo reloads */

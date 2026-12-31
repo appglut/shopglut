@@ -372,14 +372,14 @@ class ShopGlut_Side_Cart {
 
         .shopglut-cart-item-remove:hover {
             background-color: {$settings['remove_button_color']} !important;
-            color: #fff !important;
+            color: var(--k-on,#fff) !important;
         }
 
         /* Cart Buttons */
         .shopglut-cart-button-primary,
         .shopglut-checkout-button {
             background-color: {$settings['primary_color']} !important;
-            color: #fff !important;
+            color: var(--k-on,#fff) !important;
         }
 
         .shopglut-cart-button-primary:hover,
@@ -394,7 +394,7 @@ class ShopGlut_Side_Cart {
 
         .shopglut-view-cart-button:hover {
             background-color: {$settings['primary_color']} !important;
-            color: #fff !important;
+            color: var(--k-on,#fff) !important;
         }
 
         /* Floating Icon */
@@ -415,7 +415,7 @@ class ShopGlut_Side_Cart {
         /* Quantity Controls */
         .shopglut-quantity-btn {
             background-color: {$settings['primary_color']} !important;
-            color: #fff !important;
+            color: var(--k-on,#fff) !important;
         }
 
         .shopglut-quantity-btn:hover {
@@ -430,7 +430,7 @@ class ShopGlut_Side_Cart {
         /* Cart Share */
         .shopglut-cart-share-button {
             background-color: {$settings['primary_color']} !important;
-            color: #fff !important;
+            color: var(--k-on,#fff) !important;
         }
 
         .shopglut-cart-share-button:hover {
@@ -770,6 +770,34 @@ class ShopGlut_Side_Cart {
             $css .= '@media (min-width:768px){.shopglut-floating-cart,.shopglut-menu-cart-item{display:none!important}}';
         }
         return $css;
+    }
+
+    /** The open cart with sample products, for the template's demo page. Nothing of it is saved. */
+    public function demo() {
+        $cart = WC()->cart;
+        $cart->get_cart();
+        if (WC()->session) {
+            remove_action('shutdown', array(WC()->session, 'save_data'), 20);
+        }
+        foreach (array('woocommerce_before_calculate_totals', 'woocommerce_after_calculate_totals', 'woocommerce_cart_updated', 'woocommerce_cart_item_removed') as $hook) {
+            remove_all_actions($hook);
+        }
+        $items = array();
+        foreach (array(1 => 1, 2 => 2, 3 => 1) as $n => $quantity) {
+            $product = ShopGlut_Kit::sample($n);
+            $items['sample' . $n] = array('key' => 'sample' . $n, 'product_id' => $product->get_id(), 'variation_id' => 0, 'variation' => array(), 'quantity' => $quantity, 'data' => $product, 'data_hash' => '');
+        }
+        $cart->applied_coupons = array();
+        $cart->set_cart_contents($items);
+        if (!wp_style_is('shopglut-side-cart', 'enqueued')) {
+            $this->enqueue_mini_cart_assets();
+        }
+        $settings = $this->getSettings();
+        $cart_count = $cart->get_cart_contents_count();
+        ob_start();
+        include __DIR__ . '/templates/side-cart.php';
+        $html = str_replace('class="shopglut-mini-cart-sidebar', 'class="active shopglut-mini-cart-sidebar', ob_get_clean());
+        return ShopGlut_Kit::backdrop() . $html;
     }
 
     /** A side cart setting, or the default. */
@@ -1218,6 +1246,7 @@ class ShopGlut_Side_Cart {
             return ob_get_clean();
         }
         $cart->calculate_totals();
+        $cart_items = $cart->get_cart(); // The lines now have their totals.
 
         $row = static function ($class, $label, $amount) {
             echo '<div class="' . esc_attr($class) . '"><span class="' . esc_attr($class) . '-label">' . esc_html($label) . '</span><span class="' . esc_attr($class) . '-amount">' . wp_kses_post($amount) . '</span></div>';

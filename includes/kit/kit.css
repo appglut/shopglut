@@ -1,0 +1,11 @@
+/* Template skins. The values are CSS variables on the box; without one the module's own look stays. */
+.sgk.sgk{position:relative;box-sizing:border-box;background:var(--k-bg,var(--k0-bg,transparent));color:var(--k-ink,var(--k0-ink,inherit));border:var(--k-border,var(--k0-border,0px)) var(--k-style,solid) var(--k-line,var(--k0-line,currentColor));border-radius:var(--k-radius,var(--k0-radius,0px));box-shadow:var(--k-shadow,none);padding:var(--k-pad,var(--k0-pad,18px));font-size:var(--k-text,inherit)}
+.sgk.sgk :is(h2,h3,h4,.sgk-title){color:inherit;font-family:var(--k-font,inherit);font-size:var(--k-heading,var(--k0-heading,1.2em));line-height:1.3;margin-top:0}
+.sgk.sgk :is(p,li,label,strong,small,th,td){color:inherit}
+.sgk.sgk :is(.button,button[type=submit]){background:var(--k-accent,var(--k0-accent,#1f2328));color:var(--k-on,#fff);border:0;border-radius:min(var(--k-radius,6px),24px);box-shadow:none}
+.sgk.sgk :is(.button,button[type=submit]):hover{filter:brightness(1.1)}
+.sgk.sgk :is(a,button,input,select,summary):focus-visible{outline:2px solid var(--k-accent,currentColor);outline-offset:2px}
+.sgk.sgk :is(input[type=text],input[type=email],input[type=search],input[type=number],input[type=password],input[type=tel],textarea,select){background:var(--k-soft,#fff);color:inherit;border:1px solid var(--k-line,#ccc);border-radius:min(var(--k-radius,6px),12px)}
+.sgk.sgk input:is([type=checkbox],[type=radio]){accent-color:var(--k-accent,auto)}
+.sgk-stripe.sgk-stripe{border-left:6px solid var(--k-accent)}
+.sgk-topbar.sgk-topbar{border-top:6px solid var(--k-accent)}

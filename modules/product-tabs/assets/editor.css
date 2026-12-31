@@ -1,0 +1,12 @@
+/* Product Tabs: the list of tabs in the Customize screen. */
+.sgpt-list .agf-repeater-item[data-kind=standard] > .agf-repeater-head .agf-repeater-actions,
+.sgpt-list .agf-repeater-item[data-kind=variations] > .agf-repeater-head .agf-repeater-actions,
+.sgpt-list .agf-repeater-item[data-kind=plugin] > .agf-repeater-head .agf-repeater-clone { display: none; }
+.sgpt-list .agf-repeater-num { display: none; }
+.sgpt-list .agf-repeater-item.sgpt-off > .agf-repeater-head .agf-repeater-title { opacity: .55; text-decoration: line-through; }
+.sgpt-tag { margin-left: 8px; padding: 1px 7px; border-radius: 99px; background: #eef0f5; color: #5d6475; font-size: 11px; font-weight: 500; white-space: nowrap; }
+.sgpt-loaded { display: none; }
+.sgpt-starters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: #5d6475; }
+.sgpt-starters button { padding: 3px 10px; border: 1px solid #d5d9e2; border-radius: 99px; background: #fff; color: #1a1a2e; font-size: 12px; cursor: pointer; }
+.sgpt-starters button:hover, .sgpt-starters button:focus-visible { border-color: #e94560; color: #e94560; }
+.sgpt-code { margin: 10px 0 0; font-size: 12px; color: #5d6475; }

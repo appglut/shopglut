@@ -91,19 +91,25 @@ class ShopGlut_Product_Qa_View {
 	/** Classes and colour variables of a wrapper. */
 	public function wrapper_attributes( $args = array() ) {
 		$args   = array_merge( $this->look, self::look_atts( $args ) );
-		$layout = sanitize_html_class( $args['layout'] ?? $this->opt( 'layout', 'plain' ) );
+		// A style chosen on one block or shortcode takes the place of the template.
+		$design = isset( $args['layout'] ) ? '' : ShopGlut_Product_Qa_Templates::css_class();
+		$layout = sanitize_html_class( $args['layout'] ?? 'plain' );
 		$icon   = sanitize_html_class( $args['icon'] ?? $this->opt( 'icon', 'plus' ) );
 		$side   = 'start' === ( $args['icon_side'] ?? $this->opt( 'icon_side', 'end' ) ) ? 'start' : 'end';
 		$style  = '';
 		foreach ( array( 'q_color' => '--sgqa-q', 'a_color' => '--sgqa-a', 'accent_color' => '--sgqa-accent' ) as $key => $var ) {
-			$color = sanitize_hex_color( (string) ( $args[ $key ] ?? $this->opt( $key ) ) );
+			$color = ShopGlut_Product_Qa_Templates::color( $args[ $key ] ?? $this->opt( $key ) );
 			$style .= $color ? $var . ':' . $color . ';' : '';
+			if ( $color && 'accent_color' === $key ) {
+				$style .= '--sgqa-on:' . ShopGlut_Product_Qa_Templates::on_color( $color ) . ';';
+			}
 		}
 		foreach ( array( 'q_size' => '--sgqa-qs', 'a_size' => '--sgqa-as' ) as $key => $var ) {
 			$size = (int) $this->opt( $key, 0 );
 			$style .= $size ? $var . ':' . $size . 'px;' : '';
 		}
-		$class = 'sg-qa sg-qa-layout-' . $layout . ' sg-qa-icon-' . $icon . ' sg-qa-side-' . $side;
+		$style .= $design ? ShopGlut_Product_Qa_Templates::own_vars() : '';
+		$class = 'sg-qa sg-qa-layout-' . $layout . ' sg-qa-icon-' . $icon . ' sg-qa-side-' . $side . ( $design ? ' ' . $design : '' );
 		$class = apply_filters( 'shopglut_qa_wrapper_class', $class, $args );
 		return 'class="' . esc_attr( $class ) . '"' . ( $style ? ' style="' . esc_attr( $style ) . '"' : '' );
 	}

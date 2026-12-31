@@ -10,7 +10,7 @@
 .sg-ptable-wrap{overflow-x:auto}
 .sg-ptable{width:100%}
 .sg-ptable td,.sg-ptable th{vertical-align:middle}
-.sg-ptable tr[hidden],.sg-ptable .sg-pt-check[hidden]{display:none}
+.sg-ptable tr[hidden],.sg-ptable .sg-pt-check[hidden]{display:none!important}
 .sg-ptable th[aria-sort=ascending]::after{content:" \2191"}
 .sg-ptable th[aria-sort=descending]::after{content:" \2193"}
 .sg-ptable-striped tbody tr:nth-child(odd) td{background:rgba(127,127,127,.08)}

@@ -30,6 +30,9 @@
 		this.lng = 0;
 		this.z = 2;
 		el.innerHTML = '<div class="sg-map-layer"></div><div class="sg-map-zoom"><button type="button">+</button><button type="button">&minus;</button></div><a class="sg-map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap</a>';
+		if ( window.sgStores.tile ) {
+			el.querySelector( '.sg-map-credit' ).remove();
+		}
 		this.layer = el.firstChild;
 		var buttons = el.querySelectorAll( 'button' );
 		buttons[ 0 ].setAttribute( 'aria-label', window.sgStores.zoomIn );
@@ -67,11 +70,14 @@
 		var lats = this.pins.map( function ( p ) { return p.lat; } );
 		var lngs = this.pins.map( function ( p ) { return p.lng; } );
 		var n = Math.max.apply( null, lats ), s = Math.min.apply( null, lats ), e = Math.max.apply( null, lngs ), w = Math.min.apply( null, lngs );
+		/* A list that lies over the map takes room from it. */
+		var list = this.el.closest( '.layout-overlay' ) && this.el.parentNode.querySelector( '.sg-stores-list' );
+		var cover = list && 'absolute' === getComputedStyle( list ).position ? list.offsetWidth + 14 : 0;
 		var z = 15;
-		while ( z > 2 && ( worldX( e, z ) - worldX( w, z ) > this.el.clientWidth - 60 || worldY( s, z ) - worldY( n, z ) > this.el.clientHeight - 80 ) ) {
+		while ( z > 2 && ( worldX( e, z ) - worldX( w, z ) > this.el.clientWidth - cover - 60 || worldY( s, z ) - worldY( n, z ) > this.el.clientHeight - 80 ) ) {
 			z--;
 		}
-		this.go( latOf( ( worldY( n, z ) + worldY( s, z ) ) / 2, z ), ( e + w ) / 2, z );
+		this.go( latOf( ( worldY( n, z ) + worldY( s, z ) ) / 2, z ), lngOf( worldX( ( e + w ) / 2, z ) + ( cover && 'rtl' === getComputedStyle( list ).direction ? cover : -cover ) / 2, z ), z );
 	};
 	TileMap.prototype.draw = function () {
 		var width = this.el.clientWidth, height = this.el.clientHeight;
@@ -90,7 +96,7 @@
 				img.alt = '';
 				img.draggable = false;
 				img.setAttribute( 'data-k', t[ 3 ] );
-				img.src = 'https://tile.openstreetmap.org/' + t[ 0 ] + '.png';
+				img.src = window.sgStores.tile || 'https://tile.openstreetmap.org/' + t[ 0 ] + '.png'; /* The demo has a drawn map. */
 				layer.appendChild( img );
 			}
 			img.style.transform = 'translate(' + t[ 1 ] + 'px,' + t[ 2 ] + 'px)';
@@ -244,7 +250,7 @@
 				shown += ok ? 1 : 0;
 			} );
 			box.querySelector( '.sg-stores-none' ).hidden = shown > 0;
-			message.textContent = q || c || r ? window.sgStores.count.replace( '%d', shown ) : '';
+			message.textContent = q || c || r ? ( 1 === shown ? window.sgStores.one : window.sgStores.count.replace( '%d', shown ) ) : '';
 			if ( map ) {
 				map.closePopup();
 				map.pins.forEach( function ( p ) {

@@ -39,7 +39,7 @@ class ShopGlut_Brands_Admin {
 		add_action( 'admin_menu', array( $this, 'menu' ), 98 );
 	}
 
-	/** The brands list is the module's first tab, so WooCommerce's menu item for the same screen goes. */
+	/** The Settings tab opens the brands list, so WooCommerce's menu item for the same screen goes. */
 	public function menu() {
 		$tax  = get_taxonomy( ShopGlut_Module_Brands::TAX );
 		$file = 'edit-tags.php?taxonomy=' . ShopGlut_Module_Brands::TAX . '&post_type=product';
@@ -47,9 +47,30 @@ class ShopGlut_Brands_Admin {
 			return;
 		}
 		ShopGlut_Admin::add_list( 'brands', __( 'Brands', 'shopglut' ), $tax->cap->manage_terms, $file );
+		ShopGlut_Admin::hide_tab( 'brands', ShopGlut_Module_Brands::TAX );
 		// WordPress keeps this address with an escaped "&".
 		remove_submenu_page( 'edit.php?post_type=product', str_replace( '&', '&amp;', $file ) );
 		remove_submenu_page( 'edit.php?post_type=product', $file );
+	}
+
+	/** Top of the Settings tab: how many brands there are, and the screens that work with them. */
+	public static function panel() {
+		$tax   = ShopGlut_Module_Brands::TAX;
+		$count = taxonomy_exists( $tax ) ? (int) wp_count_terms( array( 'taxonomy' => $tax, 'hide_empty' => false ) ) : 0;
+		/**
+		 * Links of the Brands Settings tab: address => label. ShopGlut Pro adds its sales report.
+		 *
+		 * @param array $links Links.
+		 */
+		$links = (array) apply_filters( 'shopglut_brands_settings_links', array( admin_url( 'edit-tags.php?taxonomy=' . $tax . '&post_type=product' ) => __( 'Add and edit brands', 'shopglut' ) ) );
+		/* translators: %d: number of brands. */
+		echo '<p>' . esc_html( sprintf( _n( 'Your store has %d brand.', 'Your store has %d brands.', $count, 'shopglut' ), $count ) ) . ' ' . esc_html__( 'Import, export and sample brands are under the list of brands.', 'shopglut' ) . '</p><p>';
+		$first = true;
+		foreach ( $links as $url => $label ) {
+			echo '<a class="agf-btn ' . ( $first ? 'agf-btn-primary' : 'agf-btn-ghost' ) . '" href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a> ';
+			$first = false;
+		}
+		echo '</p>';
 	}
 
 	/** The product and category pickers of the brand screens. */

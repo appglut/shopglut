@@ -1,0 +1,4 @@
+/* Measurement Price: ready calculators in the Customize screen. */
+.sgmc-starters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; font-size: 12px; color: #5d6475; }
+.sgmc-starters button { padding: 3px 10px; border: 1px solid #d5d9e2; border-radius: 99px; background: #fff; color: #1a1a2e; font-size: 12px; cursor: pointer; }
+.sgmc-starters button:hover, .sgmc-starters button:focus-visible { border-color: #e94560; color: #e94560; }

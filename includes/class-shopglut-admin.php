@@ -15,7 +15,7 @@
  *   shopglut-{module}&tab=settings  Module Settings panel                   (panel)
  *   shopglut-layout&layout_id=N  Layout editor    (panel)
  *   shopglut-settings            Global Settings  (panel)
- *   shopglut-templates           Woo Themes, the template library (templates)
+ *   shopglut-themes           Woo Themes, the template library (templates)
  *   shopglut-setup               Store Setup: a Woo Theme, default Woo pages or the theme's own (templates)
  *   shopglut-tools               Tools            (tools)
  *   shopglut-pro                 Pro features     (app)
@@ -60,6 +60,18 @@ class ShopGlut_Admin {
 	 */
 	private function __construct() {
 		add_action( 'admin_menu', array( $this, 'register_menus' ) );
+		// Woo Themes moved from page=shopglut-templates; old links and bookmarks still work.
+		add_action(
+			'admin_menu',
+			static function () {
+				global $pagenow;
+				if ( 'admin.php' === $pagenow && isset( $_GET['page'] ) && 'shopglut-templates' === $_GET['page'] ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+					wp_safe_redirect( admin_url( 'admin.php?page=shopglut-themes' ) );
+					exit;
+				}
+			},
+			0
+		);
 		// Before the layout panel is built (priority 5), which needs the layout's ID.
 		add_action( 'admin_init', array( $this, 'resolve_layout_url' ), 1 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_assets' ) );
@@ -126,6 +138,8 @@ class ShopGlut_Admin {
 		$module = $this->page_module( $page );
 		if ( $module ) {
 			$GLOBALS['title'] = $module->get_info()['title']; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Read by admin-header.php.
+			} elseif ( 'shopglut-pro' === $page && empty( $GLOBALS['title'] ) ) {
+			$GLOBALS['title'] = __( 'Pro Features', 'shopglut' ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Read by admin-header.php.
 		}
 	}
 
@@ -365,6 +379,21 @@ class ShopGlut_Admin {
 	}
 
 	/**
+	 * Leave a tab out of the module's tabs row. It keeps its address, and the module's main list is marked
+	 * while it is open. Call it after add_tab(), add_page() or add_list().
+	 *
+	 * @param string $module Module ID.
+	 * @param string $tab    Tab name, or the key (post type, taxonomy) of a list.
+	 * @return void
+	 */
+	public static function hide_tab( $module, $tab ) {
+		$key = isset( self::$screens[ $module . ':' . $tab ] ) ? $module . ':' . $tab : $tab;
+		if ( isset( self::$screens[ $key ] ) && $module === self::$screens[ $key ]['module'] ) {
+			self::$screens[ $key ]['hidden'] = true;
+		}
+	}
+
+	/**
 	 * Address of a tab of a module.
 	 *
 	 * @param string $module Module ID.
@@ -552,7 +581,7 @@ class ShopGlut_Admin {
 			add_submenu_page( self::MENU, $label, $label, self::cap( 'modules' ), 'admin.php?page=shopglut-modules&category=' . $category );
 		}
 		add_submenu_page( self::MENU, __( 'Store Setup', 'shopglut' ), __( 'Store Setup', 'shopglut' ), self::cap( 'settings' ), ShopGlut_Setup::PAGE, array( $this, 'render_app' ) );
-		add_submenu_page( self::MENU, __( 'Woo Themes', 'shopglut' ), __( 'Woo Themes', 'shopglut' ), self::cap( 'templates' ), 'shopglut-templates', array( $this, 'render_app' ) );
+		add_submenu_page( self::MENU, __( 'Woo Themes', 'shopglut' ), __( 'Woo Themes', 'shopglut' ), self::cap( 'templates' ), 'shopglut-themes', array( $this, 'render_app' ) );
 
 		// Module pages are reached from their type's page, so they stay out of the menu.
 		foreach ( $registry->all() as $id => $module ) {
@@ -593,7 +622,9 @@ class ShopGlut_Admin {
 		}
 
 		// Hidden: layout editor.
-		add_submenu_page( '', __( 'Edit Layout', 'shopglut' ), '', self::cap( 'menu' ), 'shopglut-layout', array( $this, 'render_layout_editor' ) );
+		// The editor of a layout belongs to its module: whoever may open the module may open it.
+		$layout = 'shopglut-layout' === $this->page() && isset( $_GET['layout_id'] ) ? ShopGlut_Layouts::get( absint( $_GET['layout_id'] ) ) : null; // phpcs:ignore WordPress.Security.NonceVerification
+		add_submenu_page( '', __( 'Edit Layout', 'shopglut' ), '', self::cap( $layout ? 'module:' . $layout['module'] : 'menu' ), 'shopglut-layout', array( $this, 'render_layout_editor' ) );
 	}
 
 	/**
@@ -655,7 +686,7 @@ class ShopGlut_Admin {
 			'shopglut-settings' => 'panel',
 			'shopglut-layout'   => 'panel',
 			'shopglut-tools'    => 'tools',
-			'shopglut-templates' => 'templates',
+			'shopglut-themes' => 'templates',
 			// Store Setup is the Woo Themes screen with the other two choices above the themes.
 			ShopGlut_Setup::PAGE => 'templates',
 			'shopglut-pro'      => 'app',
@@ -815,7 +846,7 @@ class ShopGlut_Admin {
 		$modules  = array();
 		$screens  = array();
 		foreach ( self::$screens as $key => $one ) {
-			if ( current_user_can( $one['cap'] ) ) {
+			if ( empty( $one['hidden'] ) && current_user_can( $one['cap'] ) ) {
 				$screens[ $one['module'] ][] = array(
 					'key'   => 'screen:' . $key,
 					'label' => $one['count'] ? $one['label'] . ' (' . $one['count'] . ')' : $one['label'],
@@ -864,7 +895,7 @@ class ShopGlut_Admin {
 				'modules'   => self::url( 'shopglut-modules' ),
 				'settings'  => self::url( 'shopglut-settings' ),
 				'tools'     => self::url( 'shopglut-tools' ),
-				'templates' => self::url( 'shopglut-templates' ),
+				'templates' => self::url( 'shopglut-themes' ),
 				'setup'     => self::url( ShopGlut_Setup::PAGE ),
 				'pro'       => shopglut_is_pro() ? '' : self::url( 'shopglut-pro' ),
 				// Always set: the list of what Pro adds to a module.
@@ -883,9 +914,13 @@ class ShopGlut_Admin {
 		if ( $module ) {
 			$data['module'] = $module->id();
 			$data['tab']    = $this->tab_key() ? 'screen:' . $this->tab_key() : $data['tab'];
+			if ( ! empty( self::$screens[ $this->tab_key() ]['hidden'] ) ) {
+				// The module's list; without one the tab is opened from the Settings.
+				$data['tab'] = $module->get_info()['post_type'] ? 'screen:' . $module->get_info()['post_type'] : 'settings';
+			}
 		} elseif ( $this->screen_key() ) {
 			$data['module'] = self::$screens[ $this->screen_key() ]['module'];
-			$data['tab']    = 'screen:' . $this->screen_key();
+			$data['tab']    = empty( self::$screens[ $this->screen_key() ]['hidden'] ) ? 'screen:' . $this->screen_key() : 'settings';
 		}
 
 		if ( 'shopglut-layout' === $page ) {

@@ -192,11 +192,15 @@ class ShopGlut_Review_Reviewing {
 	}
 
 	public function body_class( $classes ) {
-		if ( 'cards' === $this->opt( 'style' ) ) {
-			$classes[] = 'sg-reviews-cards';
+		if ( in_array( $this->opt( 'style' ), array( 'cards', 'lines', 'bubbles', 'columns' ), true ) ) {
+			$classes[] = 'sg-reviews-' . $this->opt( 'style' );
 		}
 		if ( in_array( $this->opt( 'color_mode' ), array( 'auto', 'dark' ), true ) ) {
 			$classes[] = 'sg-reviews-' . $this->opt( 'color_mode' );
+		}
+		$kit = ShopGlut_Kit::get( 'photo-reviews' );
+		if ( $kit && $kit->style() ) {
+			$classes[] = 'sg-reviews-skin';
 		}
 		return $classes;
 	}

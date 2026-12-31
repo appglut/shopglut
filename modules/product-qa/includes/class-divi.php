@@ -34,8 +34,8 @@ class ShopGlut_Product_Qa_Divi extends ET_Builder_Module {
 			'product_id'   => $text( __( 'Product ID (empty: current)', 'shopglut' ) ),
 			'search'       => $yes( __( 'Search box', 'shopglut' ) ),
 			'filter'       => $yes( __( 'Category buttons', 'shopglut' ) ),
-			'faq_layout'   => array( 'label' => __( 'Style', 'shopglut' ), 'type' => 'select', 'options' => array( '' => __( 'As in the settings', 'shopglut' ) ) + ShopGlut_Product_Qa_Studio::layouts(), 'default' => '' ),
-			'faq_icon'     => array( 'label' => __( 'Icon', 'shopglut' ), 'type' => 'select', 'options' => array( '' => __( 'As in the settings', 'shopglut' ) ) + ShopGlut_Product_Qa_Studio::icons(), 'default' => '' ),
+			'faq_layout'   => array( 'label' => __( 'Style', 'shopglut' ), 'type' => 'select', 'options' => array( '' => __( 'As in the template', 'shopglut' ) ) + ShopGlut_Product_Qa_Studio::layouts(), 'default' => '' ),
+			'faq_icon'     => array( 'label' => __( 'Icon', 'shopglut' ), 'type' => 'select', 'options' => array( '' => __( 'As in the template', 'shopglut' ) ) + ShopGlut_Product_Qa_Studio::icons(), 'default' => '' ),
 			'accent_color' => array( 'label' => __( 'Accent colour', 'shopglut' ), 'type' => 'color-alpha' ),
 		);
 	}

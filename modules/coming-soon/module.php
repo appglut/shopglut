@@ -15,6 +15,8 @@ defined( 'ABSPATH' ) || exit;
  */
 class ShopGlut_Module_Coming_Soon extends ShopGlut_Module {
 
+	use ShopGlut_Kit_Module;
+
 	/** Option with the collected email addresses: address => time. */
 	const LIST_OPTION = 'shopglut_coming_soon_subscribers';
 
@@ -30,11 +32,16 @@ class ShopGlut_Module_Coming_Soon extends ShopGlut_Module {
 			'description'  => __( 'A coming-soon or maintenance page for visitors while you build or fix the store.', 'shopglut' ),
 			'icon'         => 'faBullhorn',
 			'category'     => 'engagement',
+			'layouts'      => true,
+			'single_design' => true,
+			'wide_cards'   => true,
+			'layout_label' => __( 'Template', 'shopglut' ),
+			'layouts_label' => __( 'Templates', 'shopglut' ),
 			'order'        => 120,
 			'default_on'   => false,
 			'features'     => array(
 				__( 'Coming soon or maintenance (503) mode with a start and an end time', 'shopglut' ),
-				__( 'Five looks, logo, picture, video or gradient background, countdown, progress bar and social links', 'shopglut' ),
+				__( '15 free templates (20 more in Pro), logo, picture, video or gradient background, countdown, progress bar and social links', 'shopglut' ),
 			__( 'Close the whole site or only the shop; contact form', 'shopglut' ),
 				__( 'Email sign-up with a list you can download', 'shopglut' ),
 				__( 'Preview link, user roles and pages that stay open', 'shopglut' ),
@@ -42,15 +49,12 @@ class ShopGlut_Module_Coming_Soon extends ShopGlut_Module {
 		);
 	}
 
-	public function settings_sections() {
-		return $this->schema( $this->dir . 'settings/options.php', 'options' );
-	}
-
 	private function opt( $key, $default = '' ) {
 		return shopglut_get_module_setting( 'coming-soon', $key, $default );
 	}
 
 	public function boot() {
+		$this->kit()->boot();
 		if ( is_admin() ) {
 			require_once $this->dir . 'includes/class-admin.php';
 			new ShopGlut_Coming_Soon_Admin( $this );
@@ -263,6 +267,38 @@ class ShopGlut_Module_Coming_Soon extends ShopGlut_Module {
 	}
 
 	/**
+	 * Styles of the layouts, the countdown and the template's box.
+	 *
+	 * @param string $layout Layout.
+	 * @param string $count  Style of the countdown.
+	 * @param string $accent Accent color.
+	 * @param string $behind Background color when the words are in a box of the same color, else ''.
+	 * @return string
+	 */
+	private static function more_css( $layout, $count, $accent, $behind ) {
+		$css = 'h1{font-family:var(--k-font,inherit);font-size:var(--k-heading,clamp(28px,6vw,44px))}'
+			. 'main.sgk.sgk{padding:var(--k-pad,40px 32px);margin:20px}main.sgk.is-open.is-open{background:none;border:0;border-radius:0;box-shadow:none;margin:0;clip-path:none;-webkit-mask:none;mask:none}main.sgk.is-open::before{display:none}main.sgk-notebook.is-boxed{padding-left:56px}'
+			. '.sgk button{border-radius:min(var(--k-radius,8px),24px)}.sgk .count span{border-color:var(--k-line,currentColor);border-radius:min(var(--k-radius,10px),18px);background:var(--k-soft,transparent)}'
+			. 'body.is-frame main.sgk{outline:1px solid var(--k-line,currentColor);outline-offset:8px}';
+		$counts = array(
+			'plain' => '.count.is-plain span{border:0;background:none;padding:0 6px}.count.is-plain b{font-size:clamp(34px,7vw,56px);line-height:1}',
+			'solid' => '.count.is-solid span{border:0;background:' . $accent . ';color:var(--k-on,#fff)}',
+			'line'  => '.count.is-line{gap:0}.count.is-line span{border:0;border-radius:0;background:none;padding:2px 16px;border-left:1px solid var(--k-line,currentColor)}.count.is-line span:first-child{border-left:0}',
+		);
+		$css   .= $counts[ $count ] ?? '';
+		$css   .= $behind ? 'body{background:color-mix(in srgb,' . $accent . ' 16%,' . $behind . ')}' : '';
+		if ( 'bottom' === $layout ) {
+			$css .= 'body{align-items:flex-end;justify-content:flex-start;text-align:left}main{max-width:900px;padding:48px 6vw!important}h1{font-size:var(--k-heading,clamp(36px,8vw,76px));line-height:1.05}.count,form,.social{justify-content:flex-start}';
+		} elseif ( 'columns' === $layout ) {
+			$css .= '@media (min-width:800px){main{max-width:1060px;width:100%;box-sizing:border-box;text-align:left;display:grid;grid-template-columns:1.1fr 1fr;column-gap:60px;align-items:center}main>*{grid-column:2}main>:is(img,strong,h1,h1+p){grid-column:1}main>:is(img,strong){justify-self:start}.count,form,.social{justify-content:flex-start}h1{font-size:var(--k-heading,clamp(34px,5vw,58px))}}';
+		} elseif ( 'split' === $layout ) {
+			// Without a picture the other half has the accent color.
+			$css .= 'body{justify-content:flex-end}body::before{content:"";position:fixed;left:0;top:0;bottom:0;width:50%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.22),transparent 45%),' . $accent . '}main{width:50%;max-width:none;box-sizing:border-box;padding:32px 6vw!important}@media (max-width:760px){body::before{width:100%;height:26vh;bottom:auto}main{width:100%;padding-top:30vh!important}}';
+		}
+		return $css;
+	}
+
+	/**
 	 * The page HTML.
 	 *
 	 * @param string $notice Message after a sign-up.
@@ -273,7 +309,11 @@ class ShopGlut_Module_Coming_Soon extends ShopGlut_Module {
 		$fg     = sanitize_hex_color( $this->opt( 'text_color', '#ffffff' ) ) ?: '#ffffff';
 		$accent = sanitize_hex_color( $this->opt( 'accent', '#2563eb' ) ) ?: '#2563eb';
 		$layout = (string) $this->opt( 'layout', 'center' );
-		$layout = in_array( $layout, array( 'center', 'card', 'left', 'frame', 'split' ), true ) ? $layout : 'center';
+		$layout = in_array( $layout, array( 'center', 'card', 'left', 'frame', 'split', 'bottom', 'columns' ), true ) ? $layout : 'center';
+		$count  = (string) $this->opt( 'count_style', 'boxes' );
+		$count  = in_array( $count, array( 'boxes', 'plain', 'solid', 'line' ), true ) ? $count : 'boxes';
+		$skin   = $this->kit()->classes();
+		$boxed  = in_array( $layout, array( 'card', 'frame' ), true );
 		$bg2    = sanitize_hex_color( (string) $this->opt( 'background2' ) );
 		$video  = esc_url( (string) $this->opt( 'video' ) );
 		$image  = esc_url( (string) $this->opt( 'image' ) );
@@ -290,20 +330,22 @@ class ShopGlut_Module_Coming_Soon extends ShopGlut_Module {
 		$css    = 'body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:' . $bg . ';color:' . $fg . ';font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;text-align:center}'
 			. ( $image ? 'body{background:linear-gradient(rgba(0,0,0,.45),rgba(0,0,0,.45)),url("' . str_replace( array( '"', '<', '>', '\\' ), '', $image ) . '") center/cover fixed ' . $bg . '}' : '' )
 			. 'main{max-width:560px;padding:32px 20px}h1{font-size:clamp(28px,6vw,44px);margin:.4em 0;line-height:1.2}img{max-height:80px;width:auto;max-width:100%}.date{opacity:.85;font-weight:600}a{color:inherit;opacity:.8;font-size:14px}'
-			. '.count{display:flex;gap:10px;justify-content:center;margin:20px 0}.count span{min-width:64px;padding:10px 4px;border:1px solid currentColor;border-radius:10px}.count b{display:block;font-size:26px;line-height:1.2}.count small{opacity:.75}'
-			. 'form{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:20px 0}input[type=email]{flex:1;min-width:220px;padding:11px 14px;border-radius:8px;border:1px solid rgba(127,127,127,.5);font:inherit}button{padding:11px 20px;border:0;border-radius:8px;background:' . $accent . ';color:#fff;font:inherit;font-weight:600;cursor:pointer}.trap{position:absolute;left:-9999px}.social{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:18px 0}';
+			. '.count{display:flex;gap:10px;justify-content:center;margin:20px 0}.count span{min-width:64px;padding:10px 4px;border:1px solid currentColor;border-radius:10px}.count b{display:block;font-size:26px;line-height:1.2}.count small{opacity:.75}main{overflow-wrap:break-word}'
+			. '@media(max-width:480px){main{box-sizing:border-box;min-width:0}.count{gap:6px!important}.count span{min-width:0!important;flex:1;padding-inline:4px!important}.count b{font-size:24px!important}main.sgk.sgk.is-boxed{margin:12px;padding-inline:22px;width:calc(100% - 24px)}}'
+			. 'form{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:20px 0}input[type=email]{flex:1;min-width:220px;padding:11px 14px;border-radius:8px;border:1px solid rgba(127,127,127,.5);font:inherit}button{padding:11px 20px;border:0;border-radius:8px;background:' . $accent . ';color:var(--k-on,#fff);font:inherit;font-weight:600;cursor:pointer}.trap{position:absolute;left:-9999px}.social{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:18px 0}';
 		if ( $bg2 && ! $image ) {
 			$css .= 'body{background:linear-gradient(135deg,' . $bg . ',' . $bg2 . ')}';
 		}
 		$css .= '.progress{height:10px;border-radius:99px;background:rgba(127,127,127,.35);overflow:hidden;margin:18px 0}.progress b{display:block;height:100%;background:' . $accent . '}'
 			. '.video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;filter:brightness(.55)}.contact{flex-direction:column;align-items:stretch}.contact textarea,.contact input{padding:11px 14px;border-radius:8px;border:1px solid rgba(127,127,127,.5);font:inherit}';
-		if ( 'frame' === $layout ) {
+		$css .= self::more_css( $layout, $count, $accent, $skin && $boxed && ! $image && ! $bg2 ? $bg : '' );
+		if ( 'frame' === $layout && ! $skin ) {
 			$css .= 'main{border:2px solid currentColor;margin:20px;padding:40px 32px}';
 		} elseif ( 'split' === $layout && $image ) {
 			// The picture on one half, the words on the other.
 			$css .= 'body{background:' . $bg . ';justify-content:flex-end}body::before{content:"";position:fixed;left:0;top:0;bottom:0;width:50%;background:url("' . str_replace( array( '"', '<', '>', '\\' ), '', $image ) . '") center/cover}main{width:50%;max-width:none;box-sizing:border-box;padding:32px 6vw}@media(max-width:700px){body{display:block}body::before{display:block;position:static;width:100%;height:40vh}main{width:auto}}';
 		}
-		if ( 'card' === $layout ) {
+		if ( 'card' === $layout && ! $skin ) {
 			$css .= 'main{background:' . $bg . ';border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.35);margin:20px;padding:40px 32px}';
 		} elseif ( 'left' === $layout ) {
 			$css .= 'body{justify-content:flex-start;text-align:left}main{padding:40px 8vw}.count,form,.social{justify-content:flex-start}';
@@ -315,16 +357,21 @@ class ShopGlut_Module_Coming_Soon extends ShopGlut_Module {
 			$html .= wp_get_script_tag( array( 'src' => 'https://www.googletagmanager.com/gtag/js?id=' . rawurlencode( $ga ), 'async' => true ) )
 				. wp_get_inline_script_tag( 'window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag("js",new Date());gtag("config",' . wp_json_encode( $ga ) . ');' );
 		}
-		$html .= '<style>' . $css . $own . '</style></head><body>';
+		if ( $skin ) {
+			ob_start();
+			wp_styles()->do_items( array_filter( array( 'shopglut-kit', 'shopglut-pro-kit' ), 'wp_style_is' ) );
+			$html .= ob_get_clean();
+		}
+		$html .= '<style>' . $css . $own . '</style></head><body class="is-' . $layout . '">';
 		if ( $video && preg_match( '~\.(mp4|webm)(\?|$)~i', $video ) ) {
 			$html .= '<video class="video" src="' . $video . '" autoplay muted loop playsinline aria-hidden="true"></video>';
 		}
-		$html .= '<main>';
+		$html .= '<main ' . ( $skin ? $this->kit()->attr( $boxed ? 'is-boxed' : 'is-open' ) : '' ) . '>';
 		$html .= $logo ? '<img src="' . esc_url( $logo ) . '" alt="' . esc_attr( $name ) . '">' : '<strong>' . esc_html( $name ) . '</strong>';
 		$html .= '<h1>' . esc_html( $this->opt( 'heading', __( 'We are opening soon', 'shopglut' ) ) ) . '</h1>';
 		$html .= wpautop( esc_html( $this->opt( 'message', '' ) ) );
 		if ( $end > time() && $this->opt( 'countdown', 1 ) ) {
-			$html .= '<div class="count" id="sg-count" data-end="' . (int) $end . '" role="timer">';
+			$html .= '<div class="count is-' . $count . '" id="sg-count" data-end="' . (int) $end . '" role="timer">';
 			foreach ( array( __( 'days', 'shopglut' ), __( 'hours', 'shopglut' ), __( 'min', 'shopglut' ), __( 'sec', 'shopglut' ) ) as $label ) {
 				$html .= '<span><b>0</b><small>' . esc_html( $label ) . '</small></span>';
 			}

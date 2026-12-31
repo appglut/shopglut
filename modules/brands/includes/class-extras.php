@@ -1,7 +1,7 @@
 <?php
 /**
  * Brands extras: breadcrumb, brand info shortcode, blocks, page builder elements and the tools on the
- * Products > Brands screen (brands page, export, import, sample brands).
+ * list of brands (brands page, export, import, sample brands).
  *
  * @package ShopGlut
  */
@@ -92,9 +92,8 @@ class ShopGlut_Brands_Extras {
 		}
 		$tax = $this->module->tax();
 		if ( is_tax( $tax ) ) {
-			$page = (int) shopglut_get_module_setting( 'brands', 'brands_page', 0 );
-			$page = $page ? $page : (int) get_option( 'sg_brands_page_id' );
-			if ( $page && 'publish' === get_post_status( $page ) ) {
+			$page = $this->module->brands_page();
+			if ( $page ) {
 				$names = array_map( static function ( $term ) use ( $tax ) {
 					$found = get_term( $term, $tax );
 					return $found instanceof WP_Term ? $found->name : '';

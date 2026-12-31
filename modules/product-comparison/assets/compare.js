@@ -64,6 +64,7 @@
 		node.className = cls + ' ' + cls + '-' + cfg.design.replace('cmp-', '');
 		node.innerHTML = html;
 		node.hidden = true;
+		if (cfg.style) { node.style.cssText = cfg.style; }
 		if (cfg.accent) { node.style.setProperty('--acc', cfg.accent); }
 		document.body.appendChild(node);
 		return node;
@@ -108,6 +109,7 @@
 	}
 
 	function load(target, empty) {
+		if (window.shopglutCompareDemo) { target.innerHTML = window.shopglutCompareDemo; return; }
 		var ids = read();
 		if (!ids.length) { target.textContent = empty; return; }
 		window.fetch(cfg.url + (cfg.url.indexOf('?') > -1 ? '&' : '?') + 'ids=' + ids.join(','), { credentials: 'same-origin' })
@@ -197,6 +199,7 @@
 	dialog = el('sgcmp', '<div class="sgcmp-box" role="dialog" aria-modal="true"><button type="button" class="sgcmp-close">×</button><div></div></div>');
 	box = dialog.firstChild;
 	content = box.lastChild;
+	if (cfg.skin) { box.className += ' ' + cfg.skin; }
 	if (cfg.search) { finder = searchBox(); box.insertBefore(finder, content); }
 	box.setAttribute('aria-label', cfg.i18n.open);
 	box.firstChild.setAttribute('aria-label', cfg.i18n.close);
@@ -254,4 +257,8 @@
 	}
 	paint();
 	page();
+	if (window.shopglutCompareDemo) {
+		dialog.hidden = false;
+		load(content, '');
+	}
 }());

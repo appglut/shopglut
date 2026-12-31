@@ -19,6 +19,7 @@ class ShopGlut_Filters_Tools {
 
 	public function boot() {
 		add_action( 'admin_menu', array( $this, 'menu' ) );
+		add_action( 'shopglut_admin_enqueue_scripts', array( $this, 'editor' ) );
 		add_action( 'admin_post_sgf_tool', array( $this, 'run' ) );
 		add_action( 'shopglut_layout_created', array( $this, 'snapshot' ) );
 		add_action( 'shopglut_layout_updated', array( $this, 'snapshot' ) );
@@ -55,11 +56,49 @@ class ShopGlut_Filters_Tools {
 
 	public function menu() {
 		ShopGlut_Admin::add_page( 'shop-filters', __( 'Filter tools', 'shopglut' ), 'manage_woocommerce', self::PAGE, array( $this, 'page' ), 'tools' );
+		// It opens from the Settings tab.
+		ShopGlut_Admin::hide_tab( 'shop-filters', 'tools' );
+	}
+
+	/** Top of the Settings tab: the template in use, and the screens that work with filters. */
+	public static function panel() {
+		$layout = shopglut_get_active_layout( 'shop-filters' );
+		$links  = array( ShopGlut_Admin::tab_url( 'shop-filters', 'tools' ) => __( 'Filter tools', 'shopglut' ) );
+		if ( $layout ) {
+			$links = array( ShopGlut_Admin::layout_url( $layout ) => __( 'Customize the filters', 'shopglut' ) ) + $links;
+		}
+		/**
+		 * Links of the Shop Filters Settings tab: address => label. ShopGlut Pro adds its report.
+		 *
+		 * @param array $links Links.
+		 */
+		$links = (array) apply_filters( 'shopglut_filter_settings_links', $links );
+		/* translators: %s: template name. */
+		echo '<p>' . esc_html( $layout ? sprintf( __( 'In use on your shop: %s.', 'shopglut' ), $layout['name'] ) : __( 'No template is in use, so your shop shows no filters.', 'shopglut' ) ) . ' ' . esc_html__( 'Filter tools make a set from your products, copy one, or bring back an earlier version.', 'shopglut' ) . '</p><p>';
+		$first = true;
+		foreach ( $links as $url => $label ) {
+			echo '<a class="agf-btn ' . ( $first ? 'agf-btn-primary' : 'agf-btn-ghost' ) . '" href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a> ';
+			$first = false;
+		}
+		echo '</p>';
+	}
+
+	/** Script and style of the list of filters in the Customize screen. */
+	public function editor( $page ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- picks the scripts of the open screen; read only.
+		$layout = 'shopglut-layout' === $page && isset( $_GET['layout_id'] ) ? ShopGlut_Layouts::get( absint( $_GET['layout_id'] ) ) : null;
+		if ( ! $layout || 'shop-filters' !== $layout['module'] ) {
+			return;
+		}
+		$url = plugins_url( 'assets/', __FILE__ );
+		wp_enqueue_script( 'sg-filters-editor', $url . 'editor.js', array( 'jquery' ), SHOPGLUT_VERSION . '.' . filemtime( __DIR__ . '/assets/editor.js' ), true );
+		wp_enqueue_style( 'sg-filters-editor', $url . 'editor.css', array(), SHOPGLUT_VERSION . '.' . filemtime( __DIR__ . '/assets/editor.css' ) );
+		wp_localize_script( 'sg-filters-editor', 'sgFiltersEditor', array( 'on' => __( 'On', 'shopglut' ), 'off' => __( 'Off', 'shopglut' ), 'show' => __( 'Show this filter', 'shopglut' ) ) );
 	}
 
 	private static function sets() {
 		global $wpdb;
-		return $wpdb->get_results( $wpdb->prepare( 'SELECT id, name, status FROM %i WHERE module = %s ORDER BY id', ShopGlut_DB::layouts_table(), 'shop-filters' ) ); // phpcs:ignore WordPress.DB
+		return $wpdb->get_results( $wpdb->prepare( 'SELECT id, name, template, status FROM %i WHERE module = %s ORDER BY id', ShopGlut_DB::layouts_table(), 'shop-filters' ) ); // phpcs:ignore WordPress.DB
 	}
 
 	private function button( $do, $label, $id = 0, $at = 0 ) {
@@ -70,7 +109,7 @@ class ShopGlut_Filters_Tools {
 	public function page() {
 		ShopGlut_Screen::open( __( 'Filter tools', 'shopglut' ), __( 'Make a filter set in one step, copy one, or go back to an earlier version.', 'shopglut' ) );
 		if ( isset( $_GET['done'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			ShopGlut_Screen::note( __( 'Done. New filter sets are drafts until you activate them.', 'shopglut' ) );
+			ShopGlut_Screen::note( __( 'Done. A new filter set is a draft until you use it on the shop.', 'shopglut' ) );
 		}
 		ShopGlut_Screen::card( __( 'Automatic setup', 'shopglut' ), __( 'Makes a draft filter set from your categories, attributes, price, rating and stock.', 'shopglut' ) );
 		echo $this->button( 'auto', __( 'Create from my products', 'shopglut' ) ); // phpcs:ignore WordPress.Security.EscapeOutput
@@ -87,7 +126,9 @@ class ShopGlut_Filters_Tools {
 				esc_html( $set->name ),
 				'<span class="sg-ui-tag' . ( 'active' === $set->status ? ' is-good' : '' ) . '">' . esc_html( $set->status ) . '</span>',
 				$old ? '<div class="sg-ui-row" style="margin:0">' . implode( '', $old ) . '</div>' : '<span class="description">' . esc_html__( 'No earlier version yet', 'shopglut' ) . '</span>',
-				$this->button( 'duplicate', __( 'Duplicate', 'shopglut' ), (int) $set->id ),
+				'<div class="sg-ui-row" style="margin:0"><a class="button" href="' . esc_url( ShopGlut_Admin::layout_url( array( 'module' => 'shop-filters' ) + (array) $set ) ) . '">' . esc_html__( 'Customize', 'shopglut' ) . '</a>'
+					. $this->button( 'duplicate', __( 'Duplicate', 'shopglut' ), (int) $set->id )
+					. ( 'active' === $set->status ? '' : $this->button( 'use', __( 'Use on the shop', 'shopglut' ), (int) $set->id ) ) . '</div>',
 			);
 		}
 		ShopGlut_Screen::card( __( 'Your filter sets', 'shopglut' ) );
@@ -107,6 +148,14 @@ class ShopGlut_Filters_Tools {
 			self::auto();
 		} elseif ( $layout && 'shop-filters' === $layout['module'] && 'duplicate' === $do ) {
 			ShopGlut_Layouts::duplicate( $id );
+		} elseif ( $layout && 'shop-filters' === $layout['module'] && 'use' === $do && ( shopglut_is_pro() || ! ShopGlut_Filters_Templates::is_pro( ShopGlut_Filters_Templates::number( $layout['template'] ) ) ) ) {
+			// One set at a time.
+			foreach ( ShopGlut_Layouts::active( 'shop-filters' ) as $other ) {
+				if ( (int) $other['id'] !== $id ) {
+					ShopGlut_Layouts::update( $other['id'], array( 'status' => 'draft' ) );
+				}
+			}
+			ShopGlut_Layouts::update( $id, array( 'status' => 'active' ) );
 		} elseif ( $layout && 'shop-filters' === $layout['module'] && 'restore' === $do ) {
 			$at = isset( $_GET['at'] ) ? absint( $_GET['at'] ) : 0;
 			foreach ( (array) get_option( self::VERSIONS . $id, array() ) as $version ) {
@@ -137,14 +186,14 @@ class ShopGlut_Filters_Tools {
 		$items[] = array( 'accordion-title' => __( 'Availability', 'shopglut' ), 'filter-type' => 'product-stock' );
 		$rows    = array();
 		foreach ( $items as $item ) {
-			$rows[] = array( 'shopg-filter-accordion' => array( 'shopg-filter-sub-tabbed' => $item ) );
+			$rows[] = ShopGlut_Filters_Fields::trim_row( $item );
 		}
 		return ShopGlut_Layouts::create(
 			'shop-filters',
 			array(
 				'name'     => __( 'Filters from my products', 'shopglut' ),
 				'status'   => 'draft',
-				'settings' => array( 'shopg_filter_options_settings' => array( 'shopglut-filter-settings-main-tab' => array( 'shopg-filter-add-new' => $rows, 'filter-show-on-pages' => array( 'Woo Shop Page' ) ) ) ),
+				'settings' => array( ShopGlut_Shop_Filters::BOX => array( ShopGlut_Shop_Filters::TAB => array( 'shopg-filter-add-new' => $rows, 'filter-show-on-pages' => array( 'Woo Shop Page' ) ) ) ),
 			)
 		);
 	}

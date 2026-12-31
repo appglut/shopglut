@@ -293,6 +293,16 @@ abstract class ShopGlut_Module {
 	}
 
 	/**
+	 * A module that keeps its templates itself, not as layouts, returns an object with templates(), card( id ),
+	 * edit_url( id ), apply( id ), stop( id ), reset( id ) and counts().
+	 *
+	 * @return object|null
+	 */
+	public function template_store() {
+		return null;
+	}
+
+	/**
 	 * Templates with defaults, and the Pro ones marked locked when Pro is not active.
 	 *
 	 * @return array
@@ -343,15 +353,28 @@ abstract class ShopGlut_Module {
 		if ( ! $product ) {
 			return '';
 		}
-		$old_product = isset( $GLOBALS['product'] ) ? $GLOBALS['product'] : null;
-		$old_post    = isset( $GLOBALS['post'] ) ? $GLOBALS['post'] : null;
+		// A description that holds the same shortcode would print itself without end.
+		static $open = array();
+		$key = static::class . ':' . $id;
+		if ( isset( $open[ $key ] ) ) {
+			return '';
+		}
+		$open[ $key ] = true;
+		$old          = array();
+		foreach ( array( 'product', 'post', 'id', 'authordata', 'currentday', 'currentmonth', 'page', 'pages', 'multipage', 'more', 'numpages' ) as $name ) {
+			$old[ $name ] = isset( $GLOBALS[ $name ] ) ? $GLOBALS[ $name ] : null;
+		}
+		$GLOBALS['post'] = get_post( $id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+		// the_content() prints the pages set here, not the post above.
+		setup_postdata( $GLOBALS['post'] );
 		$GLOBALS['product'] = $product; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
-		$GLOBALS['post']    = get_post( $id ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride
 		ob_start();
 		call_user_func( $callback );
 		$out = ob_get_clean();
-		$GLOBALS['product'] = $old_product; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
-		$GLOBALS['post']    = $old_post; // phpcs:ignore WordPress.WP.GlobalVariablesOverride
+		foreach ( $old as $name => $value ) {
+			$GLOBALS[ $name ] = $value; // phpcs:ignore WordPress.WP.GlobalVariablesOverride -- Puts back what was there.
+		}
+		unset( $open[ $key ] );
 		return $out;
 	}
 }

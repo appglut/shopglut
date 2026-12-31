@@ -126,9 +126,9 @@ class ShopGlut_Field_Display {
 	public static function look_plain( $items ) {
 		$out = '';
 		foreach ( $items as $item ) {
-			$out .= '<div class="sgcf-line">' . ( '' === $item['label'] ? '' : '<strong>' . esc_html( $item['label'] ) . ':</strong> ' ) . self::value_html( $item, 'div' ) . '</div>';
+			$out .= '<div class="sgcf-line">' . ( '' === $item['label'] ? '' : '<strong>' . esc_html( $item['label'] ) . '<span class="sgcf-colon">:</span></strong> ' ) . self::value_html( $item, 'div' ) . '</div>';
 		}
-		return $out;
+		return '<div class="sgcf-lines">' . $out . '</div>';
 	}
 
 	/**
@@ -158,7 +158,7 @@ class ShopGlut_Field_Display {
 	 *
 	 * @param array $group  Group.
 	 * @param array $values field ID => value.
-	 * @param array $args   look, title.
+	 * @param array $args   look, title, card (on a shop card).
 	 * @return string
 	 */
 	public function draw( $group, $values, $args = array() ) {
@@ -166,18 +166,39 @@ class ShopGlut_Field_Display {
 		if ( ! $items ) {
 			return '';
 		}
+		$card  = ! empty( $args['card'] );
 		$looks = self::looks();
-		$look  = ! empty( $args['look'] ) && isset( $looks[ $args['look'] ] ) ? $args['look'] : ( isset( $looks[ $group['look'] ] ) ? $group['look'] : 'table' );
+		$look  = 'table';
+		// The look asked for, the group's own, the template's: the first one this store has.
+		foreach ( array( $args['look'] ?? '', $group[ $card ? 'card_look' : 'look' ], $this->module->opt( $card ? 'card_look' : 'look', $card ? 'badges' : 'table' ) ) as $try ) {
+			if ( is_string( $try ) && isset( $looks[ $try ] ) ) {
+				$look = $try;
+				break;
+			}
+		}
 		$title = $args['title'] ?? $group['title'];
 		$tag   = (string) $this->module->opt( 'heading_tag', 'h3' );
 		$tag   = in_array( $tag, array( 'h2', 'h3', 'h4', 'h5', 'h6', 'p' ), true ) ? $tag : 'h3';
 		$this->enqueue( false !== strpos( implode( '', array_column( $items, 'html' ) ), 'sgcf-gallery' ) );
-		return '<div class="sgcf sgcf-look-' . esc_attr( $look ) . '" data-sgcf-group="' . (int) $group['id'] . '">' . ( '' === (string) $title ? '' : '<' . $tag . ' class="sgcf-title">' . esc_html( $title ) . '</' . $tag . '>' ) . call_user_func( $looks[ $look ][1], $items, $group ) . '</div>';
+		return '<div class="sgcf ' . ( $card ? 'sgcf-mini' : 'sgcf-t' ) . ' sgcf-look-' . esc_attr( $look ) . '" data-sgcf-group="' . (int) $group['id'] . '">' . ( '' === (string) $title ? '' : '<' . $tag . ' class="sgcf-title">' . esc_html( $title ) . '</' . $tag . '>' ) . call_user_func( $looks[ $look ][1], $items, $group ) . '</div>';
+	}
+
+	/** Values of a group. In the editor's demo an empty field gets a sample, so the look can be judged. */
+	private static function values( $group, $kind, $id ) {
+		$values = ShopGlut_Fields::values( $group['fields'], $kind, $id );
+		if ( ShopGlut_Field_Templates::preview() ) {
+			foreach ( $group['fields'] as $field ) {
+				if ( array_key_exists( $field['id'], $values ) && ShopGlut_Field_Types::is_empty( $values[ $field['id'] ] ) ) {
+					$values[ $field['id'] ] = ShopGlut_Field_Types::sample( $field );
+				}
+			}
+		}
+		return $values;
 	}
 
 	/** A group of an object. */
 	public function group_html( $group, $kind, $id, $args = array() ) {
-		$html = $this->draw( $group, ShopGlut_Fields::values( $group['fields'], $kind, $id ), $args );
+		$html = $this->draw( $group, self::values( $group, $kind, $id ), $args );
 		/**
 		 * A group of custom fields on the site.
 		 *
@@ -196,19 +217,7 @@ class ShopGlut_Field_Display {
 	public function register_assets() {
 		wp_register_style( 'sg-fields', $this->module->url . 'assets/front.css', array(), SHOPGLUT_VERSION );
 		wp_register_script( 'sg-fields', $this->module->url . 'assets/front.js', array(), SHOPGLUT_VERSION, true );
-		wp_add_inline_style( 'sg-fields', $this->css() );
-	}
-
-	/** The store's colours and own CSS. */
-	public function css() {
-		$vars = '';
-		foreach ( array( 'accent' => '--sgcf-acc', 'line' => '--sgcf-line', 'label_color' => '--sgcf-label', 'stripe' => '--sgcf-stripe' ) as $key => $var ) {
-			$color = sanitize_hex_color( (string) $this->module->opt( $key ) );
-			$vars .= $color ? $var . ':' . $color . ';' : '';
-		}
-		$width = absint( $this->module->opt( 'label_width', 35 ) );
-		$vars .= '--sgcf-lw:' . min( 70, max( 10, $width ? $width : 35 ) ) . '%';
-		return '.sgcf{' . $vars . '}' . wp_strip_all_tags( (string) $this->module->opt( 'css' ) );
+		wp_add_inline_style( 'sg-fields', ShopGlut_Field_Templates::css() );
 	}
 
 	public function enqueue( $script = false ) {
@@ -250,7 +259,7 @@ class ShopGlut_Field_Display {
 		$spec = false;
 		foreach ( ShopGlut_Field_Groups::of( 'product', $product->get_id() ) as $group ) {
 			if ( 'spec' === $group['place'] ) {
-				$spec = $spec || self::items( $group['fields'], ShopGlut_Fields::values( $group['fields'], 'product', $product->get_id() ) );
+				$spec = $spec || self::items( $group['fields'], self::values( $group, 'product', $product->get_id() ) );
 			}
 			if ( 'tab' !== $group['place'] ) {
 				continue;
@@ -282,7 +291,7 @@ class ShopGlut_Field_Display {
 			if ( 'spec' !== $group['place'] ) {
 				continue;
 			}
-			foreach ( self::items( $group['fields'], ShopGlut_Fields::values( $group['fields'], 'product', $product->get_id() ) ) as $item ) {
+			foreach ( self::items( $group['fields'], self::values( $group, 'product', $product->get_id() ) ) as $item ) {
 				$this->enqueue( false !== strpos( $item['html'], 'sgcf-gallery' ) );
 				$rows[ 'sgcf_' . $item['field']['name'] ] = array( 'label' => esc_html( '' === $item['label'] ? $item['field']['label'] : $item['label'] ), 'value' => self::value_html( $item, 'div', 'sgcf-inline' ) );
 			}
@@ -298,7 +307,7 @@ class ShopGlut_Field_Display {
 		$out = '';
 		foreach ( ShopGlut_Field_Groups::all() as $group ) {
 			if ( $group['card'] && 'product' === $group['on'] && ShopGlut_Field_Groups::matches( $group, 'product', $product->get_id() ) ) {
-				$out .= $this->group_html( $group, 'product', $product->get_id(), array( 'look' => $group['card_look'], 'title' => '' ) );
+				$out .= $this->group_html( $group, 'product', $product->get_id(), array( 'card' => true, 'title' => '' ) );
 			}
 		}
 		// The whole card is a link: links, buttons and players inside it would break it apart.
@@ -487,7 +496,7 @@ class ShopGlut_Field_Display {
 				}
 			}
 		}
-		$looks = array( array( 'value' => '', 'label' => __( 'As set on the group', 'shopglut' ) ) );
+		$looks = array( array( 'value' => '', 'label' => __( 'As set on the group or template', 'shopglut' ) ) );
 		foreach ( self::looks() as $id => $look ) {
 			$looks[] = array( 'value' => $id, 'label' => $look[0] );
 		}

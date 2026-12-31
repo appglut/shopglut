@@ -18,10 +18,12 @@
 .sghf--header.is-over.is-sticky{position:fixed}
 .sghf--header.is-over:not(.is-stuck):not(:hover):not(:focus-within){background:none;color:var(--sghf-over,var(--c));--c:var(--sghf-over,var(--ink,#16181d));border-color:transparent;box-shadow:none}
 .sghf--header.is-over:not(.is-stuck):not(:hover):not(:focus-within) .sghf-row{background-color:transparent}
+.sghf--header.has-shade:not(.is-stuck):not(:hover):not(:focus-within)::before{content:"";position:absolute;inset:0 0 -34px;z-index:-1;pointer-events:none;background:linear-gradient(#000c,#0009 50%,transparent)}
 .is-stuck .sghf-no-stuck{display:none}
 .is-stuck.is-shrink .sghf-row{padding-block:calc(var(--pad)*.45)}
 .is-stuck.is-shrink .sghf-logo-img{transform:scale(.8);transform-origin:left center}
 .sghf-row{position:relative;padding-block:var(--pad);padding-inline:20px;background:var(--rbg,none) center/cover;transition:padding .2s}
+.sghf-row[style*="--sghf-c"]{--c:var(--sghf-c);--l:color-mix(in srgb,var(--c) 14%,transparent)}
 .sghf-row.line-top{border-top:1px solid var(--l)}.sghf-row.line-bottom{border-bottom:1px solid var(--l)}
 .sghf-cols{display:grid;gap:var(--gap);align-items:center;max-width:var(--sghf-w,1280px);margin-inline:auto}
 .is-full>.sghf-cols{max-width:none}
@@ -32,6 +34,7 @@
 .sghf-el{min-width:0;max-width:100%}
 .sghf-el--search:has(.sghf-search-bar){flex:1 1 220px;max-width:640px}
 .at-mid .sghf-el--search:has(.sghf-search-bar){margin-inline:auto}
+.sghf-el--brands,.sghf-el--products,.sghf:not(.sghf--header) .sghf-el--usp{flex:1 1 100%}
 .is-columns .sghf-el--newsletter,.is-columns .sghf-el--links,.is-columns .sghf-el--products,.is-columns .sghf-el--brands,.is-columns .sghf-el--usp{width:100%}
 .sghf .screen-reader-text{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .sghf-logo{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
@@ -42,6 +45,7 @@
 .sghf-btn-i{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:40px!important;min-width:32px;padding:4px!important;border:0!important;background:none!important;color:inherit!important;cursor:pointer;white-space:nowrap;justify-content:center;border-radius:6px!important}
 .sghf-btn-i:hover,.sghf-link:hover,.sghf-mhead:hover{color:var(--a)!important}
 .sghf-n{position:absolute;top:-1px;inset-inline-start:21px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--a);color:var(--o);font-size:11px;line-height:18px;font-weight:700;text-align:center}
+.sghf-btn-i .sghf-cart-t{margin-inline-start:10px}
 .sghf-button{position:relative;display:inline-flex;align-items:center;gap:9px;padding:10px 20px;border:1px solid var(--a);border-radius:var(--btn-r,6px);background:var(--a);color:var(--o)!important;font-weight:600;line-height:1.4;white-space:nowrap}
 .sghf-button:hover{filter:brightness(.92)}
 .sghf-button .sghf-n{position:static;background:var(--o);color:var(--a)}
@@ -49,6 +53,7 @@
 .sghf-textlink{font-weight:600;border-bottom:1px solid currentColor}
 .sghf-nav{font-weight:var(--mw,600)}
 .sghf-menu{display:flex;flex-wrap:wrap;gap:0 var(--mg,24px)}
+.at-mid .sghf-menu{justify-content:center}
 .sghf-item{position:relative;display:flex;align-items:center}
 .sghf-row .has-mega.is-full{position:static}
 .sghf-link{display:inline-flex;align-items:center;gap:7px;padding-block:8px;line-height:1.35}
@@ -102,6 +107,8 @@
 .sghf input::placeholder{color:inherit;opacity:.65}
 .sghf-search button{border:0;background:none;padding:0 14px;cursor:pointer}
 .sghf .sg-search{margin:0;max-width:none}
+.sghf .sg-search:not([style*="--sgs-input"]) .search-field{background:color-mix(in srgb,var(--c) 7%,transparent);color:inherit;border-color:color-mix(in srgb,var(--c) 22%,transparent)}
+.sghf .sg-search:not([style*="--sgs-input"]) .sg-search-field::before{color:inherit}
 .sghf-text a{text-decoration:underline}.sghf-text p+p{margin-top:8px}.sghf-small{font-size:.9em}
 .sghf-line{display:block;width:100%;min-width:40px;height:1px;background:var(--l)}.sghf-line.is-up{width:1px;min-width:0;height:26px}
 .sghf-delivery-in{display:flex;align-items:center;gap:8px}.sghf-delivery-in .sghf-i{width:20px;height:20px}

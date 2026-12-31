@@ -96,7 +96,7 @@ class ShopGlut_Order_Bump_Admin {
 	}
 
 	public static function designs() {
-		return array( 'dashed' => __( 'Dashed box', 'shopglut' ), 'card' => __( 'Card', 'shopglut' ), 'minimal' => __( 'Plain lines', 'shopglut' ), 'banner' => __( 'Heading bar', 'shopglut' ) );
+		return array( 'dashed' => __( 'Dashed box', 'shopglut' ), 'card' => __( 'Card', 'shopglut' ), 'minimal' => __( 'Plain lines', 'shopglut' ), 'banner' => __( 'Heading bar', 'shopglut' ), 'picture' => __( 'Large picture', 'shopglut' ), 'compact' => __( 'One line', 'shopglut' ), 'button' => __( 'Button to add', 'shopglut' ) );
 	}
 
 	public function box( $post ) {

@@ -92,3 +92,38 @@ html.sg-search-lock{overflow:hidden}
 .sg-search.sg-full .sg-search-close{order:-1;height:44px;line-height:1}
 .sg-search.sg-full .sg-search-results{order:9}
 .sg-search.sg-full select{flex:1 1 auto;max-width:none}
+
+/* Styles of the search box. */
+.sg-box-joined .sg-search-bar{gap:0}
+.sg-search.sg-box-joined .search-field{border-start-end-radius:0;border-end-end-radius:0}
+.sg-search.sg-box-joined button[type=submit]{border-start-start-radius:0;border-end-start-radius:0}
+.sg-search.sg-box-inside button[type=submit]{position:absolute;right:5px;top:5px;height:38px;padding:0 16px!important;z-index:1}
+[dir=rtl] .sg-search.sg-box-inside button[type=submit]{right:auto;left:5px}
+.sg-search.sg-box-inside .search-field{padding-inline-end:136px}
+.sg-search.sg-box-inside .sg-search-clear{right:104px}.sg-search.sg-box-inside .sg-search-spin{right:134px}
+.sg-search.sg-box-line .search-field{border-width:0 0 2px;border-radius:0;background:none;border-color:var(--sgs-accent,currentColor);box-shadow:none}
+.sg-search.sg-box-line button[type=submit]{background:none!important;color:var(--sgs-accent,inherit)}
+@media(max-width:600px){.sg-search.sg-box-inside button[type=submit]{height:34px}}
+/* Styles of the results. */
+.sg-rows-cards .sg-s-products{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:6px 12px}
+.sg-rows-cards .sg-s-row{border:1px solid var(--sgs-border,rgba(0,0,0,.12));border-radius:calc(var(--sgs-radius,10px)*.6);overflow:hidden;align-items:flex-start;flex-direction:column;gap:0;padding-bottom:4px}
+.sg-rows-cards .sg-s-row>a{width:100%;box-sizing:border-box}
+.sg-rows-compact .sg-s-products a{padding-block:5px}
+.sg-rows-compact.sg-search-results .sg-s-products img{width:28px!important;height:28px!important}
+.sg-rows-compact .sg-s-products small{display:inline;margin-inline-start:8px}
+.sg-rows-large.sg-search-results .sg-s-products img{width:84px!important;height:84px!important}
+@container(max-width:380px){.sg-rows-cards .sg-s-products{grid-template-columns:1fr}}
+/* Colors and shape of a template. */
+.sg-search-results.sgk.sgk{position:absolute;padding:0;box-shadow:var(--k-shadow,0 10px 30px rgba(0,0,0,.14));border-width:max(1px,var(--k-border,1px));font-size:var(--k-text,var(--sgs-fs,14px))}
+#sg-search-popup .sg-search-results.sgk.sgk,.sg-full .sg-search-results.sgk.sgk{position:static;box-shadow:none;background:none;border:0;clip-path:none;-webkit-mask:none;mask:none}
+.sg-search-results.sgk .sg-s-h{font-family:var(--k-font,inherit)}
+.sg-search.sg-skin .search-field{border:max(1px,var(--k-border,1px)) var(--k-style,solid) var(--k-line);background:var(--k-soft);color:var(--k-ink);border-radius:var(--k-radius,8px)}
+.sg-search.sg-skin.sg-box-line .search-field{border-width:0 0 2px;border-color:var(--k-accent);background:none;color:inherit;border-radius:0}
+.sg-search.sg-skin button[type=submit]{background:var(--k-accent);color:var(--k-on);border-radius:var(--k-radius,8px)}
+.sg-search.sg-skin.sg-box-line button[type=submit]{color:inherit}
+.sg-search.sg-skin.sg-box-joined .search-field{border-start-end-radius:0;border-end-end-radius:0}
+.sg-search.sg-skin.sg-box-joined button[type=submit]{border-start-start-radius:0;border-end-start-radius:0}
+.sg-search.sg-skin:not(.sg-box-line) .sg-search-field{color:var(--k-ink)}
+/* In the popup the close button stands beside the field. */
+#sg-search-popup .sg-search.sg-box-inside button[type=submit]{right:53px}
+[dir=rtl] #sg-search-popup .sg-search.sg-box-inside button[type=submit]{right:auto;left:53px}

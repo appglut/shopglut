@@ -1,10 +1,11 @@
-/* Custom Fields: the field group editor. */
+/* Custom Fields: the field groups in the Customize screen of a template. One list of groups; a click opens a group. */
 (function ($) {
 	'use strict';
-	var B = window.sgcfBuilder, root = document.getElementById('sgcf-builder'), out = document.getElementById('sgcf-data');
-	if (!B || !root) { return; }
-	var T = B.i18n, G = B.group, open = {}, dirty = false, tab = 'fields', previewTimer = 0, uid = 0;
-	G.fields = G.fields || [];
+	var B = window.sgcfBuilder, root = document.getElementById('sgcf-builder'), out = document.querySelector('.sgcf-data input[name]'), loaded = document.querySelector('.sgcf-loaded input[name]');
+	if (!B || !root || !out) { return; }
+	var T = B.i18n, all = B.groups, G = null, open = {}, tab = 'fields', previewTimer = 0, uid = 0;
+	/* Kinds with a page in the demo; the others get a sample here. */
+	var DEMO = ['product', 'post', 'term'];
 
 	/** Make an element: h('div', {class: 'a', onclick: fn}, child, child). */
 	function h(tag, atts) {
@@ -19,7 +20,9 @@
 		return el;
 	}
 	function id() { return 'f' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4); }
-	function changed() { dirty = true; out.value = JSON.stringify(G); clearTimeout(previewTimer); previewTimer = setTimeout(preview, 500); }
+	function token() { return 'n' + (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)).slice(0, 18); }
+	/* The hidden input is part of the settings form: saving and the live demo read it. */
+	function changed() { out.value = JSON.stringify(all); $(out).trigger('change'); clearTimeout(previewTimer); previewTimer = setTimeout(preview, 500); }
 	function entries(o) { return Object.keys(o || {}).map(function (k) { return [k, o[k]]; }); }
 	function select(list, value, change, atts) {
 		var el = h('select', Object.assign({ onchange: function () { change(el.value); } }, atts || {}), list.map(function (o) { return h('option', { value: o[0], disabled: o[2] ? true : false, selected: String(o[0]) === String(value) }, o[1]); }));
@@ -80,7 +83,7 @@
 		if (s.type === 'taxonomy') { if (!v) { field[s.key] = 'product_cat'; } return row(s.label, select(entries(B.taxonomies), v || 'product_cat', set)); }
 		if (s.type === 'post_types') { return row(s.label, checks(entries(B.postTypes), v || (field[s.key] = []), set)); }
 		if (s.type === 'roles') { return row(s.label, checks((s.guest ? [['guest', s.guest]] : []).concat(entries(B.roles)), v || (field[s.key] = []), set), s.help); }
-		if (s.type === 'field_group') { return row(s.label, select([['', '—']].concat(entries(B.groups)), v || '', set), s.help); }
+		if (s.type === 'field_group') { return row(s.label, select([['', '—']].concat(all.filter(function (g) { return g !== G && /^\d+$/.test(g.key); }).map(function (g) { return [g.key, g.name]; })), v || '', set), s.help); }
 		if (s.type === 'choices') {
 			el = h('textarea', { rows: 5, oninput: function () { set(el.value.split('\n').filter(function (l) { return l.trim(); }).map(function (l) { var p = l.split(' : '); return [p[0].trim(), (p.length > 1 ? p.slice(1).join(' : ') : p[0]).trim()]; })); } });
 			el.value = (v || []).map(function (c) { return c[0] === c[1] ? c[0] : c[0] + ' : ' + c[1]; }).join('\n');
@@ -141,9 +144,10 @@
 		draw();
 		return box;
 	}
-	function clone(field) {
-		var ids = {}, copy = JSON.parse(JSON.stringify(field));
-		(function walk(f) { var n = id(); ids[f.id] = n; f.id = n; (f.sub || []).forEach(walk); (f.layouts || []).forEach(function (l) { l.id = id(); (l.sub || []).forEach(walk); }); })(copy);
+	/** Copies of fields with new IDs; conditions between them follow. */
+	function clones(fields) {
+		var ids = {}, copy = JSON.parse(JSON.stringify(fields));
+		copy.forEach(function walk(f) { var n = id(); ids[f.id] = n; f.id = n; (f.sub || []).forEach(walk); (f.layouts || []).forEach(function (l) { l.id = id(); (l.sub || []).forEach(walk); }); });
 		return JSON.parse(JSON.stringify(copy, function (k, v) { return k === 'field' && ids[v] ? ids[v] : v; }));
 	}
 
@@ -159,7 +163,7 @@
 			h('span', { class: 'sgcfb-acts' },
 				h('button', { type: 'button', class: 'button-link', disabled: i === 0, 'aria-label': T.up, title: T.up, onclick: function () { move(-1); } }, '↑'),
 				h('button', { type: 'button', class: 'button-link', disabled: i === fields.length - 1, 'aria-label': T.down, title: T.down, onclick: function () { move(1); } }, '↓'),
-				h('button', { type: 'button', class: 'button-link', onclick: function () { var c = clone(field); if (c.name) { c.name = unique(c.name, fields); } fields.splice(i + 1, 0, c); draw(); changed(); } }, T.copy),
+				h('button', { type: 'button', class: 'button-link', onclick: function () { var c = clones([field])[0]; if (c.name) { c.name = unique(c.name, fields); } fields.splice(i + 1, 0, c); draw(); changed(); } }, T.copy),
 				h('button', { type: 'button', class: 'button-link button-link-delete', onclick: function (e) { sure(e.target, function () { fields.splice(i, 1); draw(); changed(); }); } }, T.remove)));
 		var el = h('div', { class: 'sgcfb-field' + (isOpen ? ' is-open' : ''), 'data-id': field.id }, bar);
 		if (!isOpen) { return el; }
@@ -238,8 +242,7 @@
 			if (G.on === 'options') { box.appendChild(row(T.pages, entries(B.pages).length ? checks(entries(B.pages), G.on_types, changed) : h('p', {}, T.noPages))); }
 			var params = entries(B.params).filter(function (p) { return p[1].kinds.indexOf(G.on) >= 0; });
 			if (params.length) { box.appendChild(row(T.rules, rules(params))); }
-			if (['product', 'post', 'order'].indexOf(G.on) >= 0) { box.appendChild(row(T.box, select(entries(T.boxes), G.box, function (v) { G.box = v; changed(); }))); }
-			box.appendChild(row(T.intro, h('input', { type: 'text', value: G.intro || '', oninput: function (e) { G.intro = e.target.value; changed(); } })));
+			if (['term', 'user', 'options'].indexOf(G.on) >= 0) { box.appendChild(row(T.intro, h('input', { type: 'text', value: G.intro || '', oninput: function (e) { G.intro = e.target.value; changed(); } }))); }
 			if (G.on === 'user') { box.appendChild(row('', check(T.account, G.account, function (on) { G.account = on ? 1 : 0; changed(); }))); }
 			if (G.on === 'order') { box.appendChild(row('', check(T.emails, G.emails, function (on) { G.emails = on ? 1 : 0; changed(); }))); }
 			if (['product', 'post', 'term'].indexOf(G.on) >= 0) { box.appendChild(row('', check(T.rest, G.rest, function (on) { G.rest = on ? 1 : 0; changed(); }))); }
@@ -274,38 +277,96 @@
 
 	var stage = h('div', { class: 'sgcfb-stage' });
 	function preview() {
-		if (tab !== 'site') { return; }
+		if (tab !== 'site' || !G || DEMO.indexOf(G.on) >= 0) { return; }
 		if (!G.fields.length) { stage.replaceChildren(h('p', { class: 'description' }, T.previewNo)); return; }
 		$.post(B.ajax, { action: 'sgcf_preview', nonce: B.nonce, data: JSON.stringify(G) }).done(function (r) { if (r && r.success) { stage.innerHTML = r.data || ''; if (!r.data) { stage.textContent = T.previewNo; } } });
 	}
 	function site() {
-		var looks = entries(B.looks).concat(entries(B.proLooks).map(function (l) { return [l[0], l[1] + ' (' + T.pro + ')', 1]; }));
-		var places = entries(B.places[G.on] || {}), name = root.dataset.slug || root.dataset.id, code = [], sub = h('div', {});
+		var looks = [['', T.asTemplate]].concat(entries(B.looks)).concat(entries(B.proLooks).map(function (l) { return [l[0], l[1] + ' (' + T.pro + ')', 1]; }));
+		var places = entries(B.places[G.on] || {}), name = G.slug || (/^\d+$/.test(G.key) ? G.key : ''), code = [], sub = h('div', {});
 		var box = h('div', { class: 'sgcfb-panel' });
-		if (places.length) { box.appendChild(row(T.place, select(places, G.place, function (v) { G.place = v; changed(); }))); }
-		box.appendChild(row(T.look, select(looks, G.look, function (v) { G.look = v; changed(); })));
-		box.appendChild(row(T.title, h('input', { type: 'text', value: G.title || '', oninput: function (e) { G.title = e.target.value; changed(); } }), T.titleHelp));
+		if (places.length) { box.appendChild(row(T.place, select(places, G.place, function (v) { G.place = v; changed(); group(); root.querySelector('.sgcfb-panel select').focus(); }), G.place === 'spec' ? T.specHelp : '')); }
+		/* rows of WooCommerce's own table have no look or heading */
+		if (G.place !== 'spec') { box.appendChild(row(T.look, select(looks, G.look, function (v) { G.look = v; changed(); }))); }
+		if (G.place !== 'spec') { box.appendChild(row(T.title, h('input', { type: 'text', value: G.title || '', oninput: function (e) { G.title = e.target.value; changed(); } }), T.titleHelp)); }
 		function cards() { sub.replaceChildren.apply(sub, G.card ? [row(T.cardLook, select(looks, G.card_look, function (v) { G.card_look = v; changed(); }))] : []); }
 		if (G.on === 'product') { box.appendChild(row('', check(T.card, G.card, function (on) { G.card = on ? 1 : 0; cards(); changed(); }))); cards(); box.appendChild(sub); }
 		var from = G.on === 'options' ? ' from="options"' : '';
-		code.push(h('code', {}, '[shopglut_custom_fields group="' + name + '"' + from + ']'));
+		if (name) { code.push(h('code', {}, '[shopglut_custom_fields group="' + name + '"' + from + ']')); }
 		G.fields.slice(0, 30).forEach(function (f) { if (f.name && f.show !== 'no') { code.push(h('code', {}, '[shopglut_field name="' + f.name + '"' + from + ']')); } });
-		box.appendChild(row(T.preview, stage));
-		box.appendChild(row(T.code, h('div', { class: 'sgcfb-codes' }, code), T.codeHelp));
+		if (DEMO.indexOf(G.on) < 0) { box.appendChild(row(T.preview, stage)); }
+		box.appendChild(row(T.code, h('div', { class: 'sgcfb-codes' }, code), name ? T.codeHelp : T.codeSave));
 		setTimeout(preview, 0);
 		return box;
 	}
 
-	function app() {
+	/* One group --------------------------------------------------------- */
+
+	function group() {
 		var tabs = [['fields', T.fields, function () { return list(G.fields); }], ['where', T.where, where], ['site', T.site, site]], panel = h('div', { role: 'tabpanel' });
+		var name = h('input', { type: 'text', value: G.name, oninput: function () { G.name = name.value; changed(); } });
 		var nav = h('div', { class: 'sgcfb-tabs', role: 'tablist' }, tabs.map(function (t) {
-			return h('button', { type: 'button', role: 'tab', 'aria-selected': t[0] === tab ? 'true' : 'false', onclick: function () { tab = t[0]; app(); root.querySelector('[role=tab][aria-selected=true]').focus(); } }, t[1]);
+			return h('button', { type: 'button', role: 'tab', 'aria-selected': t[0] === tab ? 'true' : 'false', onclick: function () { tab = t[0]; group(); root.querySelector('[role=tab][aria-selected=true]').focus(); } }, t[1]);
 		}));
 		panel.appendChild(tabs.filter(function (t) { return t[0] === tab; })[0][2]());
-		root.replaceChildren(nav, panel);
+		root.replaceChildren(h('button', { type: 'button', class: 'sgcfb-back', onclick: function () { var was = G; G = null; groups(); focusRow(was); } }, '\u2039 ' + T.back), row(T.groupName, name, T.groupHelp), nav, panel);
 	}
-	app();
-	out.value = JSON.stringify(G);
-	$('#post').on('submit', function () { dirty = false; out.value = JSON.stringify(G); });
-	window.addEventListener('beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = T.leave; } });
+	function edit(g, part) {
+		G = g;
+		tab = part || 'fields';
+		group();
+	}
+
+	/* All groups --------------------------------------------------------- */
+
+	function focusRow(g) {
+		var button = root.querySelector('.sgcfb-group[data-key="' + g.key + '"] .sgcfb-open');
+		if (button) { button.focus(); }
+	}
+	/** Add a group: empty, a starter or a copy. */
+	function add(name, data, after, show) {
+		var g = Object.assign(JSON.parse(JSON.stringify(data)), { key: token(), slug: '', name: name, show: show });
+		delete g.id;
+		g.fields = clones(g.fields || []);
+		all.splice(after === undefined ? all.length : after + 1, 0, g);
+		return g;
+	}
+	function groupRow(g, i) {
+		var place = (B.places[g.on] || {})[g.place] || '', kind = B.kinds[g.on] || (B.proKinds[g.on] ? B.proKinds[g.on] + ' (' + T.pro + ')' : g.on);
+		function move(by) { all.splice(i, 1); all.splice(i + by, 0, g); groups(); focusRow(g); changed(); }
+		return h('div', { class: 'sgcfb-group' + (g.show ? '' : ' is-off'), 'data-key': g.key },
+			h('div', { class: 'sgcfb-bar' },
+				h('span', { class: 'sgcfb-drag', 'aria-hidden': 'true' }, '\u283F'),
+				h('button', { type: 'button', class: 'sgcfb-open', onclick: function () { edit(g); } }, h('strong', {}, g.name || T.groupNew), g.show ? null : h('span', { class: 'sgcfb-tag' }, T.hidden), h('span', { class: 'sgcfb-type' }, [T.fields + ': ' + g.fields.length, kind, place].filter(Boolean).join(' \u00b7 '))),
+				h('span', { class: 'sgcfb-arrow', 'aria-hidden': 'true' }, '\u203A')),
+			h('div', { class: 'sgcfb-acts' },
+				check(T.show, g.show, function (on) { g.show = on ? 1 : 0; groups(); focusRow(g); changed(); }),
+				h('button', { type: 'button', class: 'button-link', disabled: i === 0, 'aria-label': T.up, title: T.up, onclick: function () { move(-1); } }, '\u2191'),
+				h('button', { type: 'button', class: 'button-link', disabled: i === all.length - 1, 'aria-label': T.down, title: T.down, onclick: function () { move(1); } }, '\u2193'),
+				/* A copy has the same field names, so it is hidden until they are looked at. */
+				h('button', { type: 'button', class: 'button-link', onclick: function () { var c = add(T.copyOf.replace('%s', g.name || T.groupNew), g, i, 0); groups(); focusRow(c); changed(); } }, T.copy),
+				/^\d+$/.test(g.key) ? h('a', { href: B.export + '&group=' + g.key }, T.export) : null,
+				h('button', { type: 'button', class: 'button-link button-link-delete', onclick: function (e) { sure(e.target, function () { all.splice(i, 1); groups(); changed(); }); } }, T.remove)));
+	}
+	function groups() {
+		var items = h('div', { class: 'sgcfb-groups' }, all.length ? all.map(groupRow) : h('p', { class: 'sgcfb-empty' }, T.noGroups));
+		root.replaceChildren(
+			h('p', { class: 'sgcfb-about' }, T.about), items,
+			h('button', { type: 'button', class: 'button button-primary sgcfb-add', onclick: function () { edit(add(T.groupNew, B.fresh, undefined, 1)); changed(); root.querySelector('.sgcfb-c input').select(); } }, '+ ' + T.groupAdd),
+			h('div', { class: 'sgcfb-starters' }, h('span', {}, T.start), B.starters.map(function (s) { return h('button', { type: 'button', title: s.about, onclick: function () { edit(add(s.name, s.data, undefined, 1)); changed(); } }, s.name); })));
+		$(items).sortable({ items: '> .sgcfb-group', handle: '> .sgcfb-bar > .sgcfb-drag', axis: 'y', tolerance: 'pointer', update: function () {
+			var order = Array.prototype.map.call(items.children, function (n) { return n.dataset.key; });
+			all.sort(function (a, b) { return order.indexOf(a.key) - order.indexOf(b.key); });
+			groups(); changed();
+		} });
+	}
+
+	groups();
+	out.value = JSON.stringify(all);
+	/* What was saved can be removed later; groups this page never had are left alone by the server. */
+	$(root).closest('.agf-app').on('agf:saved', function () {
+		var keys = loaded.value.split(',').filter(Boolean);
+		all.forEach(function (g) { if (keys.indexOf(g.key) < 0) { keys.push(g.key); } });
+		loaded.value = keys.join(',');
+	});
 })(jQuery);

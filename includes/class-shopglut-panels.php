@@ -65,7 +65,14 @@ class ShopGlut_Layout_Panel extends ShopGlut_Options_Panel {
 	 */
 	public function read( $default = array() ) {
 		$layout = ShopGlut_Layouts::get( $this->layout_id );
-		return ( $layout && $layout['settings'] ) ? $layout['settings'] : $default;
+		$values = ( $layout && $layout['settings'] ) ? $layout['settings'] : $default;
+		/**
+		 * Values shown in the layout editor. A module adds values it keeps elsewhere here.
+		 *
+		 * @param mixed $values Stored settings.
+		 * @param array $layout Layout row.
+		 */
+		return $layout ? apply_filters( 'shopglut_layout_read', $values, $layout ) : $values;
 	}
 
 	/**
@@ -93,6 +100,13 @@ class ShopGlut_Layout_Panel extends ShopGlut_Options_Panel {
 			if ( ! isset( $values['display'] ) && isset( $layout['settings']['display'] ) ) {
 				$values['display'] = $layout['settings']['display'];
 			}
+			/**
+			 * Values saved in the layout editor. A module takes out the values it keeps elsewhere.
+			 *
+			 * @param array $values Clean values.
+			 * @param array $layout Layout row, as it was.
+			 */
+			$values = apply_filters( 'shopglut_layout_write', $values, $layout );
 		}
 		ShopGlut_Layouts::update( $this->layout_id, array( 'settings' => $values ) );
 	}

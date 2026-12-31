@@ -86,6 +86,8 @@ $sg_section( __( 'Results', 'shopglut' ), array(
 ) );
 
 $sg_section( __( 'Design', 'shopglut' ), array(
+	$sg_f( 'select', 'box_style', __( 'Search box', 'shopglut' ), 'split', array( 'options' => array( 'split' => __( 'Button beside the box', 'shopglut' ), 'joined' => __( 'Button joined to the box', 'shopglut' ), 'inside' => __( 'Button inside the box', 'shopglut' ), 'line' => __( 'Only a line under the text', 'shopglut' ) ) ) ),
+	$sg_f( 'select', 'results_style', __( 'Results', 'shopglut' ), 'list', array( 'options' => array( 'list' => __( 'List', 'shopglut' ), 'cards' => __( 'Cards in two columns', 'shopglut' ), 'compact' => __( 'Small rows', 'shopglut' ), 'large' => __( 'Large pictures', 'shopglut' ) ) ) ),
 	$sg_f( 'select', 'preset', __( 'Style', 'shopglut' ), 'theme', array( 'options' => array( 'theme' => __( 'Follow the theme: corners and shadow of the active theme', 'shopglut' ), 'soft' => __( 'Soft: rounded corners, light shadow', 'shopglut' ), 'sharp' => __( 'Sharp: square corners, thin lines', 'shopglut' ), 'pill' => __( 'Pill: round search box, rounded results', 'shopglut' ), 'flat' => __( 'Flat: no shadow, no border radius', 'shopglut' ) ), 'desc' => __( 'Applies to the search box, the results and the popup, in the theme\'s own search boxes as well. The numbers below change the style\'s own values when filled in.', 'shopglut' ) ) ),
 	$sg_f( 'number', 'radius', __( 'Corner roundness (px, empty = style default)', 'shopglut' ), '' ),
 	$sg_f( 'select', 'shadow', __( 'Results shadow', 'shopglut' ), '', array( 'options' => array( '' => __( 'Style default', 'shopglut' ), 'none' => __( 'None', 'shopglut' ), 'soft' => __( 'Soft', 'shopglut' ), 'strong' => __( 'Strong', 'shopglut' ) ) ) ),

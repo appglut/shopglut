@@ -12,7 +12,7 @@ ShopGlut_Schema::createSection( $SHOPGLUT_URGENCY_OPTIONS, array(
 		array( 'id' => 'countdown_text', 'type' => 'text', 'title' => __( 'Countdown text', 'shopglut' ), 'default' => 'Sale ends in' ),
 		array( 'id' => 'starting', 'type' => 'switcher', 'title' => __( 'Countdown to the start of a scheduled sale', 'shopglut' ), 'default' => 0 ),
 		array( 'id' => 'starting_text', 'type' => 'text', 'title' => __( 'Sale start text', 'shopglut' ), 'default' => 'Sale starts in' ),
-		array( 'id' => 'style', 'type' => 'select', 'title' => __( 'Countdown look', 'shopglut' ), 'options' => array( 'inline' => __( 'One line', 'shopglut' ), 'boxes' => __( 'Boxes', 'shopglut' ), 'round' => __( 'Circles', 'shopglut' ), 'dark' => __( 'Dark boxes', 'shopglut' ) ), 'default' => 'inline' ),
+		array( 'id' => 'style', 'type' => 'select', 'title' => __( 'Countdown look', 'shopglut' ), 'options' => array( 'inline' => __( 'One line', 'shopglut' ), 'boxes' => __( 'Boxes', 'shopglut' ), 'round' => __( 'Circles', 'shopglut' ), 'dark' => __( 'Solid boxes', 'shopglut' ), 'big' => __( 'Big numbers', 'shopglut' ), 'flip' => __( 'Flip clock', 'shopglut' ), 'bar' => __( 'Filled strip', 'shopglut' ) ), 'default' => 'inline' ),
 		array( 'id' => 'color', 'type' => 'color', 'title' => __( 'Countdown text color', 'shopglut' ), 'default' => '' ),
 		array( 'id' => 'box_color', 'type' => 'color', 'title' => __( 'Countdown box color', 'shopglut' ), 'default' => '' ),
 		array( 'id' => 'labels', 'type' => 'text', 'title' => __( 'Your own words for days, hours, min, sec', 'shopglut' ), 'default' => '', 'desc' => __( 'Four words separated by commas.', 'shopglut' ) ),

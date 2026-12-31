@@ -24,22 +24,19 @@ class ShopGlut_Product_Table_View {
 		return (bool) apply_filters( 'shopglut_pt_allowed', true, $atts );
 	}
 
-	private function assets() {
+	/** @var array Templates whose CSS is on the page. */
+	private $styled = array();
+
+	private function assets( $template ) {
+		wp_enqueue_style( 'sg-ptable', $this->m->asset( 'table.css' ), array(), SHOPGLUT_VERSION . '.' . filemtime( $this->m->dir . 'assets/table.css' ) );
+		if ( ! isset( $this->styled[ $template ] ) ) {
+			$this->styled[ $template ] = true;
+			wp_add_inline_style( 'sg-ptable', ShopGlut_Product_Table_Templates::css( $template ) );
+		}
 		if ( wp_script_is( 'sg-ptable', 'enqueued' ) ) {
 			return;
 		}
-		wp_enqueue_style( 'sg-ptable', $this->m->asset( 'table.css' ), array(), SHOPGLUT_VERSION );
-		$css = '';
-		foreach ( array( 'head_bg' => '.sg-ptable thead th{background', 'head_color' => '.sg-ptable thead th{color', 'button_color' => '.sg-ptable-form button.button{background' ) as $key => $rule ) {
-			$color = sanitize_hex_color( (string) $this->m->opt( $key, '' ) );
-			if ( $color ) {
-				$css .= $rule . ':' . $color . '!important}';
-			}
-		}
-		if ( $css ) {
-			wp_add_inline_style( 'sg-ptable', $css );
-		}
-		wp_enqueue_script( 'sg-ptable', $this->m->asset( 'table.js' ), array( 'jquery' ), SHOPGLUT_VERSION, true );
+		wp_enqueue_script( 'sg-ptable', $this->m->asset( 'table.js' ), array( 'jquery' ), SHOPGLUT_VERSION . '.' . filemtime( $this->m->dir . 'assets/table.js' ), true );
 		wp_localize_script(
 			'sg-ptable',
 			'sgPtable',
@@ -48,6 +45,8 @@ class ShopGlut_Product_Table_View {
 				'rows'     => WC_AJAX::get_endpoint( 'sg_pt_rows' ),
 				'cart'     => wc_get_cart_url(),
 				'checkout' => wc_get_checkout_url(),
+				// On the demo of a template nothing goes into the cart.
+				'demo'     => ShopGlut_Product_Table_Preview::layout() ? __( 'This is a demo: nothing was added to the cart.', 'shopglut' ) : '',
 				'viewCart' => __( 'View cart', 'shopglut' ),
 				'none'     => __( 'Tick at least one product.', 'shopglut' ),
 				'options'  => __( 'Choose the product options first.', 'shopglut' ),
@@ -113,7 +112,7 @@ class ShopGlut_Product_Table_View {
 			case 'price':
 				return '<span class="sg-pt-money">' . wp_kses_post( $p->get_price_html() ) . '</span>';
 			case 'stock':
-				return esc_html( $p->is_in_stock() ? ( $p->managing_stock() ? (string) $p->get_stock_quantity() : __( 'In stock', 'shopglut' ) ) : __( 'Out of stock', 'shopglut' ) );
+				return '<span class="' . ( $p->is_in_stock() ? 'sg-pt-in' : 'sg-pt-out' ) . '">' . esc_html( $p->is_in_stock() ? ( $p->managing_stock() ? (string) $p->get_stock_quantity() : __( 'In stock', 'shopglut' ) ) : __( 'Out of stock', 'shopglut' ) ) . '</span>';
 			case 'qty':
 				return $this->quantity( $p, $atts );
 			case 'cart':
@@ -293,7 +292,8 @@ class ShopGlut_Product_Table_View {
 		if ( ! $rows ) {
 			return '<p>' . esc_html__( 'No products found.', 'shopglut' ) . '</p>';
 		}
-		$this->assets();
+		$template = max( 1, (int) ( $atts['template'] ?? 1 ) );
+		$this->assets( $template );
 		$json = wp_json_encode( $atts );
 		$fmt  = array( 'symbol' => html_entity_decode( get_woocommerce_currency_symbol() ), 'pos' => get_option( 'woocommerce_currency_pos' ), 'dec' => wc_get_price_decimals() );
 		$conf = array( 'page' => 'none' === $atts['pagination'] ? 0 : max( 0, (int) $atts['page_size'] ), 'more' => 'more' === $atts['pagination'], 'server' => $server, 'pages' => $result['pages'], 'money' => $fmt, 'after' => $atts['after_add'] );
@@ -301,7 +301,7 @@ class ShopGlut_Product_Table_View {
 			$conf += array( 'atts' => $json, 'sig' => wp_hash( 'sgpt' . $json ) );
 		}
 		$style = in_array( $atts['style'], array( 'striped', 'bordered', 'dark' ), true ) ? ' sg-ptable-' . $atts['style'] : '';
-		$h     = '<form method="post" class="sg-ptable-form" data-config="' . esc_attr( wp_json_encode( $conf ) ) . '">' . wp_nonce_field( 'sg_ptable', 'sg_ptable_nonce', true, false );
+		$h     = '<form method="post" class="sg-ptable-form sg-pt-t' . $template . '" data-config="' . esc_attr( wp_json_encode( $conf ) ) . '">' . wp_nonce_field( 'sg_ptable', 'sg_ptable_nonce', true, false );
 		$h    .= '<div class="sg-ptable-tools">' . $this->tools( $rows, $atts ) . '</div>';
 		$h    .= '<div class="sg-ptable-wrap"><table class="sg-ptable shop_table' . esc_attr( $style ) . ( 'yes' === $atts['sort'] ? ' is-sortable' : '' ) . '"><thead><tr><th class="sg-pt-check"' . ( 'yes' === $atts['select'] ? '' : ' hidden' ) . '><input type="checkbox" class="sg-pt-all" aria-label="' . esc_attr__( 'Select all shown', 'shopglut' ) . '"></th>';
 		$hidden = array_filter( array_map( 'trim', explode( ',', (string) $atts['mobile_hide'] ) ) );

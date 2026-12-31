@@ -120,6 +120,11 @@
 	function setup( form ) {
 		var input = form.querySelector( '.search-field' );
 		var box = form.querySelector( '.sg-search-results' );
+		if ( cfg.look && ! box.sgLook ) {
+			box.sgLook = true;
+			box.className += ' ' + cfg.look;
+			box.style.cssText += cfg.lookVars;
+		}
 		var spin = form.querySelector( '.sg-search-spin' );
 		var clear = form.querySelector( '.sg-search-clear' );
 		var opener = form.querySelector( '.sg-search-open' );
@@ -310,7 +315,7 @@
 			}
 			open( true );
 		}
-		form.sgShow = show; // For the preview in the settings.
+		form.sgShow = show; // For the demo of a template.
 		function showRecent() {
 			var items = cfg.keep ? recent() : [];
 			if ( input.value.trim() || ! items.length ) {
