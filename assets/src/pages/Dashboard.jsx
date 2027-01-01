@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Button, Skeleton, Tag, message } from 'antd';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faArrowRight, faCubes, faLayerGroup, faCircleCheck, faBoxOpen, faStar, faGear, faToolbox, faStore, faSwatchbook } from '@fortawesome/free-solid-svg-icons';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import Header from '../components/Header';
 import { _admin, _pg } from '../components/adminData';
 import { moduleIcon } from '../components/icons';
@@ -29,10 +29,11 @@ const WOO_PAGES = [
   ['checkout', __( 'Checkout', 'shopglut' )],
   ['my-account', __( 'My Account', 'shopglut' )],
   ['order-complete', __( 'Order Complete', 'shopglut' )],
+  ['order-tracking', __( 'Order Tracking', 'shopglut' )],
 ];
 
 // The builder module of each page type: its screen lists that page's designs.
-const BUILDERS = { product: 'product-page', shop: 'shop-archive', cart: 'cart-page', checkout: 'checkout-page', 'my-account': 'account-page', 'order-complete': 'order-complete' };
+const BUILDERS = { product: 'product-page', shop: 'shop-archive', cart: 'cart-page', checkout: 'checkout-page', 'my-account': 'account-page', 'order-complete': 'order-complete', 'order-tracking': 'order-tracking' };
 
 const withArgs = (url, args) => url + (url.includes('?') ? '&' : '?') + new URLSearchParams(args).toString();
 
@@ -132,7 +133,7 @@ export default function Dashboard() {
               </div>
               <p className="sg-card-text">{m.description}</p>
               <div className="sg-card-foot">
-                <span>{sprintf( __( '%1$d layouts · %2$d active', 'shopglut' ), m.layout_count, m.active_count )}</span>
+                <span>{sprintf( _n( '%1$d layout · %2$d active', '%1$d layouts · %2$d active', m.layout_count, 'shopglut' ), m.layout_count, m.active_count )}</span>
                 <FontAwesomeIcon icon={faArrowRight} />
               </div>
             </a>
