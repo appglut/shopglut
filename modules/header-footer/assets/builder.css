@@ -92,3 +92,4 @@
 .sghf-set .sghf-media{margin-top:5px}
 @media(max-width:1100px){.sghfb-main{grid-template-columns:minmax(0,1fr)}.sghfb-side{border-inline-start:0;border-top:1px solid #dcdcde}}
 @media(max-width:782px){.sghfb-cols{grid-template-columns:minmax(0,1fr)!important}.sghfb-in input,.sghfb-in select{min-height:40px}}
+.sghf-item{border:1px solid #dcdcde;background:#fff;margin-top:8px;padding:0 12px}.sghf-item summary{cursor:pointer;font-weight:600;padding:10px 0}.sghf-item .sghf-item-set{border:0;margin:0;padding:0;max-width:560px}

@@ -24,10 +24,7 @@ class ShopGlut_Shipments {
 		add_action( 'woocommerce_order_details_after_order_table', array( $this, 'account' ) );
 		add_filter( 'woocommerce_my_account_my_orders_actions', array( $this, 'track_action' ), 10, 2 );
 		add_action( 'rest_api_init', array( $this, 'routes' ) );
-		add_filter( 'manage_woocommerce_page_wc-orders_columns', array( $this, 'column' ), 20 );
-		add_filter( 'manage_edit-shop_order_columns', array( $this, 'column' ), 20 );
-		add_action( 'manage_woocommerce_page_wc-orders_custom_column', array( $this, 'column_value' ), 10, 2 );
-		add_action( 'manage_shop_order_posts_custom_column', array( $this, 'column_value' ), 10, 2 );
+		add_action( 'admin_menu', array( $this, 'menu' ) );
 		if ( $this->opt( 'shipped_status', 0 ) ) {
 			add_action( 'init', array( $this, 'register_status' ) );
 			add_filter( 'wc_order_statuses', array( $this, 'statuses' ) );
@@ -212,20 +209,6 @@ class ShopGlut_Shipments {
 		return rest_ensure_response( self::of( $order ) );
 	}
 
-	/** Tracking numbers in the order list. */
-	public function column( $columns ) {
-		$columns['sg_tracking'] = __( 'Tracking', 'shopglut' );
-		return $columns;
-	}
-
-	public function column_value( $column, $order_or_id ) {
-		if ( 'sg_tracking' !== $column ) {
-			return;
-		}
-		$order = $order_or_id instanceof WC_Order ? $order_or_id : wc_get_order( $order_or_id );
-		echo $order ? esc_html( implode( ', ', wp_list_pluck( self::of( $order ), 'number' ) ) ) : '';
-	}
-
 	public function register_status() {
 		register_post_status(
 			'wc-sg-shipped',
@@ -255,5 +238,28 @@ class ShopGlut_Shipments {
 			$statuses[] = 'sg-shipped';
 		}
 		return $statuses;
+	}
+
+	public function menu() {
+		ShopGlut_Admin::add_tab( 'order-tracking', __( 'Shipments', 'shopglut' ), 'edit_shop_orders', 'shipments', array( $this, 'screen' ) );
+	}
+
+	public function screen() {
+		ShopGlut_Screen::open( __( 'Shipments', 'shopglut' ), __( 'The tracking numbers of each order.', 'shopglut' ) );
+		ShopGlut_Screen::card();
+		ShopGlut_Lists::show(
+			array(
+				'module' => 'order-tracking',
+				'tab'    => 'shipments',
+				'type'   => 'orders',
+				'head'   => array( __( 'Order', 'shopglut' ), __( 'Status', 'shopglut' ), __( 'Tracking', 'shopglut' ) ),
+				'row'    => static function ( $order ) {
+					$numbers = implode( ', ', wp_list_pluck( self::of( $order ), 'number' ) );
+					return array( ShopGlut_Lists::order_link( $order ), esc_html( wc_get_order_status_name( $order->get_status() ) ), $numbers ? esc_html( $numbers ) : '—' );
+				},
+				'empty'  => __( 'No orders.', 'shopglut' ),
+			)
+		);
+		ShopGlut_Screen::close();
 	}
 }

@@ -81,12 +81,10 @@ class ShopGlut_Module_Review_Summary extends ShopGlut_Module {
 		} elseif ( 'reviews' === $this->opt( 'position', 'reviews' ) ) {
 			add_filter( 'woocommerce_product_tabs', array( $this, 'wrap_reviews_tab' ), 98 );
 		}
-		add_filter( 'post_row_actions', array( $this, 'row_action' ), 20, 2 );
 		add_action( 'admin_action_sg_review_summary', array( $this, 'write_one' ) );
+		add_action( 'admin_menu', array( $this, 'write_menu' ) );
+		add_action( 'admin_post_sg_rs_write', array( $this, 'bulk_run' ) );
 		add_action( 'admin_action_sg_review_sample', array( $this, 'sample_page' ) );
-		add_filter( 'bulk_actions-edit-product', array( $this, 'bulk_action' ) );
-		add_filter( 'handle_bulk_actions-edit-product', array( $this, 'bulk_run' ), 10, 3 );
-		add_action( 'admin_notices', array( $this, 'notice' ) );
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			WP_CLI::add_command( 'shopglut review-summary', array( $this, 'cli' ) );
 		}
@@ -287,49 +285,13 @@ class ShopGlut_Module_Review_Summary extends ShopGlut_Module {
 		return true;
 	}
 
-	public function row_action( $actions, $post ) {
-		if ( 'product' === $post->post_type && current_user_can( 'edit_post', $post->ID ) ) {
-			$url                      = wp_nonce_url( admin_url( 'admin.php?action=sg_review_summary&product=' . $post->ID ), 'sg_rs_' . $post->ID );
-			$actions['sg_rs_write'] = '<a href="' . esc_url( $url ) . '">' . esc_html__( 'Write review summary', 'shopglut' ) . '</a>';
-			$sample                  = wp_nonce_url( admin_url( 'admin.php?action=sg_review_sample&product=' . $post->ID ), 'sg_rs_' . $post->ID );
-			$actions['sg_rs_sample'] = '<a href="' . esc_url( $sample ) . '">' . esc_html__( 'Sample summary', 'shopglut' ) . '</a>';
-		}
-		return $actions;
-	}
-
 	public function write_one() {
 		$id = isset( $_GET['product'] ) ? absint( $_GET['product'] ) : 0;
 		check_admin_referer( 'sg_rs_' . $id );
 		if ( ! current_user_can( 'edit_post', $id ) ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'shopglut' ) );
 		}
-		wp_safe_redirect( add_query_arg( 'sg_rs_queued', (int) $this->rewrite( $id ), admin_url( 'edit.php?post_type=product' ) ) );
-		exit;
-	}
-
-	public function bulk_action( $actions ) {
-		$actions['sg_rs_write'] = __( 'Write review summaries', 'shopglut' );
-		return $actions;
-	}
-
-	public function bulk_run( $url, $action, $ids ) {
-		if ( 'sg_rs_write' !== $action ) {
-			return $url;
-		}
-		$done = 0;
-		foreach ( array_map( 'absint', $ids ) as $id ) {
-			if ( current_user_can( 'edit_post', $id ) ) {
-				$done += (int) $this->rewrite( $id );
-			}
-		}
-		return add_query_arg( 'sg_rs_queued', $done, $url );
-	}
-
-	public function notice() {
-		if ( isset( $_GET['sg_rs_queued'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			/* translators: %d: products. */
-			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( sprintf( __( 'Review summaries queued: %d. Products with too few reviews or a locked text are left as they are.', 'shopglut' ), absint( $_GET['sg_rs_queued'] ) ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		}
+		ShopGlut_Lists::back( 'review-summary', 'write', (int) $this->rewrite( $id ) );
 	}
 
 	/**
@@ -495,6 +457,45 @@ class ShopGlut_Module_Review_Summary extends ShopGlut_Module {
 	 */
 	public function shortcode( $atts ) {
 		return $this->shortcode_for_product( $atts, array( $this, 'show' ) );
+	}
+
+	public function write_menu() {
+		ShopGlut_Admin::add_tab( 'review-summary', __( 'Write summaries', 'shopglut' ), 'edit_products', 'write', array( $this, 'write_screen' ) );
+	}
+
+	public function write_screen() {
+		ShopGlut_Screen::open( __( 'Write summaries', 'shopglut' ), __( 'Queue a new summary for one or many products. Products with too few reviews or a locked text are left as they are.', 'shopglut' ) );
+		ShopGlut_Screen::card();
+		ShopGlut_Lists::show(
+			array(
+				'module' => 'review-summary',
+				'tab'    => 'write',
+				'head'   => array( __( 'Product', 'shopglut' ), __( 'Reviews', 'shopglut' ), '' ),
+				'row'    => static function ( $product ) {
+					$id = $product->get_id();
+					return array(
+						ShopGlut_Lists::product_link( $product ),
+						(int) $product->get_review_count(),
+						ShopGlut_Screen::button( wp_nonce_url( admin_url( 'admin.php?action=sg_review_summary&product=' . $id ), 'sg_rs_' . $id ), __( 'Write', 'shopglut' ) ) . ' ' . ShopGlut_Screen::button( wp_nonce_url( admin_url( 'admin.php?action=sg_review_sample&product=' . $id ), 'sg_rs_' . $id ), __( 'Sample', 'shopglut' ) ),
+					);
+				},
+				'bulk'   => array( 'write' => __( 'Write review summaries', 'shopglut' ) ),
+				'action' => 'sg_rs_write',
+			)
+		);
+		ShopGlut_Screen::close();
+	}
+
+	/** Queue the summaries of the picked products. */
+	public function bulk_run() {
+		list( $ids ) = ShopGlut_Lists::posted( 'sg_rs_write', 'edit_products' );
+		$done        = 0;
+		foreach ( $ids as $id ) {
+			if ( current_user_can( 'edit_post', $id ) ) {
+				$done += (int) $this->rewrite( $id );
+			}
+		}
+		ShopGlut_Lists::back( 'review-summary', 'write', $done );
 	}
 }
 

@@ -43,14 +43,12 @@ class ShopGlut_Checkout_Fields {
 	public function __construct() {
 		$values        = appglut_get_option( ShopGlut_Panels::module_option( 'checkout-fields' ) );
 		$this->options = is_array( $values ) ? $values : array();
+		add_action( 'admin_menu', array( $this, 'answers_menu' ) );
 
 		add_filter( 'woocommerce_checkout_fields', array( $this, 'classic_fields' ), 1000 );
 		add_filter( 'woocommerce_country_locale_field_selectors', array( $this, 'locale_selectors' ), 1000 );
 		add_action( 'woocommerce_checkout_create_order', array( $this, 'save' ), 20, 2 );
 
-		add_action( 'woocommerce_admin_order_data_after_billing_address', array( $this, 'admin_billing' ) );
-		add_action( 'woocommerce_admin_order_data_after_shipping_address', array( $this, 'admin_shipping' ) );
-		add_action( 'woocommerce_admin_order_data_after_order_details', array( $this, 'admin_order' ) );
 		add_action( 'woocommerce_order_details_after_customer_details', array( $this, 'customer_details' ) );
 		add_action( 'shopglut_order_complete_after_layout', array( $this, 'thankyou_layout_details' ) );
 		add_filter( 'woocommerce_email_order_meta_fields', array( $this, 'email_fields' ), 10, 3 );
@@ -839,41 +837,6 @@ class ShopGlut_Checkout_Fields {
 	}
 
 	/**
-	 * Admin order screen: billing fields.
-	 *
-	 * @param WC_Order $order Order.
-	 * @return void
-	 */
-	public function admin_billing( $order ) {
-		self::print_values( $this->values( $order, 'billing' ) );
-	}
-
-	/**
-	 * Admin order screen: shipping fields.
-	 *
-	 * @param WC_Order $order Order.
-	 * @return void
-	 */
-	public function admin_shipping( $order ) {
-		self::print_values( $this->values( $order, 'shipping' ) );
-	}
-
-	/**
-	 * Admin order screen: order fields.
-	 *
-	 * @param WC_Order $order Order.
-	 * @return void
-	 */
-	public function admin_order( $order ) {
-		$values = $this->values( $order, 'order' );
-		if ( $values ) {
-			echo '<div class="form-field form-field-wide">';
-			self::print_values( $values );
-			echo '</div>';
-		}
-	}
-
-	/**
 	 * Customer's order page and thank you page.
 	 *
 	 * @param WC_Order $order Order.
@@ -1132,5 +1095,33 @@ class ShopGlut_Checkout_Fields {
 			}
 		}
 		return $locale;
+	}
+
+	public function answers_menu() {
+		ShopGlut_Admin::add_tab( 'checkout-fields', __( 'Order answers', 'shopglut' ), 'edit_shop_orders', 'answers', array( $this, 'answers_screen' ) );
+	}
+
+	/** What customers typed into your own checkout fields, order by order. */
+	public function answers_screen() {
+		ShopGlut_Screen::open( __( 'Order answers', 'shopglut' ), __( 'What customers filled into your own checkout fields.', 'shopglut' ) );
+		ShopGlut_Screen::card();
+		ShopGlut_Lists::show(
+			array(
+				'module' => 'checkout-fields',
+				'tab'    => 'answers',
+				'type'   => 'orders',
+				'head'   => array( __( 'Order', 'shopglut' ), __( 'Date', 'shopglut' ), __( 'Answers', 'shopglut' ) ),
+				'row'    => function ( $order ) {
+					ob_start();
+					foreach ( array( 'billing', 'shipping', 'order' ) as $group ) {
+						self::print_values( $this->values( $order, $group ) );
+					}
+					$answers = ob_get_clean();
+					return array( ShopGlut_Lists::order_link( $order ), esc_html( wc_format_datetime( $order->get_date_created() ) ), $answers ? $answers : '—' );
+				},
+				'empty'  => __( 'No orders.', 'shopglut' ),
+			)
+		);
+		ShopGlut_Screen::close();
 	}
 }

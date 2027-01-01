@@ -16,35 +16,13 @@ class ShopGlut_Field_Forms {
 
 	/** Hooks of the admin screens. */
 	public function __construct() {
-		add_action( 'admin_init', array( $this, 'screens' ) );
 		add_action( 'admin_notices', array( $this, 'notices' ) );
-		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
 		add_action( 'wp_ajax_sgcf_search', array( $this, 'search' ) );
-		add_action( 'pre_get_posts', array( $this, 'sort' ) );
 	}
 
 	/* ---------------------------------------------------------------------
 	 * Assets
 	 * ------------------------------------------------------------------- */
-
-	/** Load the script and styles where groups can show. */
-	public function assets() {
-		$screen = get_current_screen();
-		if ( ! $screen ) {
-			return;
-		}
-		if ( 'edit' === $screen->base || false !== strpos( $screen->id, 'wc-orders' ) ) {
-			// WooCommerce fixes the column widths, so a column without one shrinks to nothing.
-			wp_add_inline_style( 'common', '.wp-list-table th[class*="column-sgcf_"],.wp-list-table th[class*="column-sgfield_"]{width:90px}.wp-list-table td[class*="column-sgcf_"],.wp-list-table td[class*="column-sgfield_"]{overflow-wrap:break-word}' );
-			return;
-		}
-		foreach ( ShopGlut_Field_Groups::all() as $group ) {
-			if ( in_array( $screen->base, array( 'term', 'edit-tags' ), true ) && in_array( $screen->taxonomy, $group['on_types'], true ) ) {
-				self::enqueue();
-				return;
-			}
-		}
-	}
 
 	/** Script and styles of the inputs. */
 	public static function enqueue( $front = false ) {
@@ -79,7 +57,7 @@ class ShopGlut_Field_Forms {
 	 * ------------------------------------------------------------------- */
 
 	/** Groups that may show on an edit screen; the script then follows category and type changes. */
-	private static function possible( $kind, $id, $type ) {
+	public static function possible( $kind, $id, $type ) {
 		return array_filter(
 			ShopGlut_Field_Groups::all(),
 			static function ( $group ) use ( $kind, $id, $type ) {
@@ -519,65 +497,8 @@ class ShopGlut_Field_Forms {
 		}
 	}
 
-	/* ---------------------------------------------------------------------
-	 * Categories, tags and brands; columns
-	 * ------------------------------------------------------------------- */
-
-	/** Hooks that need the names of post types and taxonomies. */
-	public function screens() {
-		global $pagenow;
-		if ( ! in_array( $pagenow, array( 'edit.php', 'edit-tags.php', 'term.php', 'admin-ajax.php' ), true ) ) {
-			return;
-		}
-		foreach ( ShopGlut_Field_Groups::all() as $group ) {
-			if ( 'term' === $group['on'] ) {
-				foreach ( $group['on_types'] as $taxonomy ) {
-					if ( ! has_action( $taxonomy . '_edit_form_fields', array( $this, 'term_edit' ) ) ) {
-						add_action( $taxonomy . '_edit_form_fields', array( $this, 'term_edit' ), 20, 2 );
-						add_action( $taxonomy . '_add_form_fields', array( $this, 'term_add' ), 20 );
-						add_filter( 'manage_edit-' . $taxonomy . '_columns', array( $this, 'term_columns' ) );
-						add_filter( 'manage_' . $taxonomy . '_custom_column', array( $this, 'term_column' ), 10, 3 );
-					}
-				}
-			}
-		}
-		add_action( 'created_term', array( $this, 'save_term' ), 20, 3 );
-		add_action( 'edited_term', array( $this, 'save_term' ), 20, 3 );
-		foreach ( self::column_types() as $type ) {
-			add_filter( 'manage_' . $type . '_posts_columns', array( $this, 'post_columns' ), 30 );
-			add_action( 'manage_' . $type . '_posts_custom_column', array( $this, 'post_column' ), 10, 2 );
-			add_filter( 'manage_edit-' . $type . '_sortable_columns', array( $this, 'sortable' ) );
-		}
-	}
-
-	/** Inputs on a term's own screen. */
-	public function term_edit( $term, $taxonomy ) {
-		foreach ( self::possible( 'term', $term->term_id, $taxonomy ) as $group ) {
-			echo '<tr class="form-field"><th scope="row">' . esc_html( $group['name'] ) . '</th><td>';
-			self::render( $group, 'term', $term->term_id );
-			echo '</td></tr>';
-		}
-	}
-
-	/** Inputs on the "Add new" form. */
-	public function term_add( $taxonomy ) {
-		foreach ( self::possible( 'term', 0, $taxonomy ) as $group ) {
-			echo '<div class="form-field"><h3>' . esc_html( $group['name'] ) . '</h3>';
-			self::render( $group, 'term', 0 );
-			echo '</div>';
-		}
-	}
-
-	/** Save the fields of a term. */
-	public function save_term( $term_id, $tt_id, $taxonomy ) {
-		$posted = self::posted();
-		if ( $posted && current_user_can( 'edit_term', $term_id ) ) {
-			self::remember( self::save( $posted, 'term', $term_id, $taxonomy ) );
-		}
-	}
-
-	/** Fields with "Show as a column", by name. */
-	private static function column_fields( $kind, $type ) {
+	/** Fields shown in the Values list, by name. */
+	public static function column_fields( $kind, $type ) {
 		$out = array();
 		foreach ( ShopGlut_Field_Groups::all() as $group ) {
 			if ( ShopGlut_Field_Groups::fits( $group, $kind, $type ) ) {
@@ -589,48 +510,6 @@ class ShopGlut_Field_Forms {
 			}
 		}
 		return $out;
-	}
-
-	/** Post types that have a field with a column. */
-	private static function column_types() {
-		$out = array();
-		foreach ( ShopGlut_Field_Groups::all() as $group ) {
-			if ( in_array( $group['on'], array( 'product', 'post' ), true ) && array_filter( array_column( $group['fields'], 'column' ) ) ) {
-				$out = array_merge( $out, 'product' === $group['on'] ? array( 'product' ) : $group['on_types'] );
-			}
-		}
-		return array_unique( $out );
-	}
-
-	/** The post type of the list on screen. */
-	private static function list_type() {
-		$type = str_replace( array( 'manage_', '_posts_columns', '_posts_custom_column' ), '', (string) current_filter() );
-		return 0 === strpos( $type, 'edit-' ) ? str_replace( array( 'edit-', '_sortable_columns' ), '', $type ) : $type;
-	}
-
-	/** Add columns before the date. */
-	public function post_columns( $columns ) {
-		$type = self::list_type();
-		$new  = array();
-		foreach ( self::column_fields( 'product' === $type ? 'product' : 'post', $type ) as $name => $field ) {
-			$new[ 'sgcf_' . $name ] = esc_html( $field['label'] );
-		}
-		$at = array_search( 'date', array_keys( $columns ), true );
-		$at = false === $at ? count( $columns ) : $at;
-		return array_slice( $columns, 0, $at, true ) + $new + array_slice( $columns, $at, null, true );
-	}
-
-	/** Print a cell. */
-	public function post_column( $column, $post_id ) {
-		if ( 0 !== strpos( $column, 'sgcf_' ) ) {
-			return;
-		}
-		$type  = self::list_type();
-		$kind  = 'product' === $type ? 'product' : 'post';
-		$field = self::column_fields( $kind, $type )[ substr( $column, 5 ) ] ?? null;
-		if ( $field ) {
-			echo self::cell( $field, ShopGlut_Fields::value( $field, $kind, $post_id ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in cell().
-		}
 	}
 
 	/** A short cell. */
@@ -645,59 +524,5 @@ class ShopGlut_Field_Forms {
 		}
 		$text = ShopGlut_Field_Types::text( $field, $value );
 		return '' === $text ? '—' : esc_html( wp_html_excerpt( $text, 80, '…' ) );
-	}
-
-	/** Columns with one plain value can be sorted. */
-	public function sortable( $columns ) {
-		$type = self::list_type();
-		foreach ( self::column_fields( 'product' === $type ? 'product' : 'post', $type ) as $name => $field ) {
-			if ( ! ShopGlut_Field_Types::is_multi( $field ) && in_array( $field['type'], array( 'text', 'number', 'range', 'date', 'datetime', 'time', 'select', 'radio', 'buttons', 'switch', 'email', 'phone' ), true ) ) {
-				$columns[ 'sgcf_' . $name ] = 'sgcf_' . $name;
-			}
-		}
-		return $columns;
-	}
-
-	/** Sort a list by a field; items without a value stay in the list. */
-	public function sort( $query ) {
-		$by = is_admin() && $query->is_main_query() ? $query->get( 'orderby' ) : '';
-		if ( ! is_string( $by ) || 0 !== strpos( $by, 'sgcf_' ) ) {
-			return;
-		}
-		$type  = (string) $query->get( 'post_type' );
-		$field = self::column_fields( 'product' === $type ? 'product' : 'post', $type )[ substr( $by, 5 ) ] ?? null;
-		if ( ! $field ) {
-			return;
-		}
-		$query->set(
-			'meta_query',
-			array_merge(
-				(array) $query->get( 'meta_query' ),
-				array(
-					array(
-						'relation' => 'OR',
-						'sgcf_by'  => array( 'key' => $field['name'], 'compare' => 'EXISTS', 'type' => in_array( $field['type'], array( 'number', 'range' ), true ) ? 'DECIMAL(20,4)' : 'CHAR' ),
-						array( 'key' => $field['name'], 'compare' => 'NOT EXISTS' ),
-					),
-				)
-			)
-		);
-		$query->set( 'orderby', array( 'sgcf_by' => 'DESC' === strtoupper( (string) $query->get( 'order' ) ) ? 'DESC' : 'ASC', 'title' => 'ASC' ) );
-	}
-
-	/** Columns of a term list. */
-	public function term_columns( $columns ) {
-		$taxonomy = str_replace( array( 'manage_edit-', '_columns' ), '', (string) current_filter() );
-		foreach ( self::column_fields( 'term', $taxonomy ) as $name => $field ) {
-			$columns[ 'sgcf_' . $name ] = esc_html( $field['label'] );
-		}
-		return $columns;
-	}
-
-	/** A cell of a term list. */
-	public function term_column( $html, $column, $term_id ) {
-		$taxonomy = str_replace( array( 'manage_', '_custom_column' ), '', (string) current_filter() );
-		$field    = 0 === strpos( $column, 'sgcf_' ) ? ( self::column_fields( 'term', $taxonomy )[ substr( $column, 5 ) ] ?? null ) : null;
-		return $field ? self::cell( $field, ShopGlut_Fields::value( $field, 'term', $term_id ) ) : $html;
 	}
 }

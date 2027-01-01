@@ -330,6 +330,8 @@ class ShopGlut_Module_Brands extends ShopGlut_Module {
 				),
 				'hierarchical'      => true,
 				'show_admin_column' => true,
+				// Managed in the module's Brands tab.
+				'show_in_menu'      => false,
 				'show_in_rest'      => true,
 				'rewrite'           => array( 'slug' => 'brand' ),
 			)

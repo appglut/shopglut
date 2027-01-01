@@ -17,16 +17,9 @@ class ShopGlut_Review_Admin {
 
 	public function __construct( $module ) {
 		$this->module = $module;
-		add_action( 'add_meta_boxes', array( $this, 'boxes' ) );
-		add_action( 'edit_comment', array( $this, 'save' ) );
+		add_action( 'admin_post_sg_review_edit', array( $this, 'edit' ) );
 		add_action( 'admin_menu', array( $this, 'menu' ), 98 );
 		add_action( 'admin_post_sg_review_requests', array( $this, 'requests' ) );
-	}
-
-	public function boxes( $screen ) {
-		if ( 'comment' === $screen ) {
-			add_meta_box( 'sg-review-photos', __( 'Review photos and details', 'shopglut' ), array( $this, 'photos_box' ), 'comment', 'normal' );
-		}
 	}
 
 	public function photos_box( $comment ) {
@@ -64,7 +57,59 @@ class ShopGlut_Review_Admin {
 	}
 
 	public function menu() {
+		ShopGlut_Admin::add_tab( 'photo-reviews', __( 'Reviews', 'shopglut' ), 'moderate_comments', 'reviews', array( $this, 'reviews' ) );
 		ShopGlut_Admin::add_page( 'photo-reviews', __( 'Review requests', 'shopglut' ), 'manage_woocommerce', 'sg-review-requests', array( $this, 'screen' ), 'requests' );
+	}
+
+	/** Every product review; one opens with its photos and details. */
+	public function reviews() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only chooses what is shown.
+		$one   = isset( $_GET['review'] ) ? get_comment( absint( $_GET['review'] ) ) : null;
+		$paged = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
+		$saved = isset( $_GET['saved'] );
+		// phpcs:enable
+		ShopGlut_Screen::open( __( 'Reviews', 'shopglut' ), __( 'Photos and details of each product review.', 'shopglut' ) );
+		if ( $saved ) {
+			ShopGlut_Screen::note( __( 'Review saved.', 'shopglut' ) );
+		}
+		if ( $one && 'review' === $one->comment_type ) {
+			/* translators: 1: customer, 2: product. */
+			ShopGlut_Screen::card( sprintf( __( '%1$s on %2$s', 'shopglut' ), $one->comment_author, get_the_title( $one->comment_post_ID ) ), wp_html_excerpt( wp_strip_all_tags( $one->comment_content ), 300, '…' ) );
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="sg_review_edit"><input type="hidden" name="review" value="' . (int) $one->comment_ID . '">';
+			$this->photos_box( $one );
+			echo '<p><button class="button button-primary">' . esc_html__( 'Save review', 'shopglut' ) . '</button> ' . ShopGlut_Screen::button( ShopGlut_Admin::tab_url( 'photo-reviews', 'reviews' ), __( 'All reviews', 'shopglut' ) ) . '</p></form>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- button() escapes.
+			ShopGlut_Screen::close();
+			return;
+		}
+		$ask   = array( 'type' => 'review', 'status' => 'all' );
+		$total = (int) get_comments( $ask + array( 'count' => true ) );
+		$rows  = array();
+		foreach ( get_comments( $ask + array( 'number' => 30, 'offset' => 30 * ( $paged - 1 ) ) ) as $review ) {
+			$rows[] = array(
+				'<a href="' . esc_url( ShopGlut_Admin::tab_url( 'photo-reviews', 'reviews', array( 'review' => $review->comment_ID ) ) ) . '">' . esc_html( $review->comment_author ) . '</a>',
+				esc_html( get_the_title( $review->comment_post_ID ) ),
+				(int) get_comment_meta( $review->comment_ID, 'rating', true ),
+				count( array_filter( (array) get_comment_meta( $review->comment_ID, ShopGlut_Module_Photo_Reviews::META, true ) ) ),
+				esc_html( get_comment_date( '', $review ) ),
+			);
+		}
+		ShopGlut_Screen::card();
+		ShopGlut_Screen::table( array( __( 'Customer', 'shopglut' ), __( 'Product', 'shopglut' ), __( 'Stars', 'shopglut' ), __( 'Photos', 'shopglut' ), __( 'Date', 'shopglut' ) ), $rows, __( 'No reviews yet.', 'shopglut' ), array( 2, 3 ) );
+		if ( $total > 30 ) {
+			echo '<p class="sg-ui-pages">' . wp_kses_post( (string) paginate_links( array( 'base' => add_query_arg( 'paged', '%#%' ), 'format' => '', 'current' => $paged, 'total' => (int) ceil( $total / 30 ) ) ) ) . '</p>';
+		}
+		ShopGlut_Screen::close();
+	}
+
+	public function edit() {
+		$id = isset( $_POST['review'] ) ? absint( $_POST['review'] ) : 0;
+		check_admin_referer( 'sg_review_edit', 'sg_review_edit_nonce' );
+		if ( ! current_user_can( 'edit_comment', $id ) ) {
+			wp_die( esc_html__( 'You cannot change this review.', 'shopglut' ) );
+		}
+		$this->save( $id );
+		wp_safe_redirect( ShopGlut_Admin::tab_url( 'photo-reviews', 'reviews', array( 'review' => $id, 'saved' => 1 ) ) );
+		exit;
 	}
 
 	public function screen() {

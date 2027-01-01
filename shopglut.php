@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name: ShopGlut – Page builders, Variation Swatches, Wishlist, Shop Filters, Checkout Page Editor, 10 Ready Themes, 30+ modules for WooCommerce
+ * Plugin Name: ShopGlut – Page builders, Variation Swatches, Wishlist, Shop Filters, Checkout Page Editor, 50+ Free Ready Themes, 30+ modules for WooCommerce
  * Plugin URI:  https://wordpress.org/plugins/shopglut/
- * Description: Page builders with designs from 10 free and 5 Pro store themes, Variation Swatches, Wishlist, Shop Filters, Checkout Editor and 30+ modules for WooCommerce.
- * Version:     2.8.0
+ * Description: Page builders with designs from 53 free and 61 Pro store themes, Variation Swatches, Wishlist, Shop Filters, Checkout Editor and 30+ modules for WooCommerce.
+ * Version:     2.9.0
  * Author:      AppGlut
  * Author URI:  https://www.appglut.com
  * License:     GPLv2 or later
@@ -18,7 +18,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'SHOPGLUT_VERSION', '2.8.0' );
+define( 'SHOPGLUT_VERSION', '2.9.0' );
 define( 'SHOPGLUT_FILE', __FILE__ );
 define( 'SHOPGLUT_BASENAME', plugin_basename( __FILE__ ) );
 define( 'SHOPGLUT_PATH', plugin_dir_path( __FILE__ ) );
@@ -53,6 +53,8 @@ require_once SHOPGLUT_PATH . 'includes/class-shopglut-settings.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-frontend.php';
 require_once SHOPGLUT_PATH . 'includes/kit/class-shopglut-kit.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-screen.php';
+require_once SHOPGLUT_PATH . 'includes/class-shopglut-lists.php';
+require_once SHOPGLUT_PATH . 'includes/class-shopglut-csv.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-admin.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-ajax.php';
 require_once SHOPGLUT_PATH . 'includes/class-shopglut-library.php';

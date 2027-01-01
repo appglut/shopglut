@@ -139,6 +139,8 @@ class ShopGlut_Module_Custom_Fields extends ShopGlut_Module {
 			require_once $this->dir . 'includes/class-import.php';
 			require_once $this->dir . 'includes/class-builder.php';
 			new ShopGlut_Field_Forms();
+			require_once __DIR__ . '/includes/class-values-screen.php';
+			new ShopGlut_Field_Values_Screen();
 			new ShopGlut_Field_Builder( $this );
 		}
 	}

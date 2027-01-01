@@ -52,13 +52,3 @@ ShopGlut_Schema::createSection(
 		),
 	)
 );
-ShopGlut_Schema::createSection(
-	$shopglut_qa_options,
-	array(
-		'title'  => __( 'AI', 'shopglut' ),
-		'fields' => array(
-			array( 'id' => 'openai_key', 'type' => 'text', 'title' => __( 'OpenAI API key (only if no AI is connected in Settings > Connectors)', 'shopglut' ), 'default' => '', 'attributes' => array( 'type' => 'password', 'autocomplete' => 'off' ) ),
-			array( 'id' => 'openai_model', 'type' => 'text', 'title' => __( 'OpenAI model', 'shopglut' ), 'default' => 'gpt-4o-mini' ),
-		),
-	)
-);

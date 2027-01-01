@@ -34,9 +34,8 @@ class ShopGlut_Brands_Extras {
 			add_action( $hook, array( __CLASS__, 'clear_cache' ) );
 		}
 		if ( is_admin() ) {
-			add_action( 'after-' . ShopGlut_Module_Brands::TAX . '-table', array( $this, 'tools' ) );
+			add_action( 'shopglut_brands_screen', array( $this, 'tools' ) );
 			add_action( 'admin_post_sg_brand_tool', array( $this, 'handle_tool' ) );
-			add_action( 'admin_notices', array( $this, 'tool_notice' ) );
 		}
 	}
 
@@ -186,12 +185,13 @@ class ShopGlut_Brands_Extras {
 		}
 	}
 
-	/** Forms under the brand table. */
+	/** Forms under the list of brands. */
 	public function tools() {
 		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
 		}
-		echo '<div class="card"><h2>' . esc_html__( 'Brand tools', 'shopglut' ) . '</h2><form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		ShopGlut_Screen::card( __( 'Brand tools', 'shopglut' ) );
+		echo '<form method="post" enctype="multipart/form-data" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 		echo '<input type="hidden" name="action" value="sg_brand_tool">';
 		wp_nonce_field( 'sg_brand_tool' );
 		$buttons = array(
@@ -210,7 +210,8 @@ class ShopGlut_Brands_Extras {
 		foreach ( $this->status() as $label => $value ) {
 			echo '<tr><td>' . esc_html( $label ) . '</td><td>' . esc_html( $value ) . '</td></tr>';
 		}
-		echo '</tbody></table></div>';
+		echo '</tbody></table>';
+		ShopGlut_Screen::end_card();
 	}
 
 	/** Facts that help with support. */
@@ -228,13 +229,6 @@ class ShopGlut_Brands_Extras {
 			'ShopGlut'                                  => SHOPGLUT_VERSION,
 			__( 'Theme', 'shopglut' )                   => $theme->get( 'Name' ) . ( wp_is_block_theme() ? ' (block)' : '' ),
 		);
-	}
-
-	public function tool_notice() {
-		if ( isset( $_GET['sg_tool'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			/* translators: %d: number of items. */
-			echo '<div class="notice notice-success"><p>' . esc_html( sprintf( __( 'Done: %d.', 'shopglut' ), absint( $_GET['sg_tool'] ) ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		}
 	}
 
 	public function handle_tool() {
@@ -264,7 +258,7 @@ class ShopGlut_Brands_Extras {
 			$rows  = json_decode( (string) file_get_contents( $_FILES['file']['tmp_name'] ), true ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput, WordPress.WP.AlternativeFunctions
 			$count = is_array( $rows ) ? $this->import( $rows ) : 0;
 		}
-		wp_safe_redirect( admin_url( 'edit-tags.php?taxonomy=' . ShopGlut_Module_Brands::TAX . '&post_type=product&sg_tool=' . $count ) );
+		wp_safe_redirect( ShopGlut_Brands_Admin::url( array( 'sg_tool' => $count ) ) );
 		exit;
 	}
 

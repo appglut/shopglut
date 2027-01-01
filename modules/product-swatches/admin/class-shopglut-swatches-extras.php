@@ -1,6 +1,6 @@
 <?php
 /**
- * Variation Swatches: the swatches of attribute values in WooCommerce's product CSV.
+ * Variation Swatches: the swatches of attribute values in the module's CSV file.
  *
  * @package ShopGlut
  */
@@ -15,25 +15,18 @@ class ShopGlut_Swatches_Extras {
 	const COLUMN = 'shopglut_swatches';
 
 	public function __construct() {
-		add_filter( 'woocommerce_product_export_column_names', array( $this, 'export_columns' ) );
-		add_filter( 'woocommerce_product_export_product_default_columns', array( $this, 'export_columns' ) );
-		add_filter( 'woocommerce_product_export_product_column_' . self::COLUMN, array( $this, 'export_value' ), 10, 2 );
-		add_filter( 'woocommerce_csv_product_import_mapping_options', array( $this, 'export_columns' ) );
-		add_filter( 'woocommerce_csv_product_import_mapping_default_columns', array( $this, 'import_default' ) );
-		add_action( 'woocommerce_product_import_inserted_product_object', array( $this, 'import_value' ), 10, 2 );
+		ShopGlut_Csv::register( 'product-swatches', array(
+			'columns' => static function () {
+				return array( self::COLUMN => __( 'Swatches', 'shopglut' ) );
+			},
+			'get'     => function ( $product ) {
+				return $this->export_value( '', $product );
+			},
+			'set'     => array( $this, 'import_value' ),
+		) );
 	}
 
-	/* Product CSV: the swatches of the product's attribute values, and the "plain dropdowns" choice. */
-
-	public function export_columns( $columns ) {
-		$columns[ self::COLUMN ] = __( 'Swatches', 'shopglut' );
-		return $columns;
-	}
-
-	public function import_default( $columns ) {
-		$columns[ __( 'Swatches', 'shopglut' ) ] = self::COLUMN;
-		return $columns;
-	}
+	/* CSV: the swatches of the product's attribute values, and the "plain dropdowns" choice. */
 
 	public function export_value( $value, $product ) {
 		$terms = array();

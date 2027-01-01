@@ -61,14 +61,6 @@ class ShopGlut_Module_Coming_Soon extends ShopGlut_Module {
 		}
 		if ( 'off' !== $this->opt( 'mode', 'off' ) ) {
 			add_action( 'template_redirect', array( $this, 'maybe_show' ), 1 );
-			add_action( 'admin_bar_menu', array( $this, 'admin_bar' ), 100 );
-		}
-	}
-
-	/** Remind managers that visitors do not see the site. */
-	public function admin_bar( $bar ) {
-		if ( current_user_can( 'manage_woocommerce' ) && $this->active() ) {
-			$bar->add_node( array( 'id' => 'sg-coming-soon', 'title' => esc_html__( 'Visitors see the Coming Soon page', 'shopglut' ), 'href' => admin_url( 'admin.php?page=shopglut' ), 'meta' => array( 'class' => 'sg-coming-soon-on' ) ) );
 		}
 	}
 

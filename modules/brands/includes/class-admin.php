@@ -1,6 +1,6 @@
 <?php
 /**
- * Brands admin: banner and website on the brand screens, and a tool that copies brands made by other plugins
+ * Brands admin: the tab where brands are added and edited, and a tool that copies brands made by other plugins
  * into WooCommerce brands.
  *
  * @package ShopGlut
@@ -25,32 +25,173 @@ class ShopGlut_Brands_Admin {
 
 	public function __construct( $module ) {
 		$this->module = $module;
-		$tax          = ShopGlut_Module_Brands::TAX;
-		add_action( $tax . '_add_form_fields', array( $this, 'add_fields' ), 20 );
-		add_action( $tax . '_edit_form_fields', array( $this, 'edit_fields' ), 20 );
-		add_action( 'created_' . $tax, array( $this, 'save' ) );
-		add_action( 'edited_' . $tax, array( $this, 'save' ) );
-		add_action( 'admin_notices', array( $this, 'import_notice' ) );
+		add_action( 'admin_post_sg_brand_save', array( $this, 'handle_save' ) );
+		add_action( 'admin_post_sg_brand_delete', array( $this, 'handle_delete' ) );
 		add_action( 'admin_post_sg_brand_import', array( $this, 'handle_import' ) );
-		add_filter( 'manage_edit-' . $tax . '_columns', array( $this, 'columns' ), 20 );
-		add_filter( 'manage_' . $tax . '_custom_column', array( $this, 'column' ), 20, 3 );
 		add_action( 'admin_post_sg_brand_feature', array( $this, 'handle_feature' ) );
-		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ) );
+		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue' ), 20 );
 		add_action( 'admin_menu', array( $this, 'menu' ), 98 );
 	}
 
-	/** The Settings tab opens the brands list, so WooCommerce's menu item for the same screen goes. */
+	/** Brands are added and edited in a tab of the module. WooCommerce's own screen stays as it is. */
 	public function menu() {
-		$tax  = get_taxonomy( ShopGlut_Module_Brands::TAX );
-		$file = 'edit-tags.php?taxonomy=' . ShopGlut_Module_Brands::TAX . '&post_type=product';
-		if ( ! $tax ) {
-			return;
+		ShopGlut_Admin::add_tab( 'brands', __( 'Brands', 'shopglut' ), 'manage_product_terms', 'list', array( $this, 'screen' ) );
+	}
+
+	/** Address of the tab. */
+	public static function url( $args = array() ) {
+		return ShopGlut_Admin::tab_url( 'brands', 'list', $args );
+	}
+
+	public function screen() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only reads what to show.
+		$edit   = isset( $_GET['brand'] ) ? sanitize_key( wp_unslash( $_GET['brand'] ) ) : '';
+		$search = isset( $_GET['sg_s'] ) ? sanitize_text_field( wp_unslash( $_GET['sg_s'] ) ) : '';
+		$paged  = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
+		$error  = isset( $_GET['sg_error'] ) ? sanitize_text_field( wp_unslash( $_GET['sg_error'] ) ) : '';
+		$saved  = isset( $_GET['sg_saved'] );
+		$copied = isset( $_GET['sg_imported'] ) ? absint( $_GET['sg_imported'] ) : null;
+		$tool   = isset( $_GET['sg_tool'] ) ? absint( $_GET['sg_tool'] ) : null;
+		// phpcs:enable
+		$tax = $this->module->tax();
+
+		if ( '' !== $edit ) {
+			$term = 'new' === $edit ? null : get_term( absint( $edit ), $tax );
+			if ( 'new' === $edit || ( $term && ! is_wp_error( $term ) ) ) {
+				$this->form( $term, $error, $saved );
+				return;
+			}
 		}
-		ShopGlut_Admin::add_list( 'brands', __( 'Brands', 'shopglut' ), $tax->cap->manage_terms, $file );
-		ShopGlut_Admin::hide_tab( 'brands', ShopGlut_Module_Brands::TAX );
-		// WordPress keeps this address with an escaped "&".
-		remove_submenu_page( 'edit.php?post_type=product', str_replace( '&', '&amp;', $file ) );
-		remove_submenu_page( 'edit.php?post_type=product', $file );
+
+		ShopGlut_Screen::open( __( 'Brands', 'shopglut' ), '', ShopGlut_Screen::button( self::url( array( 'brand' => 'new' ) ), __( 'Add new brand', 'shopglut' ), true ) );
+		if ( null !== $copied ) {
+			/* translators: %d: number of brands. */
+			ShopGlut_Screen::note( sprintf( __( '%d brands copied.', 'shopglut' ), $copied ) );
+		}
+		if ( null !== $tool ) {
+			/* translators: %d: number of items. */
+			ShopGlut_Screen::note( sprintf( __( 'Done: %d.', 'shopglut' ), $tool ) );
+		}
+		$this->import_offers();
+
+		$ask   = array( 'taxonomy' => $tax, 'hide_empty' => false, 'search' => $search );
+		$terms = get_terms( $ask + array( 'number' => ShopGlut_Lists::PER, 'offset' => ShopGlut_Lists::PER * ( $paged - 1 ) ) );
+		$total = (int) wp_count_terms( $ask );
+		$rows  = array();
+		foreach ( is_wp_error( $terms ) ? array() : $terms as $term ) {
+			$logo   = (int) get_term_meta( $term->term_id, 'thumbnail_id', true );
+			$on     = (bool) get_term_meta( $term->term_id, 'sg_brand_featured', true );
+			$label  = $on ? __( 'Featured: take the mark away', 'shopglut' ) : __( 'Mark as featured', 'shopglut' );
+			$delete = ShopGlut_Module_Brands::TAX === $tax ? ' <a class="button" href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=sg_brand_delete&term=' . $term->term_id ), 'sg_brand_delete_' . $term->term_id ) ) . '" onclick="return confirm(' . esc_attr( wp_json_encode( __( 'Delete this brand? Its products stay.', 'shopglut' ) ) ) . ')">' . esc_html__( 'Delete', 'shopglut' ) . '</a>' : '';
+			$rows[] = array(
+				( $logo ? wp_get_attachment_image( $logo, array( 32, 32 ) ) . ' ' : '' ) . '<a href="' . esc_url( self::url( array( 'brand' => $term->term_id ) ) ) . '">' . esc_html( $term->name ) . '</a>',
+				esc_html( $term->slug ),
+				(int) $term->count,
+				'<a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=sg_brand_feature&term=' . $term->term_id ), 'sg_brand_feature_' . $term->term_id ) ) . '" title="' . esc_attr( $label ) . '"><span class="dashicons dashicons-star-' . ( $on ? 'filled' : 'empty' ) . '"></span><span class="screen-reader-text">' . esc_html( $label ) . '</span></a>',
+				ShopGlut_Screen::button( self::url( array( 'brand' => $term->term_id ) ), __( 'Edit', 'shopglut' ) ) . $delete,
+			);
+		}
+		ShopGlut_Screen::card();
+		echo '<form method="get" action="' . esc_url( admin_url( 'admin.php' ) ) . '"><input type="hidden" name="page" value="' . esc_attr( ShopGlut_Admin::module_slug( 'brands' ) ) . '"><input type="hidden" name="tab" value="list"><div class="sg-ui-row"><label class="sg-ui-field"><span>' . esc_html__( 'Search', 'shopglut' ) . '</span><input type="search" name="sg_s" value="' . esc_attr( $search ) . '"></label> <button class="button">' . esc_html__( 'Show', 'shopglut' ) . '</button></div></form>';
+		ShopGlut_Screen::table( array( __( 'Brand', 'shopglut' ), __( 'Slug', 'shopglut' ), __( 'Products', 'shopglut' ), __( 'Featured', 'shopglut' ), '' ), $rows, __( 'No brands yet.', 'shopglut' ), array( 2 ) );
+		if ( $total > ShopGlut_Lists::PER ) {
+			echo '<p class="sg-ui-pages">' . wp_kses_post( (string) paginate_links( array( 'base' => add_query_arg( 'paged', '%#%' ), 'format' => '', 'current' => $paged, 'total' => (int) ceil( $total / ShopGlut_Lists::PER ) ) ) ) . '</p>';
+		}
+		ShopGlut_Screen::end_card();
+		/** Brand tools and other parts of the screen. */
+		do_action( 'shopglut_brands_screen' );
+		ShopGlut_Screen::close();
+	}
+
+	/** The add and edit form. */
+	private function form( $term, $error, $saved ) {
+		$tax  = $this->module->tax();
+		$id   = $term ? (int) $term->term_id : 0;
+		$meta = static function ( $key ) use ( $id ) {
+			return $id ? get_term_meta( $id, $key, true ) : '';
+		};
+		ShopGlut_Screen::open( $term ? $term->name : __( 'Add new brand', 'shopglut' ), '', ShopGlut_Screen::button( self::url(), __( 'All brands', 'shopglut' ) ) );
+		if ( $saved ) {
+			ShopGlut_Screen::note( __( 'Saved.', 'shopglut' ) );
+		}
+		if ( $error ) {
+			ShopGlut_Screen::note( $error, 'error' );
+		}
+		ShopGlut_Screen::card();
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="sg_brand_save"><input type="hidden" name="term" value="' . (int) $id . '">';
+		wp_nonce_field( 'sg_brand_save_' . $id );
+
+		$parent = '';
+		if ( is_taxonomy_hierarchical( $tax ) ) {
+			$parent = (string) wp_dropdown_categories( array( 'taxonomy' => $tax, 'hide_empty' => 0, 'name' => 'parent', 'id' => 'sg_brand_parent', 'selected' => $term ? $term->parent : 0, 'exclude_tree' => $id ? $id : '', 'show_option_none' => __( 'None', 'shopglut' ), 'option_none_value' => 0, 'hierarchical' => 1, 'echo' => 0 ) );
+		}
+		$logo   = (int) $meta( 'thumbnail_id' );
+		$labels = $this->labels();
+		$fields = array(
+			'sg_brand_name' => array( __( 'Name', 'shopglut' ), '<input type="text" name="name" id="sg_brand_name" required value="' . esc_attr( $term ? $term->name : '' ) . '">' ),
+			'sg_brand_slug' => array( __( 'Slug', 'shopglut' ), '<input type="text" name="slug" id="sg_brand_slug" value="' . esc_attr( $term ? $term->slug : '' ) . '">' ),
+		);
+		if ( $parent ) {
+			$fields['sg_brand_parent'] = array( __( 'Parent brand', 'shopglut' ), $parent );
+		}
+		$fields['sg_brand_description'] = array( __( 'Description', 'shopglut' ), '<textarea name="description" id="sg_brand_description" rows="5" style="width:95%">' . esc_textarea( $term ? $term->description : '' ) . '</textarea>' );
+		$fields['sg_brand_logo']        = array( __( 'Logo', 'shopglut' ), $this->media_input( 'sg_brand_logo', $logo, __( 'Choose logo', 'shopglut' ) ) );
+		foreach ( $this->inputs( $meta( 'sg_brand_banner' ), (string) $meta( 'sg_brand_url' ), (string) $meta( 'sg_brand_tooltip' ), $meta( 'sg_brand_featured' ) ) + $this->more_inputs( $id ) as $key => $input ) {
+			$fields[ $key ] = array( $labels[ $key ], $input );
+		}
+		/**
+		 * Fields of the brand form: id => array( label, input HTML ).
+		 *
+		 * @param array        $fields Fields.
+		 * @param WP_Term|null $term   Brand, null for a new one.
+		 */
+		$fields = (array) apply_filters( 'shopglut_brand_form_fields', $fields, $term );
+
+		echo '<table class="form-table" role="presentation"><tbody>';
+		foreach ( $fields as $key => $field ) {
+			echo '<tr><th scope="row"><label for="' . esc_attr( $key ) . '">' . esc_html( $field[0] ) . '</label></th><td>' . $field[1] . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- inputs are escaped where made.
+		}
+		echo '</tbody></table><p><button class="button button-primary">' . esc_html__( 'Save brand', 'shopglut' ) . '</button></p></form>';
+		ShopGlut_Screen::close();
+	}
+
+	public function handle_save() {
+		$id = isset( $_POST['term'] ) ? absint( $_POST['term'] ) : 0;
+		check_admin_referer( 'sg_brand_save_' . $id );
+		$tax = $this->module->tax();
+		if ( ! current_user_can( 'manage_product_terms' ) || ( $id && ! term_exists( $id, $tax ) ) ) {
+			wp_die( esc_html__( 'You cannot manage brands.', 'shopglut' ) );
+		}
+		$name = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
+		$args = array(
+			'slug'        => isset( $_POST['slug'] ) ? sanitize_title( wp_unslash( $_POST['slug'] ) ) : '',
+			'description' => isset( $_POST['description'] ) ? wp_kses_post( wp_unslash( $_POST['description'] ) ) : '',
+			'parent'      => isset( $_POST['parent'] ) ? absint( $_POST['parent'] ) : 0,
+		);
+		// The term functions expect slashed text.
+		$done = $id ? wp_update_term( $id, $tax, wp_slash( array( 'name' => $name ) + $args ) ) : wp_insert_term( wp_slash( $name ), $tax, wp_slash( $args ) );
+		if ( is_wp_error( $done ) ) {
+			wp_safe_redirect( self::url( array( 'brand' => $id ? $id : 'new', 'sg_error' => rawurlencode( $done->get_error_message() ) ) ) );
+			exit;
+		}
+		$id = (int) $done['term_id'];
+		update_term_meta( $id, 'thumbnail_id', isset( $_POST['sg_brand_logo'] ) ? absint( $_POST['sg_brand_logo'] ) : 0 );
+		$this->save( $id );
+		do_action( 'shopglut_brand_saved', $id );
+		ShopGlut_Brands_Extras::clear_cache();
+		wp_safe_redirect( self::url( array( 'brand' => $id, 'sg_saved' => 1 ) ) );
+		exit;
+	}
+
+	public function handle_delete() {
+		$id = isset( $_GET['term'] ) ? absint( $_GET['term'] ) : 0;
+		check_admin_referer( 'sg_brand_delete_' . $id );
+		if ( ! current_user_can( 'delete_product_terms' ) || ! term_exists( $id, ShopGlut_Module_Brands::TAX ) ) {
+			wp_die( esc_html__( 'You cannot manage brands.', 'shopglut' ) );
+		}
+		wp_delete_term( $id, ShopGlut_Module_Brands::TAX );
+		wp_safe_redirect( self::url() );
+		exit;
 	}
 
 	/** Top of the Settings tab: how many brands there are, and the screens that work with them. */
@@ -62,7 +203,7 @@ class ShopGlut_Brands_Admin {
 		 *
 		 * @param array $links Links.
 		 */
-		$links = (array) apply_filters( 'shopglut_brands_settings_links', array( admin_url( 'edit-tags.php?taxonomy=' . $tax . '&post_type=product' ) => __( 'Add and edit brands', 'shopglut' ) ) );
+		$links = (array) apply_filters( 'shopglut_brands_settings_links', array( self::url() => __( 'Add and edit brands', 'shopglut' ) ) );
 		/* translators: %d: number of brands. */
 		echo '<p>' . esc_html( sprintf( _n( 'Your store has %d brand.', 'Your store has %d brands.', $count, 'shopglut' ), $count ) ) . ' ' . esc_html__( 'Import, export and sample brands are under the list of brands.', 'shopglut' ) . '</p><p>';
 		$first = true;
@@ -73,38 +214,24 @@ class ShopGlut_Brands_Admin {
 		echo '</p>';
 	}
 
-	/** The product and category pickers of the brand screens. */
+	/** The pickers of the brand form. */
 	public function enqueue() {
-		$screen = get_current_screen();
-		if ( $screen && ShopGlut_Module_Brands::TAX === $screen->taxonomy ) {
+		if ( ShopGlut_Admin::is_tab( 'brands', 'list' ) ) {
+			wp_enqueue_media();
 			wp_enqueue_script( 'wc-enhanced-select' );
 			wp_enqueue_style( 'woocommerce_admin_styles' );
 		}
 	}
 
-	public function columns( $columns ) {
-		$columns['sg_featured'] = '<span class="dashicons dashicons-star-filled" title="' . esc_attr__( 'Featured', 'shopglut' ) . '"></span><span class="screen-reader-text">' . esc_html__( 'Featured', 'shopglut' ) . '</span>';
-		return $columns;
-	}
-
-	public function column( $content, $column, $term_id ) {
-		if ( 'sg_featured' !== $column ) {
-			return $content;
-		}
-		$on    = (bool) get_term_meta( $term_id, 'sg_brand_featured', true );
-		$label = $on ? __( 'Featured: take the mark away', 'shopglut' ) : __( 'Mark as featured', 'shopglut' );
-		return '<a href="' . esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=sg_brand_feature&term=' . (int) $term_id ), 'sg_brand_feature_' . $term_id ) ) . '" title="' . esc_attr( $label ) . '"><span class="dashicons dashicons-star-' . ( $on ? 'filled' : 'empty' ) . '"></span><span class="screen-reader-text">' . esc_html( $label ) . '</span></a>';
-	}
-
 	public function handle_feature() {
 		$term = isset( $_GET['term'] ) ? absint( $_GET['term'] ) : 0;
 		check_admin_referer( 'sg_brand_feature_' . $term );
-		if ( ! current_user_can( 'manage_product_terms' ) || ! term_exists( $term, ShopGlut_Module_Brands::TAX ) ) {
+		if ( ! current_user_can( 'manage_product_terms' ) || ! term_exists( $term, $this->module->tax() ) ) {
 			wp_die( esc_html__( 'You cannot manage brands.', 'shopglut' ) );
 		}
 		update_term_meta( $term, 'sg_brand_featured', get_term_meta( $term, 'sg_brand_featured', true ) ? '' : '1' );
 		ShopGlut_Brands_Extras::clear_cache();
-		wp_safe_redirect( wp_get_referer() ? wp_get_referer() : admin_url( 'edit-tags.php?taxonomy=' . ShopGlut_Module_Brands::TAX . '&post_type=product' ) );
+		wp_safe_redirect( wp_get_referer() ? wp_get_referer() : self::url() );
 		exit;
 	}
 
@@ -133,35 +260,25 @@ class ShopGlut_Brands_Admin {
 		);
 	}
 
+	/** A picture from the Media Library, kept as its ID. */
+	private function media_input( $id, $value, $button ) {
+		return '<input type="number" min="0" name="' . esc_attr( $id ) . '" id="' . esc_attr( $id ) . '" value="' . ( $value ? (int) $value : '' ) . '" placeholder="' . esc_attr__( 'Media ID', 'shopglut' ) . '"> <button type="button" class="button" onclick="var i=document.getElementById(\'' . esc_attr( $id ) . '\'),f=wp.media({library:{type:\'image\'}});f.on(\'select\',function(){i.value=f.state().get(\'selection\').first().id});f.open()">' . esc_html( $button ) . '</button>';
+	}
+
 	/** Banner and website inputs. */
 	private function inputs( $banner, $url, $tip = '', $featured = '' ) {
 		$out = array(
 			'sg_brand_url'    => '<input type="url" name="sg_brand_url" id="sg_brand_url" value="' . esc_attr( $url ) . '" placeholder="https://">',
-			'sg_brand_banner' => '<input type="number" min="0" name="sg_brand_banner" id="sg_brand_banner" value="' . ( $banner ? (int) $banner : '' ) . '" placeholder="' . esc_attr__( 'Media ID', 'shopglut' ) . '"> <button type="button" class="button" onclick="var i=document.getElementById(\'sg_brand_banner\'),f=wp.media({library:{type:\'image\'}});f.on(\'select\',function(){i.value=f.state().get(\'selection\').first().id});f.open()">' . esc_html__( 'Choose banner', 'shopglut' ) . '</button>',
+			'sg_brand_banner' => $this->media_input( 'sg_brand_banner', $banner, __( 'Choose banner', 'shopglut' ) ),
 			'sg_brand_tooltip'  => '<input type="text" name="sg_brand_tooltip" id="sg_brand_tooltip" value="' . esc_attr( $tip ) . '">',
 			'sg_brand_featured' => '<input type="checkbox" name="sg_brand_featured" id="sg_brand_featured" value="1" ' . checked( (bool) $featured, true, false ) . '>',
 		);
-		wp_enqueue_media();
-		wp_nonce_field( 'sg_brand_fields', 'sg_brand_nonce' );
+		$out['sg_brand_url'] .= wp_nonce_field( 'sg_brand_fields', 'sg_brand_nonce', true, false );
 		return $out;
 	}
 
 	private function labels() {
 		return array( 'sg_brand_banner_link' => __( 'Banner link', 'shopglut' ), 'sg_brand_cats' => __( 'Product categories of this brand', 'shopglut' ), 'sg_brand_products' => __( 'Products to show on the brand page', 'shopglut' ), 'sg_brand_url' => __( 'Brand website', 'shopglut' ), 'sg_brand_banner' => __( 'Brand page banner', 'shopglut' ), 'sg_brand_tooltip' => __( 'Tooltip text', 'shopglut' ), 'sg_brand_featured' => __( 'Featured brand', 'shopglut' ) );
-	}
-
-	public function add_fields() {
-		$labels = $this->labels();
-		foreach ( $this->inputs( 0, '' ) + $this->more_inputs( 0 ) as $key => $input ) {
-			echo '<div class="form-field"><label for="' . esc_attr( $key ) . '">' . esc_html( $labels[ $key ] ) . '</label>' . $input . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- inputs() escapes.
-		}
-	}
-
-	public function edit_fields( $term ) {
-		$labels = $this->labels();
-		foreach ( $this->inputs( get_term_meta( $term->term_id, 'sg_brand_banner', true ), get_term_meta( $term->term_id, 'sg_brand_url', true ), get_term_meta( $term->term_id, 'sg_brand_tooltip', true ), get_term_meta( $term->term_id, 'sg_brand_featured', true ) ) + $this->more_inputs( $term->term_id ) as $key => $input ) {
-			echo '<tr class="form-field"><th scope="row"><label for="' . esc_attr( $key ) . '">' . esc_html( $labels[ $key ] ) . '</label></th><td>' . $input . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		}
 	}
 
 	public function save( $term_id ) {
@@ -196,25 +313,21 @@ class ShopGlut_Brands_Admin {
 		return $out;
 	}
 
-	public function import_notice() {
-		$screen = get_current_screen();
-		if ( ! $screen || 'edit-' . ShopGlut_Module_Brands::TAX !== $screen->id || ! current_user_can( 'manage_woocommerce' ) ) {
+	/** Brands of other plugins that can be copied here. */
+	private function import_offers() {
+		if ( ! current_user_can( 'manage_woocommerce' ) ) {
 			return;
-		}
-		if ( isset( $_GET['sg_imported'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			/* translators: %d: number of brands. */
-			echo '<div class="notice notice-success"><p>' . esc_html( sprintf( __( '%d brands copied.', 'shopglut' ), absint( $_GET['sg_imported'] ) ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		}
 		$ultimate = $this->ultimate_logos();
 		if ( $ultimate ) {
 			$url = wp_nonce_url( admin_url( 'admin-post.php?action=sg_brand_import&from=ultimate' ), 'sg_brand_import' );
 			/* translators: %d: number of logos. */
-			echo '<div class="notice notice-info"><p>' . esc_html( sprintf( __( '%d brand logos from Ultimate WooCommerce Brands are not set here yet.', 'shopglut' ), count( $ultimate ) ) ) . ' <a class="button" href="' . esc_url( $url ) . '">' . esc_html__( 'Copy them here', 'shopglut' ) . '</a></p></div>';
+			echo '<p class="sg-ui-note is-info">' . esc_html( sprintf( __( '%d brand logos from Ultimate WooCommerce Brands are not set here yet.', 'shopglut' ), count( $ultimate ) ) ) . ' <a class="button" href="' . esc_url( $url ) . '">' . esc_html__( 'Copy them here', 'shopglut' ) . '</a></p>';
 		}
 		foreach ( $this->found() as $taxonomy => $count ) {
 			$url = wp_nonce_url( admin_url( 'admin-post.php?action=sg_brand_import&from=' . $taxonomy ), 'sg_brand_import' );
 			/* translators: 1: number of brands, 2: plugin name. */
-			echo '<div class="notice notice-info"><p>' . esc_html( sprintf( __( '%1$d brands from %2$s are in your database.', 'shopglut' ), $count, self::SOURCES[ $taxonomy ] ) ) . ' <a class="button" href="' . esc_url( $url ) . '">' . esc_html__( 'Copy them here', 'shopglut' ) . '</a> ' . esc_html__( 'Nothing is removed from the old brands.', 'shopglut' ) . '</p></div>';
+			echo '<p class="sg-ui-note is-info">' . esc_html( sprintf( __( '%1$d brands from %2$s are in your database.', 'shopglut' ), $count, self::SOURCES[ $taxonomy ] ) ) . ' <a class="button" href="' . esc_url( $url ) . '">' . esc_html__( 'Copy them here', 'shopglut' ) . '</a> ' . esc_html__( 'Nothing is removed from the old brands.', 'shopglut' ) . '</p>';
 		}
 	}
 
@@ -233,7 +346,7 @@ class ShopGlut_Brands_Admin {
 		} else {
 			$count = isset( self::SOURCES[ $from ] ) ? $this->import( $from ) : 0;
 		}
-		wp_safe_redirect( admin_url( 'edit-tags.php?taxonomy=' . ShopGlut_Module_Brands::TAX . '&post_type=product&sg_imported=' . $count ) );
+		wp_safe_redirect( self::url( array( 'sg_imported' => $count ) ) );
 		exit;
 	}
 

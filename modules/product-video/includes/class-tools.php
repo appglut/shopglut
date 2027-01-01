@@ -1,7 +1,7 @@
 <?php
 /**
  * Product Video tools: add videos to many products (files, lines or a CSV file), remove them by product,
- * carry them in the WooCommerce product CSV, and forget videos deleted from the Media Library.
+ * carry them in a CSV file, and forget videos deleted from the Media Library.
  *
  * @package ShopGlut
  */
@@ -26,12 +26,18 @@ class ShopGlut_Product_Video_Tools {
 		add_filter( 'shopglut_video_admin_tabs', array( $this, 'tabs' ) );
 		add_action( 'shopglut_video_admin_tab_bulk', array( $this, 'bulk_page' ) );
 		add_action( 'shopglut_video_admin_tab_remove', array( $this, 'remove_page' ) );
-		add_filter( 'woocommerce_product_export_column_names', array( $this, 'columns' ) );
-		add_filter( 'woocommerce_product_export_product_default_columns', array( $this, 'columns' ) );
-		add_filter( 'woocommerce_product_export_product_column_' . self::COLUMN, array( $this, 'export' ), 10, 2 );
-		add_filter( 'woocommerce_csv_product_import_mapping_options', array( $this, 'columns' ) );
-		add_filter( 'woocommerce_csv_product_import_mapping_default_columns', array( $this, 'mapping' ) );
-		add_filter( 'woocommerce_product_importer_pre_insert_product_object', array( $this, 'import' ), 10, 2 );
+		ShopGlut_Csv::register( 'product-video', array(
+			'columns'    => static function () {
+				return array( self::COLUMN => __( 'Videos (ShopGlut)', 'shopglut' ) );
+			},
+			'get'        => function ( $product ) {
+				return $this->export( '', $product );
+			},
+			'set'        => function ( $product, $cells ) {
+				$this->import( $product, $cells )->save();
+			},
+			'variations' => true,
+		) );
 		add_action( 'delete_attachment', array( $this, 'forget' ) );
 	}
 
@@ -210,16 +216,6 @@ class ShopGlut_Product_Video_Tools {
 		echo '<form method="post">';
 		wp_nonce_field( 'sg_video_tools' );
 		echo '<label class="sg-ui-field"><span>' . esc_html__( 'Product IDs', 'shopglut' ) . '</span><input type="text" name="sg_video_ids" class="regular-text" placeholder="12, 15, 20" required></label><p><label><input type="checkbox" name="sg_video_sure" value="1" required> ' . esc_html__( 'Yes, remove them', 'shopglut' ) . '</label></p><p><button class="button is-danger">' . esc_html__( 'Remove videos', 'shopglut' ) . '</button></p></form>';
-	}
-
-	public function columns( $columns ) {
-		$columns[ self::COLUMN ] = __( 'Videos (ShopGlut)', 'shopglut' );
-		return $columns;
-	}
-
-	public function mapping( $columns ) {
-		$columns[ __( 'Videos (ShopGlut)', 'shopglut' ) ] = self::COLUMN;
-		return $columns;
 	}
 
 	/** One video per line: address|caption|cover|picture|description|date. */

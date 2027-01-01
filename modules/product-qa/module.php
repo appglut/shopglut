@@ -163,7 +163,6 @@ class ShopGlut_Module_Product_Qa extends ShopGlut_Module {
 		add_action( 'woocommerce_single_product_summary', array( $this, 'summary_count' ), 11 );
 		add_action( 'edit_comment', array( $this, 'answer_changed' ) );
 		add_action( 'template_redirect', array( $this, 'submit' ) );
-		add_filter( 'admin_comment_types_dropdown', array( $this, 'admin_type' ) );
 		// Keep questions out of the review list and rating counts.
 		add_action( 'pre_get_comments', array( $this, 'hide_from_reviews' ) );
 		// Tell the asker when the answer shows.
@@ -301,11 +300,6 @@ class ShopGlut_Module_Product_Qa extends ShopGlut_Module {
 		update_post_meta( $id, '_sg_views', 1 + (int) get_post_meta( $id, '_sg_views', true ) );
 		do_action( 'shopglut_qa_faq_opened', $id, isset( $_POST['page'] ) ? absint( $_POST['page'] ) : 0 ); // phpcs:ignore WordPress.Security.NonceVerification.Missing
 		wp_send_json_success();
-	}
-
-	public function admin_type( $types ) {
-		$types[ self::TYPE ] = __( 'Product questions', 'shopglut' );
-		return $types;
 	}
 
 	/**

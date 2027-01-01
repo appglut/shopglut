@@ -21,13 +21,11 @@ class ShopGlut_Login_Admin {
 		add_action( 'admin_enqueue_scripts', array( $this, 'assets' ) );
 		add_action( 'admin_post_sglr_fields', array( $this, 'save' ) );
 		add_action( 'admin_post_sglr_unlock', array( $this, 'unlock' ) );
-		add_action( 'show_user_profile', array( $this, 'profile' ) );
-		add_action( 'edit_user_profile', array( $this, 'profile' ) );
-		add_action( 'personal_options_update', array( $this, 'save_profile' ) );
-		add_action( 'edit_user_profile_update', array( $this, 'save_profile' ) );
+		add_action( 'admin_post_sglr_answers', array( $this, 'save_answers' ) );
 	}
 
 	public function menu() {
+		ShopGlut_Admin::add_tab( 'login-register', __( 'Registrations', 'shopglut' ), 'edit_users', 'registrations', array( $this, 'registrations' ) );
 		ShopGlut_Admin::add_page( 'login-register', __( 'Form fields', 'shopglut' ), 'manage_woocommerce', 'sg-login-fields', array( $this, 'fields_page' ), 'form-fields' );
 		if ( $this->module->opt( 'limit', 1 ) ) {
 			ShopGlut_Admin::add_page( 'login-register', __( 'Locked sign-ins', 'shopglut' ), 'manage_woocommerce', 'sg-login-locks', array( $this, 'locks_page' ), 'locked-sign-ins' );
@@ -141,16 +139,68 @@ class ShopGlut_Login_Admin {
 		exit;
 	}
 
-	/** Answers to the owner's own fields on the user's profile. */
+	/** People and what they answered on the registration form. */
+	public function registrations() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- only chooses what is shown.
+		$user   = isset( $_GET['user'] ) ? get_userdata( absint( $_GET['user'] ) ) : false;
+		$paged  = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
+		$search = isset( $_GET['sg_s'] ) ? sanitize_text_field( wp_unslash( $_GET['sg_s'] ) ) : '';
+		$saved  = isset( $_GET['saved'] );
+		// phpcs:enable
+		ShopGlut_Screen::open( __( 'Registrations', 'shopglut' ), __( 'Answers to your own registration fields, and addresses that are not confirmed yet.', 'shopglut' ) );
+		if ( $saved ) {
+			ShopGlut_Screen::note( __( 'Saved.', 'shopglut' ) );
+		}
+		if ( $user ) {
+			ShopGlut_Screen::card( $user->display_name, $user->user_email );
+			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="sglr_answers"><input type="hidden" name="user" value="' . (int) $user->ID . '">';
+			wp_nonce_field( 'sglr_answers_' . $user->ID );
+			$this->profile( $user );
+			echo '<p><button class="button button-primary">' . esc_html__( 'Save', 'shopglut' ) . '</button> ' . ShopGlut_Screen::button( ShopGlut_Admin::tab_url( 'login-register', 'registrations' ), __( 'All people', 'shopglut' ) ) . '</p></form>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- button() escapes.
+			ShopGlut_Screen::close();
+			return;
+		}
+		$query = new WP_User_Query( array( 'number' => 30, 'paged' => $paged, 'orderby' => 'registered', 'order' => 'DESC', 'search' => $search ? '*' . $search . '*' : '' ) );
+		$rows  = array();
+		foreach ( $query->get_results() as $one ) {
+			$rows[] = array(
+				'<a href="' . esc_url( ShopGlut_Admin::tab_url( 'login-register', 'registrations', array( 'user' => $one->ID ) ) ) . '">' . esc_html( $one->display_name ) . '</a>',
+				esc_html( $one->user_email ),
+				get_user_meta( $one->ID, ShopGlut_Login_Auth::WAITING, true ) ? esc_html__( 'Not confirmed', 'shopglut' ) : '—',
+				esc_html( mysql2date( get_option( 'date_format' ), $one->user_registered ) ),
+			);
+		}
+		ShopGlut_Screen::card();
+		echo '<form method="get" action="' . esc_url( admin_url( 'admin.php' ) ) . '"><input type="hidden" name="page" value="shopglut-login-register"><input type="hidden" name="tab" value="registrations"><div class="sg-ui-row"><label class="sg-ui-field"><span>' . esc_html__( 'Search', 'shopglut' ) . '</span><input type="search" name="sg_s" value="' . esc_attr( $search ) . '"></label> <button class="button">' . esc_html__( 'Show', 'shopglut' ) . '</button></div></form>';
+		ShopGlut_Screen::table( array( __( 'Name', 'shopglut' ), __( 'Email', 'shopglut' ), __( 'Email address', 'shopglut' ), __( 'Registered', 'shopglut' ) ), $rows, __( 'Nobody found.', 'shopglut' ) );
+		if ( $query->get_total() > 30 ) {
+			echo '<p class="sg-ui-pages">' . wp_kses_post( (string) paginate_links( array( 'base' => add_query_arg( 'paged', '%#%' ), 'format' => '', 'current' => $paged, 'total' => (int) ceil( $query->get_total() / 30 ) ) ) ) . '</p>';
+		}
+		ShopGlut_Screen::close();
+	}
+
+	public function save_answers() {
+		$id = isset( $_POST['user'] ) ? absint( $_POST['user'] ) : 0;
+		check_admin_referer( 'sglr_answers_' . $id );
+		if ( ! current_user_can( 'edit_user', $id ) ) {
+			wp_die( esc_html__( 'You cannot change this person.', 'shopglut' ) );
+		}
+		$this->save_profile( $id );
+		wp_safe_redirect( ShopGlut_Admin::tab_url( 'login-register', 'registrations', array( 'user' => $id, 'saved' => 1 ) ) );
+		exit;
+	}
+
+	/** Answers to the owner's own fields. */
 	public function profile( $user ) {
 		$own     = array_filter( ShopGlut_Login_Fields::all(), static function ( $field ) {
 			return ! empty( $field['own'] );
 		} );
 		$waiting = get_user_meta( $user->ID, ShopGlut_Login_Auth::WAITING, true ) && current_user_can( 'edit_users' );
 		if ( ! $own && ! $waiting ) {
+			echo '<p class="sg-ui-nothing">' . esc_html__( 'No own fields on the registration form. Add them under Form fields.', 'shopglut' ) . '</p>';
 			return;
 		}
-		echo '<h2>' . esc_html__( 'From the registration form', 'shopglut' ) . '</h2><table class="form-table" role="presentation">';
+		echo '<table class="form-table" role="presentation">';
 		wp_nonce_field( 'sglr_profile', 'sglr_profile_nonce' );
 		foreach ( $own as $id => $field ) {
 			$value = get_user_meta( $user->ID, ShopGlut_Login_Fields::PREFIX . $id, true );

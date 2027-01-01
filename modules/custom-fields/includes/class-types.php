@@ -134,7 +134,7 @@ class ShopGlut_Field_Types {
 				$s( 'show', 'select', __( 'On the site', 'shopglut' ), array( 'options' => array( 'yes' => __( 'Show with the group', 'shopglut' ), 'manual' => __( 'Only where I put its shortcode or block', 'shopglut' ), 'no' => __( 'Never show (private)', 'shopglut' ) ) ) ),
 				$s( 'icon', 'icon', __( 'Icon', 'shopglut' ), array( 'help' => __( 'For the icon list and badge looks.', 'shopglut' ) ) ),
 				$s( 'nolabel', 'switch', __( 'Hide the label on the site', 'shopglut' ) ),
-				$s( 'column', 'switch', __( 'Show as a column in the admin list', 'shopglut' ) ),
+				$s( 'column', 'switch', __( 'Show in the Values list', 'shopglut' ) ),
 			)
 		);
 	}

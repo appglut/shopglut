@@ -190,7 +190,7 @@ class ShopGlut_Product_Qa_Tools {
 	/** Settings and FAQs as one array. CAPTCHA secrets stay out. */
 	public function backup_data() {
 		$settings = ShopGlut_Product_Qa_Templates::flat();
-		unset( $settings['captcha_secret'], $settings['openai_key'] );
+		unset( $settings['captcha_secret'], $settings['openai_key'] ); // openai_key: a setting older copies saved.
 		$faqs = array();
 		foreach ( get_posts( array( 'post_type' => ShopGlut_Module_Product_Qa::FAQ, 'post_status' => array( 'publish', 'draft' ), 'numberposts' => -1 ) ) as $post ) {
 			$cats   = get_the_terms( $post, 'sg_faq_cat' );
@@ -349,11 +349,6 @@ class ShopGlut_Product_Qa_Tools {
 		$text = apply_filters( 'shopglut_qa_ai_text', null, $system, $prompt );
 		if ( null === $text ) {
 			$text = self::connected( $system, $prompt );
-			// The shop's own OpenAI key, only when no connected AI answered.
-			$key = trim( (string) shopglut_get_module_setting( 'product-qa', 'openai_key', '' ) );
-			if ( is_wp_error( $text ) && '' !== $key ) {
-				$text = self::openai( $key, $system, $prompt );
-			}
 			if ( is_wp_error( $text ) ) {
 				return $text;
 			}
@@ -365,7 +360,7 @@ class ShopGlut_Product_Qa_Tools {
 	/** The AI of Settings > Connectors. */
 	private static function connected( $system, $prompt ) {
 		if ( ! function_exists( 'wp_ai_client_prompt' ) ) {
-			return new WP_Error( 'sg_no_ai', __( 'No AI is connected. Connect one in Settings > Connectors, or add an OpenAI key in the module settings.', 'shopglut' ) );
+			return new WP_Error( 'sg_no_ai', __( 'No AI is connected. Connect one in Settings > Connectors.', 'shopglut' ) );
 		}
 		try {
 			$res = wp_ai_client_prompt( $prompt )->using_system_instruction( $system )->using_max_tokens( 2000 )->generate_text_result();
@@ -373,32 +368,6 @@ class ShopGlut_Product_Qa_Tools {
 		} catch ( \Throwable $e ) {
 			return new WP_Error( 'sg_ai', $e->getMessage() );
 		}
-	}
-
-	/** OpenAI with the shop's own key. */
-	private static function openai( $key, $system, $prompt ) {
-		$res = wp_remote_post(
-			'https://api.openai.com/v1/chat/completions',
-			array(
-				'timeout' => 60,
-				'headers' => array( 'Authorization' => 'Bearer ' . $key, 'Content-Type' => 'application/json' ),
-				'body'    => wp_json_encode(
-					array(
-						'model'    => (string) shopglut_get_module_setting( 'product-qa', 'openai_model', '' ) ?: 'gpt-4o-mini',
-						'messages' => array(
-							array( 'role' => 'system', 'content' => $system ),
-							array( 'role' => 'user', 'content' => $prompt ),
-						),
-					)
-				),
-			)
-		);
-		if ( is_wp_error( $res ) ) {
-			return $res;
-		}
-		$body = json_decode( wp_remote_retrieve_body( $res ), true );
-		$text = $body['choices'][0]['message']['content'] ?? '';
-		return $text ? $text : new WP_Error( 'sg_ai', sanitize_text_field( $body['error']['message'] ?? __( 'OpenAI sent nothing back.', 'shopglut' ) ) );
 	}
 
 	/** Facts of a product for the AI. */

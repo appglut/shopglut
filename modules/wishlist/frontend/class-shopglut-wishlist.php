@@ -128,10 +128,7 @@ class ShopGlut_Wishlist {
 		add_filter( 'wp_privacy_personal_data_erasers', array( $this, 'register_eraser' ) );
 
 		if ( is_admin() ) {
-			add_filter( 'manage_edit-product_columns', array( $this, 'admin_column' ), 20 );
-			add_action( 'manage_product_posts_custom_column', array( $this, 'admin_column_value' ), 10, 2 );
-			add_filter( 'manage_edit-product_sortable_columns', array( $this, 'admin_sortable' ) );
-			add_action( 'pre_get_posts', array( $this, 'admin_orderby' ) );
+			add_action( 'admin_menu', array( $this, 'products_menu' ) );
 		}
 	}
 
@@ -2632,54 +2629,6 @@ class ShopGlut_Wishlist {
 	 * Admin: Products list column
 	 * ------------------------------------------------------------------- */
 
-	/**
-	 * Add the column.
-	 *
-	 * @param array $columns Columns.
-	 * @return array
-	 */
-	public function admin_column( $columns ) {
-		$columns['shopglut_wishlist'] = '<span class="dashicons dashicons-heart" title="' . esc_attr__( 'In wishlists', 'shopglut' ) . '"></span><span class="screen-reader-text">' . esc_html__( 'In wishlists', 'shopglut' ) . '</span>';
-		return $columns;
-	}
-
-	/**
-	 * Column value.
-	 *
-	 * @param string $column  Column.
-	 * @param int    $post_id Product.
-	 * @return void
-	 */
-	public function admin_column_value( $column, $post_id ) {
-		if ( 'shopglut_wishlist' === $column ) {
-			echo (int) get_post_meta( $post_id, self::COUNT, true );
-		}
-	}
-
-	/**
-	 * Sortable column.
-	 *
-	 * @param array $columns Columns.
-	 * @return array
-	 */
-	public function admin_sortable( $columns ) {
-		$columns['shopglut_wishlist'] = 'shopglut_wishlist';
-		return $columns;
-	}
-
-	/**
-	 * Sort by the wishlist count.
-	 *
-	 * @param WP_Query $query Query.
-	 * @return void
-	 */
-	public function admin_orderby( $query ) {
-		if ( $query->is_main_query() && 'shopglut_wishlist' === $query->get( 'orderby' ) ) {
-			$query->set( 'meta_key', self::COUNT );
-			$query->set( 'orderby', 'meta_value_num' );
-		}
-	}
-
 	/* ---------------------------------------------------------------------
 	 * Popular products
 	 * ------------------------------------------------------------------- */
@@ -2943,5 +2892,31 @@ class ShopGlut_Wishlist {
 	private static function unit( $value ) {
 		$unit = isset( $value['unit'] ) ? (string) $value['unit'] : 'px';
 		return in_array( $unit, array( 'px', '%', 'em', 'rem', 'vw', 'vh' ), true ) ? $unit : 'px';
+	}
+
+	public function products_menu() {
+		ShopGlut_Admin::add_tab( 'wishlist', __( 'Wished products', 'shopglut' ), 'edit_products', 'products', array( $this, 'products_screen' ) );
+	}
+
+	/** Products by the number of wishlists they are in. */
+	public function products_screen() {
+		ShopGlut_Screen::open( __( 'Wished products', 'shopglut' ), __( 'Products in wishlists, the most wished first.', 'shopglut' ) );
+		ShopGlut_Screen::card();
+		ShopGlut_Lists::show(
+			array(
+				'module' => 'wishlist',
+				'tab'    => 'products',
+				'query'  => array(
+					'meta_query' => array( 'wished' => array( 'key' => self::COUNT, 'value' => 0, 'compare' => '>', 'type' => 'NUMERIC' ) ), // phpcs:ignore WordPress.DB.SlowDBQuery -- Admin list only.
+					'orderby'    => array( 'wished' => 'DESC' ),
+				),
+				'head'   => array( __( 'Product', 'shopglut' ), __( 'In wishlists', 'shopglut' ) ),
+				'row'    => static function ( $product ) {
+					return array( ShopGlut_Lists::product_link( $product ), (int) get_post_meta( $product->get_id(), self::COUNT, true ) );
+				},
+				'empty'  => __( 'No product is in a wishlist yet.', 'shopglut' ),
+			)
+		);
+		ShopGlut_Screen::close();
 	}
 }

@@ -1,10 +1,10 @@
-=== ShopGlut – Page builders, Variation Swatches, Wishlist, Shop Filters, Checkout Page Editor, 10 Ready Themes, 30+ modules for WooCommerce ===
+=== ShopGlut – Page builders, Variation Swatches, Wishlist, Shop Filters, Checkout Page Editor, 50+ Free Ready Themes, 30+ modules for WooCommerce ===
 Contributors: appglut
 Tags: woocommerce, variation swatches, wishlist, product badges, ajax search
 Requires at least: 6.2
 Requires PHP: 7.4
 Tested up to: 7.2
-Stable tag: 2.8.0
+Stable tag: 2.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,11 +16,13 @@ Variation swatches, wishlist, shop filters, checkout editor, product table, badg
 
 📚 [Documentation](https://www.documentation.appglut.com/shopglut/) | ⭐ [ShopGlut Pro](https://www.appglut.com/shopglut/) | 💬 [Free support](https://wordpress.org/support/plugin/shopglut/) | 🛟 [Pro and extended support](https://www.appglut.com/support/)
 
+🎨 **50+ free themes** for WooCommerce: [download a theme zip](https://github.com/appglut/shopglut-themes/releases/latest) and upload it under Appearance > Themes > Add New.
+
 **In short:**
 
 * ✅ 35 modules, each with its own on / off switch
-* ✅ 6 page builders with 98 free ready templates and a live editor (307 more in Pro)
-* ✅ Page templates from 15 store designs: 10 free, 5 Pro
+* ✅ 6 page builders with 450+ free ready templates and a live editor (3,700+ more in Pro)
+* ✅ Page templates from 114 store themes: 53 free, 61 Pro
 * ✅ Classic and block themes; desktop, tablet and phone
 
 = 🖌️ Variation Swatches =
@@ -117,31 +119,13 @@ Choose a template, press **Customize** (settings on the left, a live demo on the
 
 = 🗃️ Ready templates =
 
-* **Product page:** 13 free, 50 more in Pro
-* **Shop & Archive:** 3 free, 35 more in Pro
-* **Cart:** 23 free, 57 more in Pro
-* **Checkout:** 23 free, 57 more in Pro
-* **My Account:** 13 free, 51 more in Pro
-* **Thank You page:** 23 free, 57 more in Pro
-* **Variation Swatches:** 9 free, 41 more in Pro
-* **Shop Filters:** 7 free, 17 more in Pro
-* **Product Badges:** 144 pictures and 33 designs free; 144 pictures and 54 designs more in Pro
-* **Product Tabs:** 10 free, 17 more in Pro
-* **Quick View:** 15 free, 20 more in Pro
-* **Product Comparison, Side Cart, Ajax Search, Login & Register, Photo Reviews, AI Review Summary, Bought Together, Order Bump, Sale Countdown, File Preview, Store Locator and Coming Soon:** 15 free each, 20 more each in Pro
-* **Header, Footer & Mega Menu:** 15 free templates (headers, footers, sections above the footer, phone bars), 20 more in Pro
-* **Order Tracking page:** 6 free, 5 more in Pro
+Page builders: 13 to 23 free templates per page type (Shop & Archive 3), with 35 to 57 more in Pro. Most other modules have 15 free templates and 20 more in Pro, including Quick View, Side Cart, Ajax Search, Bought Together and Header, Footer & Mega Menu. The first design in every page builder looks like WooCommerce's own page.
 
-The first design in every page builder is *WooCommerce Default (ShopGlut)*, which looks like WooCommerce's own page.
+= 🎨 53 free and 61 Pro store themes =
 
-= 🎨 Designs from 10 free and 5 Pro themes =
+Each theme has its own colors, fonts and page designs: food, fashion, beauty, furniture, electronics, plants, books, toys, sports, jewellery and more. Use the page designs with whatever WordPress theme you have.
 
-Each design has its own colors and fonts. Use any of them, whatever WordPress theme you have.
-
-* 🆓 **Free:** *Smokehouse* (food delivery), *Gloss* (car care), *Stride* (sneakers), *Aria* (audio and electronics), *Greenhouse* (plants and pots), and new: *Aurelia* (jewellery), *Glow Theory* (skincare), *Little Acorn* (toys), *Chapter & Verse* (books) and *Patio & Co* (outdoor furniture).
-* ⭐ **Pro:** *Sugarloaf* (bakery), *Oakmere* (furniture), *Alder & Finch* (menswear), *Voltra* (phones and gadgets) and *Opaline* (jewellery).
-
-The **Woo Themes** screen previews complete store designs. Switching on a whole theme in one click is not available yet: apply the page templates in the builders.
+To use a whole theme, [download its zip](https://github.com/appglut/shopglut-themes/releases/latest), upload it under Appearance > Themes > Add New > Upload Theme, then activate it on the **Woo Themes** screen. Pro themes come with ShopGlut Pro and a licence key.
 
 = 🛍️ More product page modules =
 
@@ -179,14 +163,9 @@ A paid add-on that works with the free plugin. It adds the ⭐ features and the 
 
 ➡️ **[Get ShopGlut Pro](https://www.appglut.com/shopglut/)**
 
-= 🚀 Live in four steps =
+= 🚀 Getting started =
 
-1. **Activate** WooCommerce, then ShopGlut.
-2. **Choose how your store pages look** in Store Setup: ShopGlut's default Woo pages, or your theme's own pages.
-3. **Pick a template** in a page builder, press **Customize**, then **Apply to store**.
-4. **Set up the modules** under ShopGlut › All Modules.
-
-More: [Variation Swatches](https://www.appglut.com/shopglut-variation-swatches/), [Wishlist](https://www.appglut.com/shopglut-wishlist/) and [Ajax Product Search](https://www.appglut.com/shopglut-ajax-product-search/).
+Activate WooCommerce and ShopGlut, choose your store pages in Store Setup, pick a template in a page builder and switch on modules under ShopGlut › All Modules.
 
 = Requirements =
 
@@ -204,7 +183,7 @@ WooCommerce must be installed and active.
 
 = Is ShopGlut free? =
 
-Yes. The six page builders with 98 designs, Variation Swatches, Wishlist, Ajax Search, Product Badges, Product Tabs and Product Table are free. ShopGlut Pro is a paid add-on.
+Yes. The six page builders with 450+ designs, Variation Swatches, Wishlist, Ajax Search, Product Badges, Product Tabs and Product Table are free. ShopGlut Pro is a paid add-on.
 
 = Where do I get support? =
 
@@ -224,7 +203,7 @@ So that a new store is not changed in many places at once. Every module is in th
 
 = Can I switch on a whole store theme in one click? =
 
-Not yet. The Woo Themes screen shows previews, and the page designs of the 10 free themes can be applied page by page in the builders.
+Yes, once the theme is on your site: [download the free theme zip](https://github.com/appglut/shopglut-themes/releases/latest), upload it under Appearance > Themes, then activate it on the Woo Themes screen. You can also apply single page designs in the builders.
 
 = Does it work with my theme? =
 
@@ -263,7 +242,6 @@ Only for the features listed under External services, and only when you use them
 ShopGlut sends no personal data anywhere by default. These features load content from, or send data to, outside services only when you open them or use them.
 
 * **AppGlut (appglut.com)** (**Woo Themes** screen and page design previews): the list of Woo Themes and the preview pages and pictures are hosted on appglut.com. The screen asks appglut.com for the list when a store manager opens it (kept for 12 hours on your site), and copies the theme thumbnails into your uploads folder, checking for new ones at most twice a day. Previews load in the store manager's browser, which sends its IP address and browser details. No store or customer data is sent. [Website](https://www.appglut.com), [terms](https://www.appglut.com/terms-license/), [privacy policy](https://www.appglut.com/privacy-policy/).
-* **OpenAI** (Product Questions & Answers, only with your own API key, when you use an AI button and no AI is connected in Settings > Connectors): the text you ask it to work on is sent to api.openai.com. [Terms](https://openai.com/policies/terms-of-use), [privacy policy](https://openai.com/policies/privacy-policy).
 * **Your AI provider** (AI Review Summary, and the AI tools of other modules): uses the AI client built into WordPress and the provider set up in Settings → Connectors. It sends the product name and review texts and ratings, without reviewer names or emails. The provider's own terms and privacy policy apply.
 * **Video services** (Product Video, and videos inside popups): when you add a video, your site asks the service for its embed, and a visitor's browser loads the player or thumbnail from that service, which receives their IP address and browser details. YouTube ([terms](https://www.youtube.com/t/terms), [privacy](https://policies.google.com/privacy)), Vimeo ([terms](https://vimeo.com/terms), [privacy](https://vimeo.com/privacy)), Dailymotion ([terms](https://legal.dailymotion.com/en/terms-of-use/), [privacy](https://legal.dailymotion.com/en/privacy-policy/)), Loom ([terms](https://www.atlassian.com/legal/atlassian-customer-agreement), [privacy](https://www.atlassian.com/legal/privacy-policy)), Wistia ([terms](https://wistia.com/terms), [privacy](https://wistia.com/privacy)), Bunny Stream ([terms](https://bunny.net/tos/), [privacy](https://bunny.net/privacy/)), and any PeerTube server whose address you add.
 * **CAPTCHA** (Photo Reviews, Product Questions & Answers and Login & Register, only if you pick one and enter keys): the script loads from the chosen company, and the visitor's answer and IP address are sent to it to be checked. Google reCAPTCHA ([terms](https://policies.google.com/terms), [privacy](https://policies.google.com/privacy)), hCaptcha ([terms](https://www.hcaptcha.com/terms), [privacy](https://www.hcaptcha.com/privacy)), Cloudflare Turnstile ([terms](https://www.cloudflare.com/website-terms/), [privacy](https://www.cloudflare.com/privacypolicy/)).
@@ -292,6 +270,8 @@ ShopGlut sends no personal data anywhere by default. These features load content
 * **New module: Login & Register.** Login and registration forms, a login box, an account menu and optional Google or Facebook sign-in.
 * **New module: Header, Footer & Mega Menu.** Build the header, footer and menus of your store.
 * **Templates for your modules:** module screens now have Settings and Templates tabs, with ready free templates and all the look options in one Customize screen.
+* Product Questions & Answers: AI buttons use the AI connected in Settings > Connectors; the separate OpenAI key setting is removed.
+* 50+ free ready themes, each with its own page designs. The Woo Themes screen is now at ShopGlut > Woo Themes (page=shopglut-themes).
 * All module screens are now inside the ShopGlut menu.
 * Changed: the extra ShopGlut tabs and fields on product, order and page edit screens were removed. Values you saved stay in the database and still show in your store.
 * For theme makers: every placeable module has an action hook.

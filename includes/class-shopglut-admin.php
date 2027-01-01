@@ -475,9 +475,7 @@ class ShopGlut_Admin {
 			return '';
 		}
 		$key = '';
-		if ( 'nav-menus' === $screen->base ) {
-			$key = 'nav-menus';
-		} elseif ( in_array( $screen->base, array( 'edit-tags', 'term' ), true ) ) {
+		if ( in_array( $screen->base, array( 'edit-tags', 'term' ), true ) ) {
 			$key = $screen->taxonomy;
 		} elseif ( in_array( $screen->base, array( 'edit', 'post' ), true ) ) {
 			$key = $screen->post_type;

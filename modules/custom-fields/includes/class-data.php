@@ -1,6 +1,6 @@
 <?php
 /**
- * Custom Fields: the REST API, and WooCommerce's product CSV import and export.
+ * Custom Fields: the REST API, and the CSV import and export of product values.
  *
  * @package ShopGlut
  */
@@ -16,11 +16,12 @@ class ShopGlut_Field_Data {
 
 	public function __construct() {
 		add_action( 'rest_api_init', array( $this, 'rest' ) );
-		add_filter( 'woocommerce_product_export_product_default_columns', array( $this, 'export_columns' ) );
-		add_filter( 'woocommerce_product_export_row_data', array( $this, 'export_row' ), 10, 2 );
-		add_filter( 'woocommerce_csv_product_import_mapping_options', array( $this, 'import_options' ) );
-		add_filter( 'woocommerce_csv_product_import_mapping_default_columns', array( $this, 'import_columns' ) );
-		add_action( 'woocommerce_product_import_inserted_product_object', array( $this, 'import_row' ), 10, 2 );
+		ShopGlut_Csv::register( 'custom-fields', array(
+			'columns'    => array( $this, 'columns' ),
+			'get'        => array( $this, 'cell' ),
+			'set'        => array( $this, 'import_row' ),
+			'variations' => true,
+		) );
 	}
 
 	/* ---------------------------------------------------------------------
@@ -172,23 +173,19 @@ class ShopGlut_Field_Data {
 		return sprintf( __( 'Field: %1$s [%2$s]', 'shopglut' ), $field['label'], $field['name'] );
 	}
 
-	public function export_columns( $columns ) {
+	public function columns() {
+		$columns = array();
 		foreach ( self::csv_fields() as $name => $field ) {
 			$columns[ 'sgcf_' . $name ] = self::heading( $field );
 		}
 		return $columns;
 	}
 
-	/** Values of a row. Set here because WooCommerce changes the column ID in the name of its per-column filter. */
-	public function export_row( $row, $product ) {
+	/** One cell of the file. */
+	public function cell( $product, $key ) {
+		$field  = self::csv_fields()[ substr( $key, 5 ) ];
 		$target = ShopGlut_Fields::target( $product );
-		foreach ( self::csv_fields() as $name => $field ) {
-			if ( array_key_exists( 'sgcf_' . $name, $row ) ) {
-				$known                  = ShopGlut_Fields::saved( $field, $target[0], $target[1] );
-				$row[ 'sgcf_' . $name ] = $known ? self::to_cell( $field, ShopGlut_Fields::value( $field, $target[0], $target[1] ) ) : '';
-			}
-		}
-		return $row;
+		return ShopGlut_Fields::saved( $field, $target[0], $target[1] ) ? self::to_cell( $field, ShopGlut_Fields::value( $field, $target[0], $target[1] ) ) : '';
 	}
 
 	/** A value as one cell: lists split with "|", files as addresses, rows as JSON. */
@@ -211,20 +208,6 @@ class ShopGlut_Field_Data {
 			return is_array( $value ) ? $value : ( 'link' === $field['type'] ? $cell : array() );
 		}
 		return ShopGlut_Field_Types::is_multi( $field ) ? array_map( 'trim', explode( '|', $cell ) ) : $cell;
-	}
-
-	public function import_options( $options ) {
-		foreach ( self::csv_fields() as $name => $field ) {
-			$options[ 'sgcf_' . $name ] = self::heading( $field );
-		}
-		return $options;
-	}
-
-	public function import_columns( $columns ) {
-		foreach ( self::csv_fields() as $name => $field ) {
-			$columns[ self::heading( $field ) ] = 'sgcf_' . $name;
-		}
-		return $columns;
 	}
 
 	/** Save the fields of an imported product. An empty cell changes nothing. */

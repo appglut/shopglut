@@ -171,13 +171,12 @@ class ShopGlut_Module_Measurement_Price extends ShopGlut_Module {
 		add_filter( 'woocommerce_product_supports', array( $this, 'no_ajax' ), 20, 3 );
 		add_filter( 'woocommerce_quantity_input_args', array( $this, 'quantity_args' ), 20, 2 );
 		add_filter( 'woocommerce_available_variation', array( $this, 'variation_data' ), 20, 3 );
-		add_filter( 'manage_edit-product_columns', array( $this, 'column' ), 20 );
-		add_action( 'manage_product_posts_custom_column', array( $this, 'column_text' ), 20, 2 );
 		add_shortcode( 'shopglut_measure_calculator', array( $this, 'shortcode' ) );
 		add_action( 'woocommerce_add_to_cart', array( $this, 'replace_edited' ), 20, 4 );
 		add_filter( 'woocommerce_cart_item_name', array( $this, 'edit_link' ), 20, 3 );
 		require_once __DIR__ . '/class-more.php';
 		new ShopGlut_Measure_More( $this );
+		add_action( 'admin_menu', array( $this, 'products_menu' ) );
 	}
 
 	/** A calculator value of a product: its own, else its calculator's. */
@@ -534,19 +533,6 @@ class ShopGlut_Module_Measurement_Price extends ShopGlut_Module {
 			}
 		}
 		return $args;
-	}
-
-	public function column( $columns ) {
-		$columns['sg_measure'] = __( 'Measured by', 'shopglut' );
-		return $columns;
-	}
-
-	public function column_text( $column, $id ) {
-		if ( 'sg_measure' === $column ) {
-			$p    = wc_get_product( $id );
-			$mode = $this->mode( $p );
-			echo $mode ? esc_html( $mode . ' · ' . $this->price_unit( $p ) . self::sup( $mode ) ) : '—';
-		}
 	}
 
 	/** [shopglut_measure_calculator id=""]: the product's add to cart form with its calculator, anywhere. */
@@ -1017,6 +1003,37 @@ class ShopGlut_Module_Measurement_Price extends ShopGlut_Module {
 
 	public function no_ajax( $supports, $feature, $p ) {
 		return ( 'ajax_add_to_cart' === $feature && $this->mode( $p ) ) ? false : $supports;
+	}
+
+	public function products_menu() {
+		ShopGlut_Admin::add_tab( 'measurement-price', __( 'Measured products', 'shopglut' ), 'edit_products', 'products', array( $this, 'products_screen' ) );
+	}
+
+	public function products_screen() {
+		$pick  = isset( $_GET['of'] ) ? sanitize_key( wp_unslash( $_GET['of'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a list filter.
+		$pick  = isset( self::MODES[ $pick ] ) ? $pick : '';
+		$ids   = ShopGlut_Measure_Calculators::products( $pick );
+		$modes = '<label class="sg-ui-field"><span>' . esc_html__( 'Measured by', 'shopglut' ) . '</span><select name="of"><option value="">' . esc_html__( 'Any', 'shopglut' ) . '</option>';
+		foreach ( array_keys( self::MODES ) as $mode ) {
+			$modes .= '<option value="' . esc_attr( $mode ) . '"' . selected( $pick, $mode, false ) . '>' . esc_html( ucfirst( $mode ) ) . '</option>';
+		}
+		ShopGlut_Screen::open( __( 'Measured products', 'shopglut' ), __( 'Products sold with a calculator.', 'shopglut' ) );
+		ShopGlut_Screen::card();
+		ShopGlut_Lists::show(
+			array(
+				'module' => 'measurement-price',
+				'tab'    => 'products',
+				'query'  => array( 'post__in' => $ids ? $ids : array( 0 ) ),
+				'filter' => $modes . '</select></label>',
+				'head'   => array( __( 'Product', 'shopglut' ), __( 'Measured by', 'shopglut' ) ),
+				'row'    => function ( $product ) {
+					$mode = $this->mode( $product );
+					return array( ShopGlut_Lists::product_link( $product ), $mode ? esc_html( $mode . ' · ' . $this->price_unit( $product ) . self::sup( $mode ) ) : '—' );
+				},
+				'empty'  => __( 'No product is measured.', 'shopglut' ),
+			)
+		);
+		ShopGlut_Screen::close();
 	}
 }
 

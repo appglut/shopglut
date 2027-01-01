@@ -18,8 +18,6 @@ class ShopGlut_Measure_More {
 	public function __construct( $module ) {
 		$this->module = $module;
 		add_action( 'shopglut_admin_enqueue_scripts', array( $this, 'editor' ) );
-		add_action( 'restrict_manage_posts', array( $this, 'filter_box' ) );
-		add_action( 'pre_get_posts', array( $this, 'filter_query' ) );
 		add_filter( 'woocommerce_order_item_quantity', array( $this, 'stock_taken' ), 20, 3 );
 		add_filter( 'woocommerce_add_to_cart_validation', array( $this, 'stock_add' ), 25, 2 );
 		add_action( 'woocommerce_check_cart_items', array( $this, 'stock_cart' ) );
@@ -73,28 +71,6 @@ class ShopGlut_Measure_More {
 			echo '<a class="agf-btn agf-btn-secondary" href="' . esc_url( $url ) . '">' . esc_html( $label ) . '</a>';
 		}
 		echo '</p><p>' . esc_html__( 'Show a product with its calculator on any page:', 'shopglut' ) . ' <code>[shopglut_measure_calculator id="123"]</code></p>';
-	}
-
-	public function filter_box( $type ) {
-		if ( 'product' !== $type ) {
-			return;
-		}
-		$now = isset( $_GET['sg_measure_filter'] ) ? sanitize_key( wp_unslash( $_GET['sg_measure_filter'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		echo '<select name="sg_measure_filter"><option value="">' . esc_html__( 'Measured: all products', 'shopglut' ) . '</option>';
-		foreach ( array( 'any' => __( 'Measured only', 'shopglut' ), 'area' => 'area', 'amount' => 'amount', 'length' => 'length', 'volume' => 'volume', 'perimeter' => 'perimeter', 'walls' => 'walls', 'weight' => 'weight', 'liquid' => 'liquid' ) as $value => $label ) {
-			echo '<option value="' . esc_attr( $value ) . '"' . selected( $now, $value, false ) . '>' . esc_html( ucfirst( $label ) ) . '</option>';
-		}
-		echo '</select>';
-	}
-
-	public function filter_query( $query ) {
-		$pick = isset( $_GET['sg_measure_filter'] ) ? sanitize_key( wp_unslash( $_GET['sg_measure_filter'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		if ( ! $pick || ! is_admin() || ! $query->is_main_query() || 'product' !== $query->get( 'post_type' ) ) {
-			return;
-		}
-		// Also the products of the calculators, which have nothing stored on them.
-		$ids = ShopGlut_Measure_Calculators::products( 'any' === $pick ? '' : $pick );
-		$query->set( 'post__in', $ids ? $ids : array( 0 ) );
 	}
 
 	/** Whether this product's stock counts the measured amount. */

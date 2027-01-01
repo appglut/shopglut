@@ -23,11 +23,7 @@ class ShopGlut_Review_Requests {
 		add_filter( 'shopglut_review_reminder_message', array( $this, 'track' ), 30, 2 );
 		add_action( 'shopglut_review_reminder_sent', array( $this, 'log' ), 15, 2 );
 		add_action( 'template_redirect', array( $this, 'pixel' ), 1 );
-		foreach ( array( 'edit-shop_order', 'woocommerce_page_wc-orders' ) as $screen ) {
-			add_filter( 'bulk_actions-' . $screen, array( $this, 'bulk_action' ) );
-			add_filter( 'handle_bulk_actions-' . $screen, array( $this, 'bulk_handle' ), 10, 3 );
-		}
-		add_action( 'admin_notices', array( $this, 'notice' ) );
+		add_action( 'admin_post_sg_review_send', array( $this, 'send_picked' ) );
 		add_action( 'admin_menu', array( $this, 'menu' ), 100 );
 		add_filter( 'shopglut_review_thanks', array( $this, 'platform_thanks' ), 30 );
 	}
@@ -124,31 +120,40 @@ class ShopGlut_Review_Requests {
 		return (bool) $message;
 	}
 
-	public function bulk_action( $actions ) {
-		$actions['sg_review_request'] = __( 'Send review request', 'shopglut' );
-		return $actions;
-	}
-
-	public function bulk_handle( $redirect, $action, $ids ) {
-		if ( 'sg_review_request' !== $action || ! current_user_can( 'manage_woocommerce' ) ) {
-			return $redirect;
-		}
-		$n = 0;
-		foreach ( array_slice( (array) $ids, 0, 100 ) as $id ) {
+	/** Send the request for the orders picked on the "Send now" tab. */
+	public function send_picked() {
+		list( $ids ) = ShopGlut_Lists::posted( 'sg_review_send', 'manage_woocommerce' );
+		$n           = 0;
+		foreach ( array_slice( $ids, 0, 100 ) as $id ) {
 			$order = wc_get_order( $id );
 			$n    += $order && $this->send_now( $order ) ? 1 : 0;
 		}
-		return add_query_arg( 'sg_requested', $n, $redirect );
+		ShopGlut_Lists::back( 'photo-reviews', 'send', $n );
 	}
 
-	public function notice() {
-		if ( isset( $_GET['sg_requested'] ) && current_user_can( 'manage_woocommerce' ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-			/* translators: %d: emails. */
-			echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( sprintf( __( 'Review requests sent: %d. None goes to an order that is not completed, has nothing left to review, or whose customer stopped these emails.', 'shopglut' ), absint( $_GET['sg_requested'] ) ) ) . '</p></div>'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-		}
+	public function send_screen() {
+		ShopGlut_Screen::open( __( 'Send now', 'shopglut' ), __( 'Pick completed orders and ask their customers for a review. No email goes to an order with nothing left to review or a customer who opted out.', 'shopglut' ) );
+		ShopGlut_Screen::card();
+		ShopGlut_Lists::show(
+			array(
+				'module' => 'photo-reviews',
+				'tab'    => 'send',
+				'type'   => 'orders',
+				'query'  => array( 'status' => array( 'completed' ) ),
+				'head'   => array( __( 'Order', 'shopglut' ), __( 'Date', 'shopglut' ), __( 'Times asked', 'shopglut' ) ),
+				'row'    => static function ( $order ) {
+					return array( ShopGlut_Lists::order_link( $order ), esc_html( wc_format_datetime( $order->get_date_created() ) ), (int) $order->get_meta( '_sg_review_asked' ) );
+				},
+				'bulk'   => array( 'send' => __( 'Send review request', 'shopglut' ) ),
+				'action' => 'sg_review_send',
+				'empty'  => __( 'No completed orders.', 'shopglut' ),
+			)
+		);
+		ShopGlut_Screen::close();
 	}
 
 	public function menu() {
+		ShopGlut_Admin::add_tab( 'photo-reviews', __( 'Send now', 'shopglut' ), 'manage_woocommerce', 'send', array( $this, 'send_screen' ) );
 		ShopGlut_Admin::add_page( 'photo-reviews', __( 'Review request log', 'shopglut' ), 'manage_woocommerce', 'sg-review-log', array( $this, 'screen' ), 'request-log' );
 	}
 
