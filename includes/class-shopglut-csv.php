@@ -54,8 +54,8 @@ class ShopGlut_Csv {
 		ShopGlut_Screen::close();
 	}
 
-	private static function check( $module ) {
-		check_admin_referer( 'sg_csv_' . $module );
+	/** After the nonce check of the caller. */
+	private static function check() {
 		if ( ! current_user_can( 'edit_products' ) ) {
 			wp_die( esc_html__( 'You are not allowed to do this.', 'shopglut' ) );
 		}
@@ -75,7 +75,8 @@ class ShopGlut_Csv {
 	}
 
 	private static function export( $module ) {
-		self::check( $module );
+		check_admin_referer( 'sg_csv_' . $module );
+		self::check();
 		$o       = self::$modules[ $module ];
 		$columns = (array) call_user_func( $o['columns'] );
 		nocache_headers();
@@ -103,7 +104,8 @@ class ShopGlut_Csv {
 	}
 
 	private static function import( $module ) {
-		self::check( $module );
+		check_admin_referer( 'sg_csv_' . $module );
+		self::check();
 		$o     = self::$modules[ $module ];
 		$done  = 0;
 		$skip  = 0;
